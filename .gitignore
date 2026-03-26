@@ -27,5 +27,8 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Screenshots (for discussion, not part of the package)
+/screenshots/
+
 # VB6 reference code (not part of the package)
 /vb_reference/

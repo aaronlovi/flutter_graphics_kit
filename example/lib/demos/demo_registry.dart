@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'ch1/bar_chart_demo.dart';
+import 'ch1/ellipses_demo.dart';
 import 'ch1/pie_slice_demo.dart';
 
 class Demo {
@@ -24,6 +25,10 @@ final List<DemoChapter> chapters = [
       Demo(
         title: 'Bar Chart',
         builder: (_) => const BarChartDemo(),
+      ),
+      Demo(
+        title: 'Ellipses',
+        builder: (_) => const EllipsesDemo(),
       ),
       Demo(
         title: 'Pie Slice',
