@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -1 /tmp/vb_graphics/Ch1/*.cls)",
+      "Bash(ls:*)"
+    ]
+  }
+}
