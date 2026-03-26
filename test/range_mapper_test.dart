@@ -1,0 +1,123 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
+
+void main() {
+  group('RangeMapper', () {
+    test('maps input range to output range', () {
+      final mapper = RangeMapper(
+        inputMin: 0,
+        inputMax: 100,
+        outputMin: 0,
+        outputMax: 500,
+      );
+      expect(mapper.map(0), 0);
+      expect(mapper.map(50), 250);
+      expect(mapper.map(100), 500);
+    });
+
+    test('supports flipped output range', () {
+      final mapper = RangeMapper(
+        inputMin: -10,
+        inputMax: 110,
+        outputMin: 600,
+        outputMax: 0,
+      );
+      expect(mapper.map(-10), 600);
+      expect(mapper.map(110), 0);
+      expect(mapper.map(50), 300);
+    });
+
+    test('invert reverses the mapping', () {
+      final mapper = RangeMapper(
+        inputMin: 0,
+        inputMax: 100,
+        outputMin: 0,
+        outputMax: 500,
+      );
+      expect(mapper.invert(250), 50);
+      expect(mapper.invert(0), 0);
+      expect(mapper.invert(500), 100);
+    });
+
+    test('invert reverses flipped mapping', () {
+      final mapper = RangeMapper(
+        inputMin: -10,
+        inputMax: 110,
+        outputMin: 600,
+        outputMax: 0,
+      );
+      expect(mapper.invert(600), -10);
+      expect(mapper.invert(0), 110);
+      expect(mapper.invert(300), 50);
+    });
+
+    test('extrapolates values outside input range', () {
+      final mapper = RangeMapper(
+        inputMin: 0,
+        inputMax: 100,
+        outputMin: 0,
+        outputMax: 500,
+      );
+      expect(mapper.map(-20), -100);
+      expect(mapper.map(120), 600);
+    });
+
+    test('handles offset ranges not starting at zero', () {
+      final mapper = RangeMapper(
+        inputMin: 200,
+        inputMax: 300,
+        outputMin: 50,
+        outputMax: 150,
+      );
+      expect(mapper.map(200), 50);
+      expect(mapper.map(250), 100);
+      expect(mapper.map(300), 150);
+    });
+
+    test('identity mapping returns input unchanged', () {
+      final mapper = RangeMapper(
+        inputMin: 0,
+        inputMax: 100,
+        outputMin: 0,
+        outputMax: 100,
+      );
+      expect(mapper.map(42), 42);
+    });
+
+    test('handles negative ranges', () {
+      final mapper = RangeMapper(
+        inputMin: -100,
+        inputMax: -50,
+        outputMin: -200,
+        outputMax: -100,
+      );
+      expect(mapper.map(-100), -200);
+      expect(mapper.map(-75), -150);
+      expect(mapper.map(-50), -100);
+    });
+
+    test('throws on zero-width input range', () {
+      expect(
+        () => RangeMapper(
+          inputMin: 5,
+          inputMax: 5,
+          outputMin: 0,
+          outputMax: 100,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws on zero-width output range', () {
+      expect(
+        () => RangeMapper(
+          inputMin: 0,
+          inputMax: 100,
+          outputMin: 5,
+          outputMax: 5,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+}

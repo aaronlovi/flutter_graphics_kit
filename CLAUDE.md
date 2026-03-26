@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+Flutter package porting graphics algorithms from "Visual Basic Graphics Programming" (Rod Stephens) into reusable Dart/Flutter code. The VB6 sample code lives in `vb_reference/` (git-ignored, cloned from GitHub) as a reference for porting.
+
+## Commands
+
+```bash
+# Library (run from repo root)
+flutter analyze                    # Lint
+flutter test                       # Run all library tests
+flutter test test/some_test.dart   # Run a single test
+
+# Example app (run from example/)
+cd example
+flutter test                       # Run example tests
+flutter run -d windows             # Run on Windows
+flutter run -d chrome              # Run on web
+```
+
+## Architecture
+
+**Library** (`lib/`): Flutter package exporting from `lib/flutter_graphics_kit.dart`. Pure graphics algorithms go here — math, geometry, curves, transformations — separated from rendering concerns where possible.
+
+**Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
+
+- `example/lib/demos/demo_registry.dart` — defines `DemoChapter` and `Demo` classes; the `chapters` list drives the home page UI
+- `example/lib/demos/chN/` — demo pages organized by book chapter
+- To add a demo: create a widget in the appropriate `chN/` folder, then add a `Demo` entry to the `chapters` list in `demo_registry.dart`
+
+**VB6 reference** (`vb_reference/`): Git-ignored checkout of the original VB6 sample code, organized by chapter (Ch1–Ch19). Used as a reference when porting algorithms — not part of the package.
+
+## Conventions
+
+- Line endings normalized to LF via `.gitattributes`
+- Demo widgets use `CustomPaint` / `CustomPainter` for graphics rendering
+- Each demo file documents which VB6 source file it replicates
+- Demo page titles use breadcrumb style: `"Chapter N: Topic - Demo Name"`
+
+## Flutter/Dart Coding Standards
+
+- **Factor out multi-line widgets and callbacks.** If an inline widget or callback spans multiple lines, extract it into a private `_build*()` method (for widgets) or a private method (for callbacks). Single-line expressions are fine inline. This keeps `build()` methods readable as a high-level layout description.
+- **Public members before private members.** Within a class, place public/override methods (e.g. `initState`, `build`) before private methods (`_randomize`, `_buildFoo`).
+- **Constants and configuration on the StatefulWidget, not the State.** Static constants, configuration values, and anything that doesn't change at runtime belongs on the `StatefulWidget` class. The `State` class should only hold mutable state and methods that act on it.
+- **Use expression bodies for single-return functions.** If a function or method body is just a single `return` statement, use `=>` instead of `{ return ...; }`.
+- **Use getters for computed properties.** If it takes no arguments and returns a derived value, use a getter (`double get foo => ...`), not a method (`double foo() => ...`). Methods imply action; getters imply computation.
+- **Don't recreate stateful resources.** Objects like `Random` that maintain internal state should be created once and reused, not reconstructed on each call. In the example app, shared instances live in `example/lib/utils.dart`.

@@ -1,0 +1,29 @@
+import 'package:flutter/material.dart';
+
+import 'ch1/bar_chart_demo.dart';
+
+class Demo {
+  final String title;
+  final WidgetBuilder builder;
+
+  const Demo({required this.title, required this.builder});
+}
+
+class DemoChapter {
+  final String title;
+  final List<Demo> demos;
+
+  const DemoChapter({required this.title, required this.demos});
+}
+
+final List<DemoChapter> chapters = [
+  DemoChapter(
+    title: 'Chapter 1: Visual Basics',
+    demos: [
+      Demo(
+        title: 'Bar Chart',
+        builder: (_) => const BarChartDemo(),
+      ),
+    ],
+  ),
+];
