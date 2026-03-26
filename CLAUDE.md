@@ -42,7 +42,7 @@ flutter run -d chrome              # Run on web
 
 ## Flutter/Dart Coding Standards
 
-- **Factor out multi-line widgets and callbacks.** If an inline widget or callback spans multiple lines, extract it into a private `_build*()` method (for widgets) or a private method (for callbacks). Single-line expressions are fine inline. This keeps `build()` methods readable as a high-level layout description.
+- **Factor out widgets, callbacks, and parameters at 3+ lines.** If an inline widget, callback, or parameter value (e.g. a `BoxDecoration`) spans 3 or more lines, extract it into a private `_build*()` method (for widgets), a private method (for callbacks), or a private method/getter (for parameter values). This keeps layout code readable as a high-level description.
 - **Public members before private members.** Within a class, place public/override methods (e.g. `initState`, `build`) before private methods (`_randomize`, `_buildFoo`).
 - **Constants and configuration on the StatefulWidget, not the State.** Static constants, configuration values, and anything that doesn't change at runtime belongs on the `StatefulWidget` class. The `State` class should only hold mutable state and methods that act on it.
 - **Use expression bodies for single-return functions.** If a function or method body is just a single `return` statement, use `=>` instead of `{ return ...; }`.
