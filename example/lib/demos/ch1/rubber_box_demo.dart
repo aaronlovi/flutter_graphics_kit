@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+import '../../constants.dart';
+
 import '../../utils.dart';
 
 /// Replicates vb_reference/Ch1/RubrBox.frm — click and drag to draw a
@@ -67,20 +69,18 @@ class _RubberBoxDemoState extends State<RubberBoxDemo> {
   }
 
   void _onPanEnd(DragEndDetails details) {
-    if (_rubberBand != null &&
-        _rubberBand!.width > RubberBoxDemo._minRectSize &&
-        _rubberBand!.height > RubberBoxDemo._minRectSize) {
-      setState(() {
-        _rects.add(ColoredRect(rect: _rubberBand!, color: _randomColor()));
-        _rubberBand = null;
-        _dragStart = null;
-      });
-    } else {
-      setState(() {
-        _rubberBand = null;
-        _dragStart = null;
-      });
-    }
+    final rb = _rubberBand;
+    final isLargeEnough = rb != null &&
+        rb.width > RubberBoxDemo._minRectSize &&
+        rb.height > RubberBoxDemo._minRectSize;
+
+    setState(() {
+      if (isLargeEnough) {
+        _rects.add(ColoredRect(rect: rb, color: _randomColor()));
+      }
+      _rubberBand = null;
+      _dragStart = null;
+    });
   }
 
   Color _randomColor() => Color.fromARGB(
@@ -92,7 +92,6 @@ class _RubberBoxDemoState extends State<RubberBoxDemo> {
 }
 
 class _RubberBoxPainter extends CustomPainter {
-  static const _rubberBandDash = [4.0, 4.0];
   final List<ColoredRect> rects;
   final Rect? rubberBand;
 
@@ -129,7 +128,7 @@ class _RubberBoxPainter extends CustomPainter {
       ..strokeWidth = 1.0;
 
     final path = Path()..addRect(rect);
-    canvas.drawPath(path.dashed(_rubberBandDash), paint);
+    canvas.drawPath(path.dashed(rubberBandDash), paint);
   }
 
   @override

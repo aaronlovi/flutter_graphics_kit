@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/slider_control.dart';
+
 /// Inspired by vb_reference/Ch1/ShowFont.frm — previews the default font
 /// with adjustable TextStyle properties: size, weight, style, decoration,
 /// letter spacing, word spacing, and line height.
@@ -90,7 +92,7 @@ class _FontPreviewDemoState extends State<FontPreviewDemo> {
     ),
   );
 
-  Widget _buildFontSizeSlider() => _buildSlider(
+  Widget _buildFontSizeSlider() => SliderControl(
     label: 'Font size',
     value: _fontSize,
     min: 8,
@@ -99,7 +101,7 @@ class _FontPreviewDemoState extends State<FontPreviewDemo> {
     onChanged: (v) => setState(() => _fontSize = v),
   );
 
-  Widget _buildLetterSpacingSlider() => _buildSlider(
+  Widget _buildLetterSpacingSlider() => SliderControl(
     label: 'Letter spacing',
     value: _letterSpacing,
     min: -5,
@@ -108,7 +110,7 @@ class _FontPreviewDemoState extends State<FontPreviewDemo> {
     onChanged: (v) => setState(() => _letterSpacing = v),
   );
 
-  Widget _buildWordSpacingSlider() => _buildSlider(
+  Widget _buildWordSpacingSlider() => SliderControl(
     label: 'Word spacing',
     value: _wordSpacing,
     min: -5,
@@ -117,28 +119,13 @@ class _FontPreviewDemoState extends State<FontPreviewDemo> {
     onChanged: (v) => setState(() => _wordSpacing = v),
   );
 
-  Widget _buildLineHeightSlider() => _buildSlider(
+  Widget _buildLineHeightSlider() => SliderControl(
     label: 'Line height',
     value: _lineHeight,
     min: 0.5,
     max: 3.0,
     displayValue: _lineHeight.toStringAsFixed(1),
     onChanged: (v) => setState(() => _lineHeight = v),
-  );
-
-  Widget _buildSlider({
-    required String label,
-    required double value,
-    required double min,
-    required double max,
-    required String displayValue,
-    required ValueChanged<double> onChanged,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text('$label: $displayValue'),
-      Slider(value: value, min: min, max: max, onChanged: onChanged),
-    ],
   );
 
   Widget _buildWeightDropdown() => Row(

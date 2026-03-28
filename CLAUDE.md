@@ -30,6 +30,9 @@ flutter run -d chrome              # Run on web
 - `example/lib/demos/demo_registry.dart` — defines `DemoChapter` and `Demo` classes; the `chapters` list drives the home page UI
 - `example/lib/demos/chN/` — demo pages organized by book chapter
 - To add a demo: create a widget in the appropriate `chN/` folder, then add a `Demo` entry to the `chapters` list in `demo_registry.dart`
+- `example/lib/widgets/` — reusable UI widgets shared across demos (e.g. `CompactRadioGroup`, `SliderControl`)
+- `example/lib/constants.dart` — shared constants used across demos (e.g. `drawStyles`, `colorChoices`, `rubberBandDash`)
+- `example/lib/utils.dart` — shared non-widget utilities (e.g. `rng`)
 
 **VB6 reference** (`vb_reference/`): Git-ignored checkout of the original VB6 sample code, organized by chapter (Ch1–Ch19). Used as a reference when porting algorithms — not part of the package.
 
@@ -47,4 +50,6 @@ flutter run -d chrome              # Run on web
 - **Constants and configuration on the StatefulWidget, not the State.** Static constants, configuration values, and anything that doesn't change at runtime belongs on the `StatefulWidget` class. The `State` class should only hold mutable state and methods that act on it.
 - **Use expression bodies for single-return functions.** If a function or method body is just a single `return` statement, use `=>` instead of `{ return ...; }`.
 - **Use getters for computed properties.** If it takes no arguments and returns a derived value, use a getter (`double get foo => ...`), not a method (`double foo() => ...`). Methods imply action; getters imply computation.
+- **Prefer early returns and early breaks.** Use guard clauses (`if (x == null) return;`) rather than wrapping the main logic in an `if` block. Same for `break` and `continue` in loops.
+- **No magic numbers or other unnamed constants.** Extract numeric literals, string literals, color values, and other constants into named `static const` fields. Standard Flutter values like `EdgeInsets.all(16.0)` or `SizedBox(height: 8)` are fine inline.
 - **Don't recreate stateful resources.** Objects like `Random` that maintain internal state should be created once and reused, not reconstructed on each call. In the example app, shared instances live in `example/lib/utils.dart`.

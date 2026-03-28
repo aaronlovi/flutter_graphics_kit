@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../widgets/slider_control.dart';
+
 /// Replicates vb_reference/Ch1/Pie.frm — compares arc drawing vs pie slice
 /// drawing with user-configurable start and end angles.
 class PieSliceDemo extends StatefulWidget {
@@ -41,30 +43,23 @@ class _PieSliceDemoState extends State<PieSliceDemo> {
 
   Widget _buildAngleControls() => Row(
     children: [
-      Expanded(child: _buildAngleSlider('Start Angle', _startAngle, (v) {
-        setState(() => _startAngle = v);
-      })),
-      const SizedBox(width: 16),
-      Expanded(child: _buildAngleSlider('End Angle', _endAngle, (v) {
-        setState(() => _endAngle = v);
-      })),
-    ],
-  );
-
-  Widget _buildAngleSlider(
-    String label,
-    double value,
-    ValueChanged<double> onChanged,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text('$label: ${value.toStringAsFixed(2)} rad'),
-      Slider(
-        value: value,
+      Expanded(child: SliderControl(
+        label: 'Start Angle',
+        value: _startAngle,
         min: 0,
         max: 2 * pi,
-        onChanged: onChanged,
-      ),
+        displayValue: '${_startAngle.toStringAsFixed(2)} rad',
+        onChanged: (v) => setState(() => _startAngle = v),
+      )),
+      const SizedBox(width: 16),
+      Expanded(child: SliderControl(
+        label: 'End Angle',
+        value: _endAngle,
+        min: 0,
+        max: 2 * pi,
+        displayValue: '${_endAngle.toStringAsFixed(2)} rad',
+        onChanged: (v) => setState(() => _endAngle = v),
+      )),
     ],
   );
 

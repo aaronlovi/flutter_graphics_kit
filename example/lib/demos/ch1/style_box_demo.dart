@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
@@ -45,6 +43,7 @@ class _StyleBoxPainter extends CustomPainter {
   static const _columns = 3;
   static const _strokeWidth = 2.0;
   static const _padding = 16.0;
+  static const _labelVerticalOffset = 8.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -103,21 +102,11 @@ class _StyleBoxPainter extends CustomPainter {
   }
 
   void _drawLabel(Canvas canvas, Rect rect, String label) {
-    final builder = ui.ParagraphBuilder(ui.ParagraphStyle(
-      textAlign: TextAlign.center,
-      fontSize: 14,
-    ))
-      ..pushStyle(ui.TextStyle(color: const Color(0xFF000000)))
-      ..addText(label);
-
-    final paragraph = builder.build()
-      ..layout(ui.ParagraphConstraints(width: rect.width));
-
-    final offset = Offset(
-      rect.left,
-      rect.center.dy - paragraph.height / 2,
+    canvas.drawText(
+      label,
+      offset: Offset(rect.left, rect.center.dy - _labelVerticalOffset),
+      width: rect.width,
     );
-    canvas.drawParagraph(paragraph, offset);
   }
 
   @override

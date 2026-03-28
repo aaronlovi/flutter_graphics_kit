@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
@@ -36,6 +34,7 @@ class _FillsPainter extends CustomPainter {
   static const _padding = 16.0;
   static const _labelHeight = 20.0;
   static const _labelGap = 4.0;
+  static const _labelFontSize = 12.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -84,17 +83,12 @@ class _FillsPainter extends CustomPainter {
     double y,
     double width,
   ) {
-    final builder = ui.ParagraphBuilder(ui.ParagraphStyle(
-      textAlign: TextAlign.center,
-      fontSize: 12,
-    ))
-      ..pushStyle(ui.TextStyle(color: const Color(0xFF000000)))
-      ..addText(label);
-
-    final paragraph = builder.build()
-      ..layout(ui.ParagraphConstraints(width: width));
-
-    canvas.drawParagraph(paragraph, Offset(x, y));
+    canvas.drawText(
+      label,
+      offset: Offset(x, y),
+      width: width,
+      fontSize: _labelFontSize,
+    );
   }
 
   @override
