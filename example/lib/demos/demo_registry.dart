@@ -11,6 +11,7 @@ import 'ch1/pie_slice_demo.dart';
 import 'ch1/rubber_box_demo.dart';
 import 'ch1/style_box_demo.dart';
 import 'ch1/styles_demo.dart';
+import 'ch2/bk_mode_demo.dart';
 import 'ch2/curves_demo.dart';
 import 'ch2/poly_demo.dart';
 import 'ch2/rect_demo.dart';
@@ -98,6 +99,11 @@ final List<DemoChapter> chapters = [
   DemoChapter(
     title: 'Chapter 2: Drawing',
     demos: [
+      Demo(
+        title: 'Background Mode',
+        subtitle: 'Transparent vs opaque hatch fill over checkerboard',
+        builder: (_) => const BkModeDemo(),
+      ),
       Demo(
         title: 'Curves',
         subtitle: 'Ellipse, Arc, Chord, and Pie with guide lines',

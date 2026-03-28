@@ -16,11 +16,16 @@ enum FillPattern {
 extension FillPatternExtension on Canvas {
   /// Fills [rect] with the given [pattern] using [paint] for the stroke/fill
   /// color and style. Lines are spaced [spacing] logical pixels apart.
+  ///
+  /// If [backgroundColor] is provided, the rect is first filled with that
+  /// color before the pattern is drawn (opaque mode). Otherwise the pattern
+  /// is drawn over whatever is already on the canvas (transparent mode).
   void drawFillPattern(
     Rect rect,
     FillPattern pattern, {
     required Paint paint,
     double spacing = 6.0,
+    Color? backgroundColor,
   }) {
     if (spacing <= 0) {
       throw ArgumentError('spacing must be positive, got $spacing');
@@ -28,6 +33,10 @@ extension FillPatternExtension on Canvas {
 
     save();
     clipRect(rect);
+
+    if (backgroundColor != null) {
+      drawRect(rect, Paint()..color = backgroundColor);
+    }
 
     switch (pattern) {
       case FillPattern.solid:

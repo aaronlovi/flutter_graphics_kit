@@ -76,5 +76,22 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('draws with opaque background color', () {
+      canvas.drawFillPattern(
+        rect,
+        FillPattern.diagonalCross,
+        paint: paint,
+        backgroundColor: const Color(0xFFFFFFFF),
+      );
+    });
+
+    test('draws without background color (transparent mode)', () {
+      canvas.drawFillPattern(
+        rect,
+        FillPattern.diagonalCross,
+        paint: paint,
+      );
+    });
   });
 }
