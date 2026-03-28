@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'ch1/bar_chart_demo.dart';
+import 'ch1/color_scheme_demo.dart';
 import 'ch1/ellipses_demo.dart';
 import 'ch1/fills_demo.dart';
 import 'ch1/font_preview_demo.dart';
@@ -34,6 +35,11 @@ final List<DemoChapter> chapters = [
   DemoChapter(
     title: 'Chapter 1: Visual Basics',
     demos: [
+      Demo(
+        title: 'Color Scheme',
+        subtitle: 'Material ColorScheme reference chart',
+        builder: (_) => const ColorSchemeDemo(),
+      ),
       Demo(
         title: 'Bar Chart',
         subtitle: 'Random bars with hatch fill patterns',
