@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../utils.dart';
+
 /// Replicates vb_reference/Ch1/Mirror.frm — compares three approaches to
 /// horizontally mirroring an image, with timing for each:
 /// 1. Pixel-by-pixel copy (like VB's Point/PSet)
@@ -236,7 +238,7 @@ class _MirrorDemoState extends State<MirrorDemo> {
     }
     stopwatch.stop();
 
-    final image = await _imageFromBytes(dstBytes, size, size);
+    final image = await imageFromBytes(dstBytes, size, size);
     if (mounted) {
       setState(() {
         _psetResult = image;
@@ -265,7 +267,7 @@ class _MirrorDemoState extends State<MirrorDemo> {
 
       // Update the display every 8 columns.
       if (x % 8 == 7 || x == size - 1) {
-        final snapshot = await _imageFromBytes(dstBytes, size, size);
+        final snapshot = await imageFromBytes(dstBytes, size, size);
         if (mounted) {
           setState(() {
             _progressiveResult?.dispose();
@@ -305,16 +307,6 @@ class _MirrorDemoState extends State<MirrorDemo> {
     return byteData!.buffer.asUint8List();
   }
 
-  Future<ui.Image> _imageFromBytes(Uint8List bytes, int w, int h) async {
-    final codec = await ui.ImageDescriptor.raw(
-      await ui.ImmutableBuffer.fromUint8List(bytes),
-      width: w,
-      height: h,
-      pixelFormat: ui.PixelFormat.rgba8888,
-    ).instantiateCodec();
-    final frame = await codec.getNextFrame();
-    return frame.image;
-  }
 }
 
 class _MirrorPainter extends CustomPainter {

@@ -14,6 +14,7 @@ import 'ch1/styles_demo.dart';
 import 'ch2/bk_mode_demo.dart';
 import 'ch2/curves_demo.dart';
 import 'ch2/fill_mode_demo.dart';
+import 'ch2/flood_demo.dart';
 import 'ch2/poly_demo.dart';
 import 'ch2/rect_demo.dart';
 
@@ -104,6 +105,11 @@ final List<DemoChapter> chapters = [
         title: 'Background Mode',
         subtitle: 'Transparent vs opaque hatch fill over checkerboard',
         builder: (_) => const BkModeDemo(),
+      ),
+      Demo(
+        title: 'Flood Fill',
+        subtitle: 'Click to flood fill regions with random colors',
+        builder: (_) => const FloodDemo(),
       ),
       Demo(
         title: 'Fill Mode',

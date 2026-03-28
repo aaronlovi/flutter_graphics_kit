@@ -33,6 +33,7 @@ flutter run -d chrome              # Run on web
 - `Canvas.drawText()` — simplified text drawing on Canvas (wraps ParagraphBuilder)
 - `ColoredRect` — a Rect paired with a Color (in primitives.dart)
 - `pointOnEllipse()` — compute a point on an ellipse at a given angle (in primitives.dart)
+- `floodFill()` — span-based flood fill on RGBA pixel buffers with tolerance support
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
 
@@ -41,7 +42,7 @@ flutter run -d chrome              # Run on web
 - To add a demo: create a widget in the appropriate `chN/` folder, then add a `Demo` entry to the `chapters` list in `demo_registry.dart`
 - `example/lib/widgets/` — reusable UI widgets shared across demos (e.g. `CompactRadioGroup`, `SliderControl`)
 - `example/lib/constants.dart` — shared constants used across demos (e.g. `drawStyles`, `colorChoices`, `rubberBandDash`)
-- `example/lib/utils.dart` — shared non-widget utilities (e.g. `rng`)
+- `example/lib/utils.dart` — shared non-widget utilities (e.g. `rng`, `randomColor`, `imageFromBytes`)
 
 **VB6 reference** (`vb_reference/`): Git-ignored checkout of the original VB6 sample code, organized by chapter (Ch1–Ch19). Used as a reference when porting algorithms — not part of the package.
 

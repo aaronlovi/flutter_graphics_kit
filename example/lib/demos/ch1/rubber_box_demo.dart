@@ -76,19 +76,13 @@ class _RubberBoxDemoState extends State<RubberBoxDemo> {
 
     setState(() {
       if (isLargeEnough) {
-        _rects.add(ColoredRect(rect: rb, color: _randomColor()));
+        _rects.add(ColoredRect(rect: rb, color: randomColor()));
       }
       _rubberBand = null;
       _dragStart = null;
     });
   }
 
-  Color _randomColor() => Color.fromARGB(
-    255,
-    rng.nextInt(256),
-    rng.nextInt(256),
-    rng.nextInt(256),
-  );
 }
 
 class _RubberBoxPainter extends CustomPainter {
