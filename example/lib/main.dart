@@ -36,6 +36,24 @@ class HomePage extends StatelessWidget {
         itemCount: chapters.length,
         itemBuilder: (context, index) {
           final chapter = chapters[index];
+          final isEmpty = chapter.demos.isEmpty;
+
+          if (isEmpty) {
+            return ListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              title: Text(
+                chapter.title,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey.shade400,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+              enabled: false,
+            );
+          }
+
           return ExpansionTile(
             dense: true,
             visualDensity: VisualDensity.compact,

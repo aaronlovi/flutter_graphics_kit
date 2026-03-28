@@ -135,6 +135,10 @@ final List<DemoChapter> chapters = [
     ],
   ),
   DemoChapter(
+    title: 'Chapter 3: Bitmaps (Windows-specific, skipped)',
+    demos: [],
+  ),
+  DemoChapter(
     title: 'Chapter 4: Text',
     demos: [
       Demo(
