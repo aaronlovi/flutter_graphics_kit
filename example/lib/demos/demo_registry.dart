@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'ch1/bar_chart_demo.dart';
 import 'ch1/ellipses_demo.dart';
+import 'ch1/font_preview_demo.dart';
 import 'ch1/mirror_demo.dart';
 import 'ch1/paint_picture_demo.dart';
 import 'ch1/pie_slice_demo.dart';
@@ -27,6 +28,10 @@ final List<DemoChapter> chapters = [
       Demo(
         title: 'Bar Chart',
         builder: (_) => const BarChartDemo(),
+      ),
+      Demo(
+        title: 'Font Preview',
+        builder: (_) => const FontPreviewDemo(),
       ),
       Demo(
         title: 'Ellipses',
