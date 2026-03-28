@@ -23,7 +23,13 @@ flutter run -d chrome              # Run on web
 
 ## Architecture
 
-**Library** (`lib/`): Flutter package exporting from `lib/flutter_graphics_kit.dart`. Pure graphics algorithms go here — math, geometry, curves, transformations — separated from rendering concerns where possible.
+**Library** (`lib/`): Flutter package exporting from `lib/flutter_graphics_kit.dart`. Pure graphics algorithms go here — math, geometry, curves, transformations — separated from rendering concerns where possible. Current exports:
+
+- `RangeMapper` — linear mapping between numeric ranges with invert support
+- `FillPattern` + `Canvas.drawFillPattern()` — hatch fill patterns (solid, lines, diagonals, cross)
+- `DashPattern` + `Path.dashed()` — dash/dot line patterns for any Path
+- `Canvas.drawText()` — simplified text drawing on Canvas (wraps ParagraphBuilder)
+- `ColoredRect` — a Rect paired with a Color (in primitives.dart)
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
 
