@@ -14,6 +14,12 @@ import 'dart:typed_data';
 /// to be filled (0 = exact match, 255 = fill everything). Comparison is
 /// per-channel: each of R, G, B, A must be within [tolerance] of the
 /// target pixel's corresponding channel.
+///
+/// **Anti-aliasing note:** when filling regions bounded by anti-aliased
+/// edges, semi-transparent boundary pixels may not match the target color
+/// at low tolerance, leaving a visible fringe. Either increase [tolerance]
+/// to cover the blended pixels, or draw boundaries with
+/// `Paint()..isAntiAlias = false` for crisp pixel-perfect edges.
 void floodFill(
   Uint8List pixels, {
   required int width,

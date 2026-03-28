@@ -13,6 +13,7 @@ class FloodDemo extends StatefulWidget {
   static const _canvasWidth = 320;
   static const _canvasHeight = 260;
   static const _outlineStrokeWidth = 2.0;
+  static const _fillTolerance = 0;
 
   const FloodDemo({super.key});
 
@@ -58,18 +59,45 @@ class _FloodDemoState extends State<FloodDemo> {
 
   Widget _buildBody() => Center(
     child: _image != null
-        ? GestureDetector(
-            onTapDown: _onTapDown,
-            child: CustomPaint(
-              size: Size(
-                FloodDemo._canvasWidth.toDouble(),
-                FloodDemo._canvasHeight.toDouble(),
-              ),
-              painter: _FloodPainter(image: _image!),
-            ),
-          )
+        ? LayoutBuilder(builder: _buildScaledCanvas)
         : const CircularProgressIndicator(),
   );
+
+  Widget _buildScaledCanvas(BuildContext context, BoxConstraints constraints) {
+    final canvasW = FloodDemo._canvasWidth.toDouble();
+    final canvasH = FloodDemo._canvasHeight.toDouble();
+    final aspect = canvasW / canvasH;
+
+    // Fit within available space while maintaining aspect ratio.
+    double displayW, displayH;
+    if (constraints.maxWidth / constraints.maxHeight > aspect) {
+      displayH = constraints.maxHeight;
+      displayW = displayH * aspect;
+    } else {
+      displayW = constraints.maxWidth;
+      displayH = displayW / aspect;
+    }
+
+    final scaleX = canvasW / displayW;
+    final scaleY = canvasH / displayH;
+
+    return GestureDetector(
+      onTapDown: (details) => _onTapDown(details, scaleX, scaleY),
+      child: SizedBox(
+        width: displayW,
+        height: displayH,
+        child: FittedBox(
+          child: SizedBox(
+            width: canvasW,
+            height: canvasH,
+            child: CustomPaint(
+              painter: _FloodPainter(image: _image!),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Future<void> _generateInitialImage() async {
     final w = FloodDemo._canvasWidth;
@@ -87,7 +115,8 @@ class _FloodDemoState extends State<FloodDemo> {
     final strokePaint = Paint()
       ..color = Colors.black
       ..style = PaintingStyle.stroke
-      ..strokeWidth = FloodDemo._outlineStrokeWidth;
+      ..strokeWidth = FloodDemo._outlineStrokeWidth
+      ..isAntiAlias = false;
 
     for (final letter in _floodLetters) {
       final path = Path();
@@ -115,21 +144,22 @@ class _FloodDemoState extends State<FloodDemo> {
     }
   }
 
-  Future<void> _onTapDown(TapDownDetails details) async {
+  Future<void> _onTapDown(
+    TapDownDetails details,
+    double scaleX,
+    double scaleY,
+  ) async {
     if (_pixels == null) return;
 
-    final x = details.localPosition.dx.round();
-    final y = details.localPosition.dy.round();
+    final x = (details.localPosition.dx * scaleX).round();
+    final y = (details.localPosition.dy * scaleY).round();
     final w = FloodDemo._canvasWidth;
     final h = FloodDemo._canvasHeight;
 
     if (x < 0 || x >= w || y < 0 || y >= h) return;
 
     final color = randomColor();
-    final fillColorInt = (color.a.toInt() << 24) |
-        (color.r.toInt() << 16) |
-        (color.g.toInt() << 8) |
-        color.b.toInt();
+    final fillColorInt = color.toARGB32();
 
     floodFill(
       _pixels!,
@@ -138,6 +168,7 @@ class _FloodDemoState extends State<FloodDemo> {
       startX: x,
       startY: y,
       fillColor: fillColorInt,
+      tolerance: FloodDemo._fillTolerance,
     );
 
     final image = await imageFromBytes(_pixels!, w, h);
