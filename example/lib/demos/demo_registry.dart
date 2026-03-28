@@ -20,6 +20,7 @@ import 'ch2/rect_demo.dart';
 import 'ch4/font_metrics_demo.dart';
 import 'ch4/make_fonts_demo.dart';
 import 'ch4/random_styles_demo.dart';
+import 'ch4/spiral_text_demo.dart';
 
 class Demo {
   final String title;
@@ -152,6 +153,11 @@ final List<DemoChapter> chapters = [
         title: 'Make Fonts',
         subtitle: 'Font weight variations and rotated text',
         builder: (_) => const MakeFontsDemo(),
+      ),
+      Demo(
+        title: 'Spiral Text',
+        subtitle: 'Text drawn along a spiral path following the tangent',
+        builder: (_) => const SpiralTextDemo(),
       ),
       Demo(
         title: 'Random Styles',

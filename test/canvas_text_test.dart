@@ -85,5 +85,102 @@ void main() {
         width: 0,
       );
     });
+
+    test('respects fontFamily parameter', () {
+      canvas.drawText(
+        'Serif',
+        offset: Offset.zero,
+        width: 200,
+        fontFamily: 'Times New Roman',
+      );
+    });
+
+    test('respects fontWeight parameter', () {
+      canvas.drawText(
+        'Bold',
+        offset: Offset.zero,
+        width: 200,
+        fontWeight: FontWeight.bold,
+      );
+    });
+
+    test('respects fontStyle parameter', () {
+      canvas.drawText(
+        'Italic',
+        offset: Offset.zero,
+        width: 200,
+        fontStyle: FontStyle.italic,
+      );
+    });
+  });
+
+  group('drawTextOnPath', () {
+    late PictureRecorder recorder;
+    late Canvas canvas;
+
+    setUp(() {
+      recorder = PictureRecorder();
+      canvas = Canvas(recorder);
+    });
+
+    tearDown(() {
+      recorder.endRecording();
+    });
+
+    test('draws text along a straight path', () {
+      final path = Path()
+        ..moveTo(0, 100)
+        ..lineTo(500, 100);
+      canvas.drawTextOnPath('Hello World', path);
+    });
+
+    test('draws text along a curved path', () {
+      final path = Path()
+        ..addOval(const Rect.fromLTWH(0, 0, 200, 200));
+      canvas.drawTextOnPath('Around the circle', path);
+    });
+
+    test('handles empty text', () {
+      final path = Path()
+        ..moveTo(0, 0)
+        ..lineTo(100, 0);
+      canvas.drawTextOnPath('', path);
+    });
+
+    test('handles empty path', () {
+      canvas.drawTextOnPath('Hello', Path());
+    });
+
+    test('respects above parameter', () {
+      final path = Path()
+        ..moveTo(0, 100)
+        ..lineTo(500, 100);
+      canvas.drawTextOnPath('Below', path, above: false);
+    });
+
+    test('respects font parameters', () {
+      final path = Path()
+        ..moveTo(0, 100)
+        ..lineTo(500, 100);
+      canvas.drawTextOnPath(
+        'Styled',
+        path,
+        fontSize: 24,
+        fontFamily: 'Times New Roman',
+        fontWeight: FontWeight.bold,
+      );
+    });
+
+    test('clips text that exceeds path length', () {
+      final path = Path()
+        ..moveTo(0, 0)
+        ..lineTo(50, 0);
+      // Long text on short path — should not crash.
+      canvas.drawTextOnPath(
+        'This text is much longer than the path can hold',
+        path,
+        fontSize: 20,
+      );
+    });
   });
 }
