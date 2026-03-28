@@ -10,7 +10,7 @@ import '../../widgets/slider_control.dart';
 class SpiralTextDemo extends StatefulWidget {
   static const _defaultFontSize = 20.0;
   static const _minFontSize = 10.0;
-  static const _maxFontSize = 36.0;
+  static const _maxFontSize = 48.0;
   static const _sampleText =
       'Rotated fonts usually give the best results on a smooth '
       'curve drawn in a relatively large, bold font.';
