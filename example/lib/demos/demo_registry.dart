@@ -6,6 +6,7 @@ import 'ch1/font_preview_demo.dart';
 import 'ch1/mirror_demo.dart';
 import 'ch1/paint_picture_demo.dart';
 import 'ch1/pie_slice_demo.dart';
+import 'ch1/rubber_box_demo.dart';
 import 'ch1/style_box_demo.dart';
 
 class Demo {
@@ -45,6 +46,10 @@ final List<DemoChapter> chapters = [
       Demo(
         title: 'PaintPicture',
         builder: (_) => const PaintPictureDemo(),
+      ),
+      Demo(
+        title: 'Rubber Box',
+        builder: (_) => const RubberBoxDemo(),
       ),
       Demo(
         title: 'Pie Slice',

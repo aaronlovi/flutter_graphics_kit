@@ -37,10 +37,14 @@ class HomePage extends StatelessWidget {
         itemBuilder: (context, index) {
           final chapter = chapters[index];
           return ExpansionTile(
-            title: Text(chapter.title),
+            dense: true,
+            visualDensity: VisualDensity.compact,
+            title: Text(chapter.title, style: const TextStyle(fontSize: 14)),
             children: chapter.demos.map((demo) {
               return ListTile(
-                title: Text(demo.title),
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                title: Text(demo.title, style: const TextStyle(fontSize: 13)),
                 contentPadding: const EdgeInsets.only(left: 32.0),
                 onTap: () {
                   Navigator.of(context).push(
