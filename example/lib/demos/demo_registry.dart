@@ -17,6 +17,8 @@ import 'ch2/fill_mode_demo.dart';
 import 'ch2/flood_demo.dart';
 import 'ch2/poly_demo.dart';
 import 'ch2/rect_demo.dart';
+import 'ch4/font_metrics_demo.dart';
+import 'ch4/make_fonts_demo.dart';
 import 'ch4/random_styles_demo.dart';
 
 class Demo {
@@ -141,6 +143,16 @@ final List<DemoChapter> chapters = [
   DemoChapter(
     title: 'Chapter 4: Text',
     demos: [
+      Demo(
+        title: 'Font Metrics',
+        subtitle: 'Visualize ascent, descent, baseline, and line height',
+        builder: (_) => const FontMetricsDemo(),
+      ),
+      Demo(
+        title: 'Make Fonts',
+        subtitle: 'Font weight variations and rotated text',
+        builder: (_) => const MakeFontsDemo(),
+      ),
       Demo(
         title: 'Random Styles',
         subtitle: 'Each word with random font, size, color, weight, style',

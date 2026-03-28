@@ -4,7 +4,8 @@ import 'dart:ui';
 extension CanvasTextExtension on Canvas {
   /// Draws [text] within a region of the given [width], starting at [offset].
   ///
-  /// Uses [textAlign], [fontSize], and [color] to style the text.
+  /// Uses [textAlign], [fontSize], [color], [fontFamily], [fontWeight], and
+  /// [fontStyle] to style the text.
   /// Returns the laid-out [Paragraph] for further measurement if needed.
   Paragraph drawText(
     String text, {
@@ -13,10 +14,16 @@ extension CanvasTextExtension on Canvas {
     TextAlign textAlign = TextAlign.center,
     double fontSize = 14,
     Color color = const Color(0xFF000000),
+    String? fontFamily,
+    FontWeight? fontWeight,
+    FontStyle? fontStyle,
   }) {
     final builder = ParagraphBuilder(ParagraphStyle(
       textAlign: textAlign,
       fontSize: fontSize,
+      fontFamily: fontFamily,
+      fontWeight: fontWeight,
+      fontStyle: fontStyle,
     ))
       ..pushStyle(TextStyle(color: color))
       ..addText(text);
