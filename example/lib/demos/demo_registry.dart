@@ -11,6 +11,7 @@ import 'ch1/pie_slice_demo.dart';
 import 'ch1/rubber_box_demo.dart';
 import 'ch1/style_box_demo.dart';
 import 'ch1/styles_demo.dart';
+import 'ch2/poly_demo.dart';
 
 class Demo {
   final String title;
@@ -89,6 +90,16 @@ final List<DemoChapter> chapters = [
         title: 'Styles',
         subtitle: 'Interactive drawing with shape, line, fill, and color options',
         builder: (_) => const StylesDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 2: Drawing',
+    demos: [
+      Demo(
+        title: 'Poly',
+        subtitle: 'Polyline, Polygon, PolyPolyline, PolyPolygon via Path',
+        builder: (_) => const PolyDemo(),
       ),
     ],
   ),
