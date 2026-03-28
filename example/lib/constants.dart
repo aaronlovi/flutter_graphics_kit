@@ -2,6 +2,17 @@ import 'dart:ui';
 
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+/// Font families available on Windows.
+const fontFamilies = [
+  'Segoe UI',
+  'Times New Roman',
+  'Courier New',
+  'Arial',
+  'Georgia',
+  'Comic Sans MS',
+  'Consolas',
+];
+
 /// Dash pattern for rubber band selection rectangles.
 const rubberBandDash = [4.0, 4.0];
 

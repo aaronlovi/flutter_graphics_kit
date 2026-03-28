@@ -17,6 +17,7 @@ import 'ch2/fill_mode_demo.dart';
 import 'ch2/flood_demo.dart';
 import 'ch2/poly_demo.dart';
 import 'ch2/rect_demo.dart';
+import 'ch4/random_styles_demo.dart';
 
 class Demo {
   final String title;
@@ -130,6 +131,16 @@ final List<DemoChapter> chapters = [
         title: 'Rect',
         subtitle: 'Nested rectangles alternating sharp and rounded corners',
         builder: (_) => const RectDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 4: Text',
+    demos: [
+      Demo(
+        title: 'Random Styles',
+        subtitle: 'Each word with random font, size, color, weight, style',
+        builder: (_) => const RandomStylesDemo(),
       ),
     ],
   ),

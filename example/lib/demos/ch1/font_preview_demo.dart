@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../constants.dart';
 import '../../widgets/slider_control.dart';
 
 /// Inspired by vb_reference/Ch1/ShowFont.frm — previews the default font
@@ -19,6 +20,7 @@ class FontPreviewDemo extends StatefulWidget {
 }
 
 class _FontPreviewDemoState extends State<FontPreviewDemo> {
+  String _fontFamily = fontFamilies.first;
   double _fontSize = FontPreviewDemo._defaultFontSize;
   FontWeight _fontWeight = FontWeight.normal;
   FontStyle _fontStyle = FontStyle.normal;
@@ -60,6 +62,7 @@ class _FontPreviewDemoState extends State<FontPreviewDemo> {
 
   void _reset() {
     setState(() {
+      _fontFamily = fontFamilies.first;
       _fontSize = FontPreviewDemo._defaultFontSize;
       _fontWeight = FontWeight.normal;
       _fontStyle = FontStyle.normal;
@@ -77,6 +80,8 @@ class _FontPreviewDemoState extends State<FontPreviewDemo> {
     child: ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        _buildFamilyDropdown(),
+        const Divider(),
         _buildFontSizeSlider(),
         const Divider(),
         _buildWeightDropdown(),
@@ -99,6 +104,21 @@ class _FontPreviewDemoState extends State<FontPreviewDemo> {
     max: 72,
     displayValue: '${_fontSize.round()}',
     onChanged: (v) => setState(() => _fontSize = v),
+  );
+
+  Widget _buildFamilyDropdown() => Row(
+    children: [
+      const Text('Family: '),
+      const SizedBox(width: 8),
+      Expanded(child: _buildFamilyDropdownButton()),
+    ],
+  );
+
+  Widget _buildFamilyDropdownButton() => DropdownButton<String>(
+    value: _fontFamily,
+    isExpanded: true,
+    items: _familyItems,
+    onChanged: (v) => setState(() => _fontFamily = v!),
   );
 
   Widget _buildLetterSpacingSlider() => SliderControl(
@@ -203,6 +223,7 @@ class _FontPreviewDemoState extends State<FontPreviewDemo> {
     if (_overline) decorations.add(TextDecoration.overline);
 
     return TextStyle(
+      fontFamily: _fontFamily,
       fontSize: _fontSize,
       fontWeight: _fontWeight,
       fontStyle: _fontStyle,
@@ -215,6 +236,13 @@ class _FontPreviewDemoState extends State<FontPreviewDemo> {
     );
   }
 }
+
+final _familyItems = fontFamilies
+    .map((f) => DropdownMenuItem(
+          value: f,
+          child: Text(f),
+        ))
+    .toList();
 
 final _weightItems = FontWeight.values
     .map((w) => DropdownMenuItem(
