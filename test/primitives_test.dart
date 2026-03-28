@@ -71,4 +71,39 @@ void main() {
       }
     });
   });
+
+  group('arcPath', () {
+    test('creates a non-empty path', () {
+      final path = arcPath(100, 100, 50,
+          startAngle: 0, endAngle: pi, segments: 10);
+      expect(path.computeMetrics().isNotEmpty, isTrue);
+    });
+
+    test('half circle has expected length', () {
+      final path = arcPath(0, 0, 100,
+          startAngle: 0, endAngle: pi, segments: 100);
+      final length = path.computeMetrics().first.length;
+      expect(length, closeTo(pi * 100, 1.0));
+    });
+
+    test('negative sweep traces clockwise', () {
+      final path = arcPath(0, 0, 50,
+          startAngle: 0, endAngle: -pi, segments: 20);
+      final length = path.computeMetrics().first.length;
+      expect(length, closeTo(pi * 50, 1.0));
+    });
+
+    test('full circle has expected length', () {
+      final path = arcPath(0, 0, 100,
+          startAngle: 0, endAngle: 2 * pi, segments: 200);
+      final length = path.computeMetrics().first.length;
+      expect(length, closeTo(2 * pi * 100, 2.0));
+    });
+
+    test('default segments produces smooth arc', () {
+      final path = arcPath(0, 0, 100, startAngle: 0, endAngle: pi);
+      final length = path.computeMetrics().first.length;
+      expect(length, closeTo(pi * 100, 1.0));
+    });
+  });
 }

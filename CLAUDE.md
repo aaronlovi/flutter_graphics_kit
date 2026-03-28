@@ -34,6 +34,7 @@ flutter run -d chrome              # Run on web
 - `Canvas.drawTextOnPath()` — draw text along any Path, characters rotated to follow tangent
 - `ColoredRect` — a Rect paired with a Color (in primitives.dart)
 - `pointOnEllipse()` — compute a point on an ellipse at a given angle (in primitives.dart)
+- `arcPath()` — build a segmented arc Path from center, radius, and angle range (in primitives.dart)
 - `floodFill()` — span-based flood fill on RGBA pixel buffers with tolerance support
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
