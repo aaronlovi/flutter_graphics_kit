@@ -32,6 +32,7 @@ flutter run -d chrome              # Run on web
 - `DashPattern` + `Path.dashed()` — dash/dot line patterns for any Path
 - `Canvas.drawText()` — simplified text drawing on Canvas (wraps ParagraphBuilder)
 - `ColoredRect` — a Rect paired with a Color (in primitives.dart)
+- `pointOnEllipse()` — compute a point on an ellipse at a given angle (in primitives.dart)
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
 

@@ -132,12 +132,7 @@ class _CurvePainter extends CustomPainter {
     Canvas canvas, Rect bounds, double startAngle, double sweepAngle,
     Offset center, Paint paint,
   ) {
-    final rx = bounds.width / 2;
-    final ry = bounds.height / 2;
-    final arcStart = Offset(
-      center.dx + rx * cos(startAngle),
-      center.dy + ry * sin(startAngle),
-    );
+    final arcStart = pointOnEllipse(bounds, startAngle);
     final path = Path()
       ..moveTo(arcStart.dx, arcStart.dy)
       ..arcTo(bounds, startAngle, sweepAngle, false)
@@ -156,12 +151,7 @@ class _CurvePainter extends CustomPainter {
     Canvas canvas, Rect bounds, double startAngle, double sweepAngle,
     Offset center, Paint paint,
   ) {
-    final rx = bounds.width / 2;
-    final ry = bounds.height / 2;
-    final arcStart = Offset(
-      center.dx + rx * cos(startAngle),
-      center.dy + ry * sin(startAngle),
-    );
+    final arcStart = pointOnEllipse(bounds, startAngle);
 
     final path = Path()
       ..moveTo(center.dx, center.dy)
@@ -182,16 +172,8 @@ class _CurvePainter extends CustomPainter {
     Canvas canvas, Rect bounds, double startAngle, double sweepAngle,
     Offset center,
   ) {
-    final rx = bounds.width / 2;
-    final ry = bounds.height / 2;
-    final startPoint = Offset(
-      center.dx + rx * cos(startAngle),
-      center.dy + ry * sin(startAngle),
-    );
-    final endPoint = Offset(
-      center.dx + rx * cos(startAngle + sweepAngle),
-      center.dy + ry * sin(startAngle + sweepAngle),
-    );
+    final startPoint = pointOnEllipse(bounds, startAngle);
+    final endPoint = pointOnEllipse(bounds, startAngle + sweepAngle);
 
     final guidePaint = Paint()
       ..color = Colors.black
