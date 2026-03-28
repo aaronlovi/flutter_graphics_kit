@@ -13,6 +13,7 @@ import 'ch1/style_box_demo.dart';
 import 'ch1/styles_demo.dart';
 import 'ch2/bk_mode_demo.dart';
 import 'ch2/curves_demo.dart';
+import 'ch2/fill_mode_demo.dart';
 import 'ch2/poly_demo.dart';
 import 'ch2/rect_demo.dart';
 
@@ -103,6 +104,11 @@ final List<DemoChapter> chapters = [
         title: 'Background Mode',
         subtitle: 'Transparent vs opaque hatch fill over checkerboard',
         builder: (_) => const BkModeDemo(),
+      ),
+      Demo(
+        title: 'Fill Mode',
+        subtitle: 'Even-odd vs winding fill rules with star and rectangle',
+        builder: (_) => const FillModeDemo(),
       ),
       Demo(
         title: 'Curves',
