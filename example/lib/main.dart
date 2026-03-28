@@ -45,6 +45,10 @@ class HomePage extends StatelessWidget {
                 dense: true,
                 visualDensity: VisualDensity.compact,
                 title: Text(demo.title, style: const TextStyle(fontSize: 13)),
+                subtitle: Text(
+                  demo.subtitle,
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                ),
                 contentPadding: const EdgeInsets.only(left: 32.0),
                 onTap: () {
                   Navigator.of(context).push(

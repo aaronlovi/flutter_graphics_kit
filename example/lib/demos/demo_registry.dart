@@ -12,9 +12,14 @@ import 'ch1/style_box_demo.dart';
 
 class Demo {
   final String title;
+  final String subtitle;
   final WidgetBuilder builder;
 
-  const Demo({required this.title, required this.builder});
+  const Demo({
+    required this.title,
+    required this.subtitle,
+    required this.builder,
+  });
 }
 
 class DemoChapter {
@@ -30,38 +35,47 @@ final List<DemoChapter> chapters = [
     demos: [
       Demo(
         title: 'Bar Chart',
+        subtitle: 'Random bars with hatch fill patterns',
         builder: (_) => const BarChartDemo(),
       ),
       Demo(
-        title: 'Font Preview',
-        builder: (_) => const FontPreviewDemo(),
-      ),
-      Demo(
-        title: 'Fills',
-        builder: (_) => const FillsDemo(),
-      ),
-      Demo(
         title: 'Ellipses',
+        subtitle: 'Circle vs line segments vs drawOval',
         builder: (_) => const EllipsesDemo(),
       ),
       Demo(
+        title: 'Fills',
+        subtitle: 'All 8 FillPattern hatch styles',
+        builder: (_) => const FillsDemo(),
+      ),
+      Demo(
+        title: 'Font Preview',
+        subtitle: 'Adjustable TextStyle properties',
+        builder: (_) => const FontPreviewDemo(),
+      ),
+      Demo(
         title: 'Mirror',
+        subtitle: 'Pixel-by-pixel vs canvas transform flipping',
         builder: (_) => const MirrorDemo(),
       ),
       Demo(
         title: 'PaintPicture',
+        subtitle: 'BlendMode compositing operations',
         builder: (_) => const PaintPictureDemo(),
       ),
       Demo(
-        title: 'Rubber Box',
-        builder: (_) => const RubberBoxDemo(),
-      ),
-      Demo(
         title: 'Pie Slice',
+        subtitle: 'Arc vs pie slice with angle controls',
         builder: (_) => const PieSliceDemo(),
       ),
       Demo(
+        title: 'Rubber Box',
+        subtitle: 'Click and drag to draw colored rectangles',
+        builder: (_) => const RubberBoxDemo(),
+      ),
+      Demo(
         title: 'Style Box',
+        subtitle: 'Dash, dot, and other line styles',
         builder: (_) => const StyleBoxDemo(),
       ),
     ],
