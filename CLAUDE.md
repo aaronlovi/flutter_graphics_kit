@@ -26,7 +26,9 @@ flutter run -d chrome              # Run on web
 **Library** (`lib/`): Flutter package exporting from `lib/flutter_graphics_kit.dart`. Pure graphics algorithms go here — math, geometry, curves, transformations — separated from rendering concerns where possible. Current exports:
 
 - `RangeMapper` — linear mapping between numeric ranges with invert support
-- `FillPattern` + `Canvas.drawFillPattern()` — hatch fill patterns (solid, lines, diagonals, cross)
+- `FillPattern` + `Canvas.drawFillPattern()` — hatch fill patterns (solid, lines, diagonals, cross) with optional opaque background
+- `Canvas.drawCheckerboard()` — checkerboard pattern for visualizing transparency
+- `Canvas.drawFilledPath()` — clip/fill/stroke convenience for hatch-filled shapes
 - `DashPattern` + `Path.dashed()` — dash/dot line patterns for any Path
 - `Canvas.drawText()` — simplified text drawing on Canvas (wraps ParagraphBuilder)
 - `ColoredRect` — a Rect paired with a Color (in primitives.dart)

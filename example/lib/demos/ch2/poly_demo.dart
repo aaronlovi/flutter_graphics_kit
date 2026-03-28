@@ -98,22 +98,21 @@ class _PolyPainter extends CustomPainter {
       if (filled) path.close();
     }
 
-    if (filled) {
-      canvas.save();
-      canvas.clipPath(path);
-      canvas.drawFillPattern(
-        Offset.zero & size,
-        FillPattern.diagonalCross,
-        paint: Paint()..color = Colors.black,
-      );
-      canvas.restore();
-    }
-
     final strokePaint = Paint()
       ..color = Colors.black
       ..style = PaintingStyle.stroke
       ..strokeWidth = _strokeWidth;
-    canvas.drawPath(path, strokePaint);
+
+    if (filled) {
+      canvas.drawFilledPath(
+        path,
+        pattern: FillPattern.diagonalCross,
+        fillPaint: Paint()..color = Colors.black,
+        strokePaint: strokePaint,
+      );
+    } else {
+      canvas.drawPath(path, strokePaint);
+    }
   }
 
   @override

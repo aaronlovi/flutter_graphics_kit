@@ -112,15 +112,12 @@ class _CurvePainter extends CustomPainter {
   }
 
   void _drawEllipse(Canvas canvas, Rect bounds, Paint paint) {
-    canvas.save();
-    canvas.clipPath(Path()..addOval(bounds));
-    canvas.drawFillPattern(
-      bounds,
-      FillPattern.diagonalCross,
-      paint: Paint()..color = Colors.black,
+    canvas.drawFilledPath(
+      Path()..addOval(bounds),
+      pattern: FillPattern.diagonalCross,
+      fillPaint: Paint()..color = Colors.black,
+      strokePaint: paint,
     );
-    canvas.restore();
-    canvas.drawOval(bounds, paint);
   }
 
   void _drawArc(
@@ -146,15 +143,12 @@ class _CurvePainter extends CustomPainter {
       ..arcTo(bounds, startAngle, sweepAngle, false)
       ..close();
 
-    canvas.save();
-    canvas.clipPath(path);
-    canvas.drawFillPattern(
-      bounds,
-      FillPattern.diagonalCross,
-      paint: Paint()..color = Colors.black,
+    canvas.drawFilledPath(
+      path,
+      pattern: FillPattern.diagonalCross,
+      fillPaint: Paint()..color = Colors.black,
+      strokePaint: paint,
     );
-    canvas.restore();
-    canvas.drawPath(path, paint);
     _drawGuideLines(canvas, bounds, startAngle, sweepAngle, center);
   }
 
@@ -175,15 +169,12 @@ class _CurvePainter extends CustomPainter {
       ..arcTo(bounds, startAngle, sweepAngle, false)
       ..close();
 
-    canvas.save();
-    canvas.clipPath(path);
-    canvas.drawFillPattern(
-      bounds,
-      FillPattern.diagonalCross,
-      paint: Paint()..color = Colors.black,
+    canvas.drawFilledPath(
+      path,
+      pattern: FillPattern.diagonalCross,
+      fillPaint: Paint()..color = Colors.black,
+      strokePaint: paint,
     );
-    canvas.restore();
-    canvas.drawPath(path, paint);
     _drawGuideLines(canvas, bounds, startAngle, sweepAngle, center);
   }
 

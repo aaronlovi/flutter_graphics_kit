@@ -228,8 +228,7 @@ class _StylesPainter extends CustomPainter {
           );
         case _ShapeType.circle:
           canvas.save();
-          final ovalPath = Path()..addOval(shape.bounds);
-          canvas.clipPath(ovalPath);
+          canvas.clipPath(Path()..addOval(shape.bounds));
           canvas.drawFillPattern(
             shape.bounds,
             shape.fillPattern,

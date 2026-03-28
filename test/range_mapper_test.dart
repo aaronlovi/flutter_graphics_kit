@@ -119,5 +119,29 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('round-trip: invert(map(x)) returns x', () {
+      final mapper = RangeMapper(
+        inputMin: -50,
+        inputMax: 200,
+        outputMin: 10,
+        outputMax: 500,
+      );
+      for (final x in [-50.0, 0.0, 75.0, 200.0, 125.5]) {
+        expect(mapper.invert(mapper.map(x)), closeTo(x, 1e-10));
+      }
+    });
+
+    test('round-trip with flipped range', () {
+      final mapper = RangeMapper(
+        inputMin: 0,
+        inputMax: 100,
+        outputMin: 600,
+        outputMax: 0,
+      );
+      for (final x in [0.0, 25.0, 50.0, 75.0, 100.0]) {
+        expect(mapper.invert(mapper.map(x)), closeTo(x, 1e-10));
+      }
+    });
   });
 }

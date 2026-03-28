@@ -63,5 +63,29 @@ void main() {
       final dashed = path.dashed([8, 4]);
       expect(dashed.computeMetrics().isNotEmpty, isTrue);
     });
+
+    test('works with DashPattern.dash', () {
+      final path = Path()..moveTo(0, 0)..lineTo(100, 0);
+      final dashed = path.dashed(DashPattern.dash);
+      expect(dashed.computeMetrics().isNotEmpty, isTrue);
+    });
+
+    test('works with DashPattern.dot', () {
+      final path = Path()..moveTo(0, 0)..lineTo(100, 0);
+      final dashed = path.dashed(DashPattern.dot);
+      expect(dashed.computeMetrics().isNotEmpty, isTrue);
+    });
+
+    test('works with DashPattern.dashDot', () {
+      final path = Path()..moveTo(0, 0)..lineTo(100, 0);
+      final dashed = path.dashed(DashPattern.dashDot);
+      expect(dashed.computeMetrics().isNotEmpty, isTrue);
+    });
+
+    test('works with DashPattern.dashDotDot', () {
+      final path = Path()..moveTo(0, 0)..lineTo(100, 0);
+      final dashed = path.dashed(DashPattern.dashDotDot);
+      expect(dashed.computeMetrics().isNotEmpty, isTrue);
+    });
   });
 }

@@ -62,18 +62,11 @@ class _BkModePainter extends CustomPainter {
   }
 
   void _drawCheckerboard(Canvas canvas, Size size) {
-    final paint = Paint()..color = _checkerColor;
-    var offsetRow = false;
-    for (var y = 0.0; y < size.height; y += _checkerSize) {
-      final startX = offsetRow ? _checkerSize : 0.0;
-      for (var x = startX; x < size.width; x += _checkerSize * 2) {
-        canvas.drawRect(
-          Rect.fromLTWH(x, y, _checkerSize, _checkerSize),
-          paint,
-        );
-      }
-      offsetRow = !offsetRow;
-    }
+    canvas.drawCheckerboard(
+      Offset.zero & size,
+      cellSize: _checkerSize,
+      color: _checkerColor,
+    );
   }
 
   void _drawFilledEllipse(Canvas canvas, Size size) {
@@ -81,23 +74,16 @@ class _BkModePainter extends CustomPainter {
       _inset, _inset, size.width - _inset, size.height - _inset,
     );
 
-    final fillPaint = Paint()..color = Colors.black;
-
-    canvas.save();
-    canvas.clipPath(Path()..addOval(bounds));
-    canvas.drawFillPattern(
-      bounds,
-      FillPattern.diagonalCross,
-      paint: fillPaint,
+    canvas.drawFilledPath(
+      Path()..addOval(bounds),
+      pattern: FillPattern.diagonalCross,
+      fillPaint: Paint()..color = Colors.black,
+      strokePaint: Paint()
+        ..color = Colors.black
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _ellipseStrokeWidth,
       backgroundColor: opaque ? Colors.white : null,
     );
-    canvas.restore();
-
-    final strokePaint = Paint()
-      ..color = Colors.black
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _ellipseStrokeWidth;
-    canvas.drawOval(bounds, strokePaint);
   }
 
   @override

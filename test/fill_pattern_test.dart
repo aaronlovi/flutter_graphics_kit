@@ -94,4 +94,139 @@ void main() {
       );
     });
   });
+
+  group('drawCheckerboard', () {
+    late PictureRecorder recorder;
+    late Canvas canvas;
+
+    setUp(() {
+      recorder = PictureRecorder();
+      canvas = Canvas(recorder);
+    });
+
+    tearDown(() {
+      recorder.endRecording();
+    });
+
+    test('draws checkerboard without error', () {
+      canvas.drawCheckerboard(
+        const Rect.fromLTWH(0, 0, 100, 100),
+        cellSize: 10,
+      );
+    });
+
+    test('respects custom color', () {
+      canvas.drawCheckerboard(
+        const Rect.fromLTWH(0, 0, 100, 100),
+        cellSize: 20,
+        color: const Color(0xFFFF0000),
+      );
+    });
+
+    test('throws on non-positive cellSize', () {
+      expect(
+        () => canvas.drawCheckerboard(
+          const Rect.fromLTWH(0, 0, 100, 100),
+          cellSize: 0,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => canvas.drawCheckerboard(
+          const Rect.fromLTWH(0, 0, 100, 100),
+          cellSize: -5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('handles offset rect', () {
+      canvas.drawCheckerboard(
+        const Rect.fromLTWH(50, 50, 100, 100),
+        cellSize: 10,
+      );
+    });
+
+    test('handles cellSize larger than rect', () {
+      canvas.drawCheckerboard(
+        const Rect.fromLTWH(0, 0, 5, 5),
+        cellSize: 20,
+      );
+    });
+  });
+
+  group('drawFilledPath', () {
+    late PictureRecorder recorder;
+    late Canvas canvas;
+    late Paint fillPaint;
+    late Paint strokePaint;
+
+    setUp(() {
+      recorder = PictureRecorder();
+      canvas = Canvas(recorder);
+      fillPaint = Paint()..color = const Color(0xFF000000);
+      strokePaint = Paint()
+        ..color = const Color(0xFF000000)
+        ..style = PaintingStyle.stroke;
+    });
+
+    tearDown(() {
+      recorder.endRecording();
+    });
+
+    test('draws filled path without error', () {
+      final path = Path()..addOval(const Rect.fromLTWH(10, 10, 80, 60));
+      canvas.drawFilledPath(
+        path,
+        pattern: FillPattern.diagonalCross,
+        fillPaint: fillPaint,
+        strokePaint: strokePaint,
+      );
+    });
+
+    test('supports backgroundColor', () {
+      final path = Path()..addRect(const Rect.fromLTWH(10, 10, 80, 60));
+      canvas.drawFilledPath(
+        path,
+        pattern: FillPattern.horizontalLines,
+        fillPaint: fillPaint,
+        strokePaint: strokePaint,
+        backgroundColor: const Color(0xFFFFFFFF),
+      );
+    });
+
+    test('works with complex path', () {
+      final path = Path()
+        ..moveTo(50, 0)
+        ..lineTo(100, 50)
+        ..lineTo(50, 100)
+        ..lineTo(0, 50)
+        ..close();
+      canvas.drawFilledPath(
+        path,
+        pattern: FillPattern.cross,
+        fillPaint: fillPaint,
+        strokePaint: strokePaint,
+      );
+    });
+
+    test('draws stroke with transparent fill pattern', () {
+      final path = Path()..addRect(const Rect.fromLTWH(10, 10, 80, 60));
+      canvas.drawFilledPath(
+        path,
+        pattern: FillPattern.transparent,
+        fillPaint: fillPaint,
+        strokePaint: strokePaint,
+      );
+    });
+
+    test('handles empty path without error', () {
+      canvas.drawFilledPath(
+        Path(),
+        pattern: FillPattern.diagonalCross,
+        fillPaint: fillPaint,
+        strokePaint: strokePaint,
+      );
+    });
+  });
 }

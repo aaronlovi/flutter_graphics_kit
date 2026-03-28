@@ -93,4 +93,60 @@ extension FillPatternExtension on Canvas {
       );
     }
   }
+
+  /// Draws a checkerboard pattern filling [rect].
+  ///
+  /// Alternating cells of [color] and transparent (or the existing canvas
+  /// content). Each cell is [cellSize] logical pixels square. Commonly used
+  /// as a background to visualize transparency.
+  void drawCheckerboard(
+    Rect rect, {
+    required double cellSize,
+    Color color = const Color(0xFF808080),
+  }) {
+    if (cellSize <= 0) {
+      throw ArgumentError('cellSize must be positive, got $cellSize');
+    }
+
+    final paint = Paint()..color = color;
+    var offsetRow = false;
+    for (var y = rect.top; y < rect.bottom; y += cellSize) {
+      final startX = offsetRow ? rect.left + cellSize : rect.left;
+      for (var x = startX; x < rect.right; x += cellSize * 2) {
+        drawRect(
+          Rect.fromLTWH(x, y, cellSize, cellSize),
+          paint,
+        );
+      }
+      offsetRow = !offsetRow;
+    }
+  }
+
+  /// Clips to [path], fills it with [pattern], then draws the stroke.
+  ///
+  /// This is a convenience method that handles the common clip/fill/restore/
+  /// stroke sequence for drawing shapes with hatch fill patterns.
+  void drawFilledPath(
+    Path path, {
+    required FillPattern pattern,
+    required Paint strokePaint,
+    required Paint fillPaint,
+    double spacing = 6.0,
+    Color? backgroundColor,
+  }) {
+    final bounds = path.getBounds();
+
+    save();
+    clipPath(path);
+    drawFillPattern(
+      bounds,
+      pattern,
+      paint: fillPaint,
+      spacing: spacing,
+      backgroundColor: backgroundColor,
+    );
+    restore();
+
+    drawPath(path, strokePaint);
+  }
 }
