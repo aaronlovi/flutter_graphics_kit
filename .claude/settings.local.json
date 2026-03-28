@@ -4,7 +4,8 @@
       "Bash(ls -1 /tmp/vb_graphics/Ch1/*.cls)",
       "Bash(ls:*)",
       "Bash(flutter test:*)",
-      "Bash(flutter analyze:*)"
+      "Bash(flutter analyze:*)",
+      "WebSearch"
     ]
   }
 }
