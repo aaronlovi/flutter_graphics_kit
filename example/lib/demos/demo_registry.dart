@@ -11,7 +11,9 @@ import 'ch1/pie_slice_demo.dart';
 import 'ch1/rubber_box_demo.dart';
 import 'ch1/style_box_demo.dart';
 import 'ch1/styles_demo.dart';
+import 'ch2/curves_demo.dart';
 import 'ch2/poly_demo.dart';
+import 'ch2/rect_demo.dart';
 
 class Demo {
   final String title;
@@ -97,9 +99,19 @@ final List<DemoChapter> chapters = [
     title: 'Chapter 2: Drawing',
     demos: [
       Demo(
+        title: 'Curves',
+        subtitle: 'Ellipse, Arc, Chord, and Pie with guide lines',
+        builder: (_) => const CurvesDemo(),
+      ),
+      Demo(
         title: 'Poly',
         subtitle: 'Polyline, Polygon, PolyPolyline, PolyPolygon via Path',
         builder: (_) => const PolyDemo(),
+      ),
+      Demo(
+        title: 'Rect',
+        subtitle: 'Nested rectangles alternating sharp and rounded corners',
+        builder: (_) => const RectDemo(),
       ),
     ],
   ),
