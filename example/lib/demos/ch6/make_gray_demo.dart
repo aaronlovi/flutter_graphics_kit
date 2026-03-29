@@ -247,48 +247,14 @@ class _MakeGrayDemoState extends State<MakeGrayDemo> {
   }
 
   Future<void> _generateSourceImage() async {
-    final size = MakeGrayDemo._sourceImageSize;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size, size),
-      Paint()..color = Colors.white,
+    final image = await generateRandomShapesImage(
+      size: MakeGrayDemo._sourceImageSize,
+      shapeCount: MakeGrayDemo._shapeCount,
+      minRadius: MakeGrayDemo._minShapeRadius,
+      maxRadius: MakeGrayDemo._maxShapeRadius,
     );
-
-    _drawRandomShapes(canvas, size);
-
-    final picture = recorder.endRecording();
-    final image = await picture.toImage(size.toInt(), size.toInt());
-
     if (mounted) {
       setState(() => _sourceImage = image);
-    }
-  }
-
-  void _drawRandomShapes(Canvas canvas, double size) {
-    for (var i = 0; i < MakeGrayDemo._shapeCount; i++) {
-      final color = randomColor();
-      final paint = Paint()..color = color;
-      final cx = rng.nextDouble() * size;
-      final cy = rng.nextDouble() * size;
-      final radius =
-          MakeGrayDemo._minShapeRadius +
-          rng.nextDouble() *
-              (MakeGrayDemo._maxShapeRadius - MakeGrayDemo._minShapeRadius);
-
-      if (rng.nextBool()) {
-        canvas.drawCircle(Offset(cx, cy), radius, paint);
-      } else {
-        canvas.drawRect(
-          Rect.fromCenter(
-            center: Offset(cx, cy),
-            width: radius * 2,
-            height: radius * 2,
-          ),
-          paint,
-        );
-      }
     }
   }
 }
