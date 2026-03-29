@@ -12,6 +12,7 @@ class SliderControl extends StatelessWidget {
   final ValueChanged<double> onChanged;
   final int? divisions;
   final double labelFontSize;
+  final Color? labelColor;
 
   const SliderControl({
     super.key,
@@ -23,6 +24,7 @@ class SliderControl extends StatelessWidget {
     required this.onChanged,
     this.divisions,
     this.labelFontSize = _defaultLabelFontSize,
+    this.labelColor,
   });
 
   @override
@@ -31,7 +33,7 @@ class SliderControl extends StatelessWidget {
     children: [
       Text(
         '$label: $displayValue',
-        style: TextStyle(fontSize: labelFontSize),
+        style: TextStyle(fontSize: labelFontSize, color: labelColor),
       ),
       Slider(
         value: value,
