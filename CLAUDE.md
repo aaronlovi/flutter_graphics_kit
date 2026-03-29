@@ -37,6 +37,8 @@ flutter run -d chrome              # Run on web
 - `arcPath()` — build a segmented arc Path from center, radius, and angle range (in primitives.dart)
 - `floodFill()` — span-based flood fill on RGBA pixel buffers with tolerance support
 - `computeRgbHistograms()` — compute R, G, B histograms from RGBA pixel buffers
+- `computeBrightnessHistogram()` — compute brightness histogram from RGBA pixel buffers
+- `binaryThreshold()` — convert RGBA pixels to black/white at a brightness cutoff
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
 
