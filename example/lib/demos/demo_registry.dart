@@ -21,6 +21,7 @@ import 'ch4/curve_text_demo.dart';
 import 'ch4/font_metrics_demo.dart';
 import 'ch4/make_fonts_demo.dart';
 import 'ch4/random_styles_demo.dart';
+import 'ch4/rich_text_demo.dart';
 import 'ch4/spiral_text_demo.dart';
 
 class Demo {
@@ -164,6 +165,11 @@ final List<DemoChapter> chapters = [
         title: 'Spiral Text',
         subtitle: 'Text drawn along a spiral path following the tangent',
         builder: (_) => const SpiralTextDemo(),
+      ),
+      Demo(
+        title: 'Rich Text',
+        subtitle: 'Interactive editor with bold, italic, underline, strikethrough',
+        builder: (_) => const RichTextDemo(),
       ),
       Demo(
         title: 'Random Styles',
