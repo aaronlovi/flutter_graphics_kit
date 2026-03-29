@@ -71,11 +71,14 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 - `ColoredRect` for rect+color pairs
 - `pointOnEllipse()` for points on ellipses
 - `floodFill()` for pixel-level flood fill
+- `arcPath()` for building segmented arc paths from center, radius, and angle range
 
 ### Use existing example shared code where applicable:
-- `rng` and `randomColor()` and `imageFromBytes()` from `example/lib/utils.dart`
-- `CompactRadioGroup` and `SliderControl` from `example/lib/widgets/`
+- `rng`, `randomColor()`, `imageFromBytes()`, `generateRandomShapesImage()` from `example/lib/utils.dart`
+- `CompactRadioGroup` and `SliderControl` (supports `labelColor`) from `example/lib/widgets/`
 - `fontFamilies`, `drawStyles`, `colorChoices`, `rubberBandDash` from `example/lib/constants.dart`
+
+**IMPORTANT:** If a shared widget (e.g. `SliderControl`, `CompactRadioGroup`) almost fits your needs but is missing a small feature (like a color parameter), **enhance the shared widget** rather than building a custom replacement. Add the parameter with a default value so existing callers are unaffected.
 
 ## Step 3: Register the demo
 
