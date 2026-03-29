@@ -23,6 +23,7 @@ import 'ch4/make_fonts_demo.dart';
 import 'ch4/random_styles_demo.dart';
 import 'ch4/rich_text_demo.dart';
 import 'ch4/spiral_text_demo.dart';
+import 'ch6/brightness_demo.dart';
 import 'ch6/complement_demo.dart';
 import 'ch6/make_gray_demo.dart';
 
@@ -187,6 +188,11 @@ final List<DemoChapter> chapters = [
   DemoChapter(
     title: 'Chapter 6: Image Processing',
     demos: [
+      Demo(
+        title: 'Brightness',
+        subtitle: 'Adjust brightness darker or brighter via ColorFilter matrix',
+        builder: (_) => const BrightnessDemo(),
+      ),
       Demo(
         title: 'Complement',
         subtitle: 'Color inversion via ColorFilter matrix with blend slider',
