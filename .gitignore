@@ -30,5 +30,11 @@ migrate_working_dir/
 # Screenshots (for discussion, not part of the package)
 /screenshots/
 
+# Integration test screenshots (generated, not part of the package)
+example/integration_test/screenshots/
+
+# Golden test output (generated, not part of the package)
+test/golden/*.png
+
 # VB6 reference code (not part of the package)
 /vb_reference/
