@@ -178,4 +178,8 @@ final List<DemoChapter> chapters = [
       ),
     ],
   ),
+  DemoChapter(
+    title: 'Chapter 5: Printing (not applicable, skipped)',
+    demos: [],
+  ),
 ];
