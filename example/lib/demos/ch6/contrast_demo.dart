@@ -387,10 +387,7 @@ class _ContrastDemoState extends State<ContrastDemo> {
         children: [
           HistogramChart(counts: counts, barColor: barColor),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(fontSize: ContrastDemo._labelFontSize),
-          ),
+          _buildLabel(label),
         ],
       );
 
