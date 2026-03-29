@@ -39,6 +39,8 @@ flutter run -d chrome              # Run on web
 - `computeRgbHistograms()` — compute R, G, B histograms from RGBA pixel buffers
 - `computeBrightnessHistogram()` — compute brightness histogram from RGBA pixel buffers
 - `binaryThreshold()` — convert RGBA pixels to black/white at a brightness cutoff
+- `channelThreshold()` — convert RGBA pixels to black/white at a single-channel (R/G/B) cutoff
+- `ColorChannel` — enum for selecting R, G, or B channel
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
 
