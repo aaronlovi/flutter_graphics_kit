@@ -19,9 +19,9 @@ void main() {
 
     final path = await captureDemo(
       tester,
-      chapterTitle: 'Chapter 4: Text',
-      demoTitle: 'Curve Text',
-      outputName: 'curve_text',
+      chapterTitle: 'Chapter 6: Image Processing',
+      demoTitle: 'Make Gray',
+      outputName: 'make_gray',
     );
 
     print('Screenshot saved to: $path');
