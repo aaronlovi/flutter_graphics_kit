@@ -36,13 +36,14 @@ flutter run -d chrome              # Run on web
 - `pointOnEllipse()` — compute a point on an ellipse at a given angle (in primitives.dart)
 - `arcPath()` — build a segmented arc Path from center, radius, and angle range (in primitives.dart)
 - `floodFill()` — span-based flood fill on RGBA pixel buffers with tolerance support
+- `computeRgbHistograms()` — compute R, G, B histograms from RGBA pixel buffers
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
 
 - `example/lib/demos/demo_registry.dart` — defines `DemoChapter` and `Demo` classes; the `chapters` list drives the home page UI
 - `example/lib/demos/chN/` — demo pages organized by book chapter
 - To add a demo: create a widget in the appropriate `chN/` folder, then add a `Demo` entry to the `chapters` list in `demo_registry.dart`
-- `example/lib/widgets/` — reusable UI widgets shared across demos (e.g. `CompactRadioGroup`, `SliderControl`)
+- `example/lib/widgets/` — reusable UI widgets shared across demos (e.g. `CompactRadioGroup`, `SliderControl`, `HistogramChart`)
 - `example/lib/constants.dart` — shared constants used across demos (e.g. `drawStyles`, `colorChoices`, `rubberBandDash`)
 - `example/lib/utils.dart` — shared non-widget utilities (e.g. `rng`, `randomColor`, `imageFromBytes`, `generateRandomShapesImage`)
 

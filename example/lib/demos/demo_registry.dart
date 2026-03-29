@@ -26,6 +26,7 @@ import 'ch4/spiral_text_demo.dart';
 import 'ch6/brightness_demo.dart';
 import 'ch6/color_balance_demo.dart';
 import 'ch6/complement_demo.dart';
+import 'ch6/contrast_demo.dart';
 import 'ch6/make_gray_demo.dart';
 
 class Demo {
@@ -198,6 +199,11 @@ final List<DemoChapter> chapters = [
         title: 'Color Balance',
         subtitle: 'Per-channel R/G/B brightness adjustment via ColorFilter matrix',
         builder: (_) => const ColorBalanceDemo(),
+      ),
+      Demo(
+        title: 'Contrast',
+        subtitle: 'Contrast adjustment with per-channel RGB histograms',
+        builder: (_) => const ContrastDemo(),
       ),
       Demo(
         title: 'Complement',
