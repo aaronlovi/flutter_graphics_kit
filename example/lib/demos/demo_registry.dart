@@ -49,6 +49,18 @@ import 'ch7/stretch2_demo.dart';
 import 'ch7/trans_demo.dart';
 import 'ch7/unsharp_demo.dart';
 import 'ch7/warp_demo.dart';
+import 'ch8/bounce1_demo.dart';
+import 'ch8/bounce1b_demo.dart';
+import 'ch8/bounce2_demo.dart';
+import 'ch8/bounce2b_demo.dart';
+import 'ch8/play_bits_demo.dart';
+import 'ch8/play_fast_demo.dart';
+import 'ch8/play_file_demo.dart';
+import 'ch8/play_tmr_demo.dart';
+import 'ch8/play_wait_demo.dart';
+import 'ch8/stocks1_demo.dart';
+import 'ch8/stocks2_demo.dart';
+import 'ch8/stocks2b_demo.dart';
 
 class Demo {
   final String title;
@@ -346,6 +358,71 @@ final List<DemoChapter> chapters = [
         title: 'Warp',
         subtitle: 'Six pixel warp effects (fish eye, twist, wave, perspective, wiggles) via inverse mapping',
         builder: (_) => const WarpDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 8: Animation',
+    demos: [
+      Demo(
+        title: 'Bounce (Bitmap Bytes)',
+        subtitle: 'Timer-driven bouncing balls with synchronous bitmap background cache',
+        builder: (_) => const Bounce1bDemo(),
+      ),
+      Demo(
+        title: 'Bounce (Full Redraw)',
+        subtitle: 'Timer-driven bouncing balls clearing and redrawing every frame',
+        builder: (_) => const Bounce1Demo(),
+      ),
+      Demo(
+        title: 'Bounce (Sprite Restore)',
+        subtitle: 'Ticker-driven bouncing balls with adjustable count and frame rate',
+        builder: (_) => const Bounce2Demo(),
+      ),
+      Demo(
+        title: 'Bounce (Cached BG)',
+        subtitle: 'Bouncing balls over a pre-rendered background image (BitBlt equivalent)',
+        builder: (_) => const Bounce2bDemo(),
+      ),
+      Demo(
+        title: 'Play Bits',
+        subtitle: 'Pre-rendered bitmap frame animation with three playback modes',
+        builder: (_) => const PlayBitsDemo(),
+      ),
+      Demo(
+        title: 'Play Fast',
+        subtitle: 'Pre-rendered frame playback measuring maximum FPS throughput',
+        builder: (_) => const PlayFastDemo(),
+      ),
+      Demo(
+        title: 'Play File',
+        subtitle: 'Pre-loaded frame sequence with rotating gradient and three playback modes',
+        builder: (_) => const PlayFileDemo(),
+      ),
+      Demo(
+        title: 'Play Timer',
+        subtitle: 'Timer-driven animation with live-adjustable speed and rotating polygon trail',
+        builder: (_) => const PlayTmrDemo(),
+      ),
+      Demo(
+        title: 'Play Wait',
+        subtitle: 'Frame-by-frame animation with FPS control and playback modes',
+        builder: (_) => const PlayWaitDemo(),
+      ),
+      Demo(
+        title: 'Stock Ticker',
+        subtitle: 'Animated bar chart of 10 random-walk stocks over 100 frames',
+        builder: (_) => const Stocks1Demo(),
+      ),
+      Demo(
+        title: 'Scrolling Stocks (Timer)',
+        subtitle: 'Scrolling stock ticker using Timer.periodic for frame pacing',
+        builder: (_) => const Stocks2Demo(),
+      ),
+      Demo(
+        title: 'Scrolling Stocks (Ticker)',
+        subtitle: 'Scrolling stock ticker using Ticker for frame pacing',
+        builder: (_) => const Stocks2bDemo(),
       ),
     ],
   ),
