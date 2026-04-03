@@ -9,7 +9,7 @@ class SliderControl extends StatelessWidget {
   final double min;
   final double max;
   final String displayValue;
-  final ValueChanged<double> onChanged;
+  final ValueChanged<double>? onChanged;
   final int? divisions;
   final double labelFontSize;
   final Color? labelColor;

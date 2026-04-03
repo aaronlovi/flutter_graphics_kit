@@ -351,6 +351,64 @@ Uint8List blendWithMask(
   return result;
 }
 
+// ── Image dissolve ───────────────────────────────────────────────────────────
+
+/// Linearly interpolates between two RGBA8888 pixel buffers.
+///
+/// For each pixel:
+///   `output = (1 - t) × from + t × to`
+///
+/// When [t] is 0.0, the result equals [from]; when [t] is 1.0, the result
+/// equals [to]. Values in between produce a smooth cross-fade (dissolve).
+///
+/// Both buffers must have the same length (width × height × 4).
+/// [t] must be finite and in the range [0.0, 1.0].
+///
+/// Replicates the dissolve blending logic from `vb_reference/Ch9/Dissolve.frm`.
+Uint8List dissolveImages(Uint8List from, Uint8List to, double t) {
+  const stride = 4;
+  const channels = 3;
+  const maxValue = 255;
+
+  if (from.length % stride != 0) {
+    throw ArgumentError(
+      'from buffer length must be divisible by 4, got ${from.length}',
+    );
+  }
+  if (to.length % stride != 0) {
+    throw ArgumentError(
+      'to buffer length must be divisible by 4, got ${to.length}',
+    );
+  }
+  if (from.length != to.length) {
+    throw ArgumentError(
+      'buffers must have the same length; '
+      'got from=${from.length}, to=${to.length}',
+    );
+  }
+  if (!t.isFinite) {
+    throw ArgumentError('t must be finite, got $t');
+  }
+  if (t < 0.0 || t > 1.0) {
+    throw ArgumentError('t must be in [0.0, 1.0], got $t');
+  }
+
+  // Fast paths for boundary values.
+  if (t == 0.0) return Uint8List.fromList(from);
+  if (t == 1.0) return Uint8List.fromList(to);
+
+  final f0 = 1.0 - t;
+  final result = Uint8List(from.length);
+  for (var i = 0; i < result.length; i += stride) {
+    for (var ch = 0; ch < channels; ch++) {
+      result[i + ch] =
+          (f0 * from[i + ch] + t * to[i + ch]).round().clamp(0, maxValue);
+    }
+    result[i + channels] = maxValue; // opaque alpha
+  }
+  return result;
+}
+
 // ── Image rotation ────────────────────────────────────────────────────────────
 
 /// Rotates an RGBA8888 image by [angleRadians] around its centre using inverse

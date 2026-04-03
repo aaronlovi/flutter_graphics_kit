@@ -59,6 +59,18 @@ import 'ch8/play_wait_demo.dart';
 import 'ch8/stocks1_demo.dart';
 import 'ch8/stocks2_demo.dart';
 import 'ch8/stocks2b_demo.dart';
+import 'ch9/cannon_demo.dart';
+import 'ch9/dissolve_demo.dart';
+import 'ch9/fade_demo.dart';
+import 'ch9/icon_anim_demo.dart';
+import 'ch9/morph_demo.dart';
+import 'ch9/planets_demo.dart';
+import 'ch9/quad_map_demo.dart';
+import 'ch9/robot_demo.dart';
+import 'ch9/sprites_demo.dart';
+import 'ch9/tween_end_demo.dart';
+import 'ch9/tween_rob_demo.dart';
+import 'ch9/tween_smo_demo.dart';
 
 class Demo {
   final String title;
@@ -411,6 +423,71 @@ final List<DemoChapter> chapters = [
         title: 'Scrolling Stocks (Ticker)',
         subtitle: 'Scrolling stock ticker using Ticker for frame pacing',
         builder: (_) => const Stocks2bDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 9: Image Transitions',
+    demos: [
+      Demo(
+        title: 'Cannon',
+        subtitle: 'Projectile motion with adjustable angle, speed, and house target',
+        builder: (_) => const CannonDemo(),
+      ),
+      Demo(
+        title: 'Dissolve',
+        subtitle: 'Cross-fade dissolve between two images via per-pixel linear interpolation',
+        builder: (_) => const DissolveDemo(),
+      ),
+      Demo(
+        title: 'Fade',
+        subtitle: 'Fade an image to black over configurable frames with animated playback',
+        builder: (_) => const FadeDemo(),
+      ),
+      Demo(
+        title: 'Icon Anim',
+        subtitle: 'Three timer-driven icon animations: rotating ring, flickering flame, traffic signal',
+        builder: (_) => const IconAnimDemo(),
+      ),
+      Demo(
+        title: 'Morph',
+        subtitle: 'Grid-based image morphing with draggable control points and bilinear interpolation',
+        builder: (_) => const MorphDemo(),
+      ),
+      Demo(
+        title: 'Planets',
+        subtitle: 'Gravitational N-body orbital simulation with preset configurations',
+        builder: (_) => const PlanetsDemo(),
+      ),
+      Demo(
+        title: 'Quad Map',
+        subtitle: 'Bilinear parametric coordinate mapping between three quadrilaterals',
+        builder: (_) => const QuadMapDemo(),
+      ),
+      Demo(
+        title: 'Robot',
+        subtitle: 'Stick-figure robot with draggable joints and keyframe animation',
+        builder: (_) => const RobotDemo(),
+      ),
+      Demo(
+        title: 'Sprites',
+        subtitle: 'Bouncing circles, rectangles, and triangles with adjustable count and FPS',
+        builder: (_) => const SpritesDemo(),
+      ),
+      Demo(
+        title: 'Tween Endpoints',
+        subtitle: 'Polyline endpoint interpolation between keyframes with playback',
+        builder: (_) => const TweenEndDemo(),
+      ),
+      Demo(
+        title: 'Tween Robot',
+        subtitle: 'Robot joint-angle tweening between keyframes with wrap-around interpolation',
+        builder: (_) => const TweenRobDemo(),
+      ),
+      Demo(
+        title: 'Tween Smooth',
+        subtitle: 'Smooth cubic Hermite interpolation between polyline keyframes',
+        builder: (_) => const TweenSmoDemo(),
       ),
     ],
   ),
