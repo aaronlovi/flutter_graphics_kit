@@ -191,7 +191,7 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
   }
 
   void _onTick(Timer timer) {
-    if (!_isPlaying || _frames.isEmpty) return;
+    if (!mounted || !_isPlaying || _frames.isEmpty) return;
 
     final nextFrame = _currentFrame + _playDirection;
 
@@ -229,7 +229,8 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
     if (_isPlaying) {
       _playbackDuration = DateTime.now().difference(_playbackStartTime);
     }
-    setState(() => _isPlaying = false);
+    _isPlaying = false;
+    if (mounted) setState(() {});
   }
 
   Future<void> _generateFrames() async {
