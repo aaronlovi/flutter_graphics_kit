@@ -1,7 +1,54 @@
+import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' show Offset;
 
+import 'primitives.dart' show reflectPointAcrossLine;
+
+const _maxByte = 255;
+const _opaqueAlpha = 255;
 const _rankBound = 1;
 const _rankNeighborCount = 9; // 3×3 neighbourhood
+
+// ── Unsharp masking ───────────────────────────────────────────────────────────
+
+/// Applies unsharp masking to an RGBA8888 pixel buffer.
+///
+/// Unsharp masking sharpens an image by subtracting a blurred copy from the
+/// original. A 3×3 uniform blur is used as the low-pass step. For each channel:
+///
+///   `output = clamp(original + amount × (original − blurred))`
+///
+/// When [amount] is 1.0 (the default), this equals `2 × original − blurred`,
+/// which matches the VB6 reference implementation in `vb_reference/Ch7/Unsharp.frm`.
+/// Higher values increase the sharpening effect. Edge pixels whose neighbourhood
+/// would extend outside the image are copied unchanged from [pixels].
+///
+/// [pixels] must be a raw RGBA8888 buffer of size `width × height × 4`.
+Uint8List applyUnsharpMask(
+  Uint8List pixels,
+  int width,
+  int height, {
+  double amount = 1.0,
+}) {
+  const bound = 1; // 3×3 kernel half-width
+  const blurKernelSize = bound * 2 + 1; // 3
+  const channels = 3; // R, G, B only — alpha is preserved
+  final blurred = applyKernel(pixels, width, height, uniformBlurKernel(blurKernelSize));
+  final result = Uint8List.fromList(pixels);
+
+  for (var y = bound; y < height - bound; y++) {
+    for (var x = bound; x < width - bound; x++) {
+      final i = (y * width + x) * 4;
+      for (var ch = 0; ch < channels; ch++) {
+        final orig = pixels[i + ch];
+        final blur = blurred[i + ch];
+        result[i + ch] = (orig + amount * (orig - blur)).round().clamp(0, 255);
+      }
+    }
+  }
+
+  return result;
+}
 
 // ── Kernel builders ──────────────────────────────────────────────────────────
 
@@ -283,4 +330,616 @@ Uint8List blendWithMask(
     }
   }
   return result;
+}
+
+// ── Image rotation ────────────────────────────────────────────────────────────
+
+/// Rotates an RGBA8888 image by [angleRadians] around its centre using inverse
+/// mapping with bilinear interpolation.
+///
+/// For each pixel in the output image the corresponding source position is
+/// found by rotating the displacement from the output centre by the negative
+/// of [angleRadians]. Pixels that map outside the source image are filled with
+/// opaque white (0xFF, 0xFF, 0xFF, 0xFF).
+///
+/// The output dimensions expand to fit the rotated content:
+///   `outW = |cos(a)| × w + |sin(a)| × h`
+///   `outH = |sin(a)| × w + |cos(a)| × h`
+///
+/// Returns the rotated pixel buffer and the output [width] and [height] as a
+/// record `(pixels, width, height)`.
+///
+/// Replicates the `RotateImage` / `ArrangeControls` logic from
+/// `vb_reference/Ch7/Rotate.frm`.
+(Uint8List pixels, int width, int height) rotateImage(
+  Uint8List pixels,
+  int srcWidth,
+  int srcHeight,
+  double angleRadians,
+) {
+  const channels = 4;
+  const rgbChannels = 3; // R, G, B — alpha handled separately
+  const maxChannel = 255;
+
+  final cosA = cos(angleRadians);
+  final sinA = sin(angleRadians);
+
+  final outW = (cosA.abs() * srcWidth + sinA.abs() * srcHeight).ceil();
+  final outH = (sinA.abs() * srcWidth + cosA.abs() * srcHeight).ceil();
+
+  final cxIn = (srcWidth - 1) / 2.0;
+  final cyIn = (srcHeight - 1) / 2.0;
+  final cxOut = (outW - 1) / 2.0;
+  final cyOut = (outH - 1) / 2.0;
+
+  final result = Uint8List(outW * outH * channels);
+
+  for (var iyOut = 0; iyOut < outH; iyOut++) {
+    for (var ixOut = 0; ixOut < outW; ixOut++) {
+      final dx = ixOut - cxOut;
+      final dy = iyOut - cyOut;
+      final radius = sqrt(dx * dx + dy * dy);
+      final theta = atan2(dy, dx);
+      final xIn = cxIn + radius * cos(theta + angleRadians);
+      final yIn = cyIn + radius * sin(theta + angleRadians);
+
+      final ixIn = xIn.floor();
+      final iyIn = yIn.floor();
+
+      final outIdx = (iyOut * outW + ixOut) * channels;
+
+      if (ixIn >= 0 && ixIn < srcWidth - 1 && iyIn >= 0 && iyIn < srcHeight - 1) {
+        final dx1 = xIn - ixIn;
+        final dy1 = yIn - iyIn;
+        final dx2 = 1.0 - dx1;
+        final dy2 = 1.0 - dy1;
+
+        final i11 = (iyIn * srcWidth + ixIn) * channels;
+        final i12 = ((iyIn + 1) * srcWidth + ixIn) * channels;
+        final i21 = (iyIn * srcWidth + (ixIn + 1)) * channels;
+        final i22 = ((iyIn + 1) * srcWidth + (ixIn + 1)) * channels;
+
+        for (var ch = 0; ch < rgbChannels; ch++) {
+          final v11 = pixels[i11 + ch];
+          final v12 = pixels[i12 + ch];
+          final v21 = pixels[i21 + ch];
+          final v22 = pixels[i22 + ch];
+          result[outIdx + ch] = (v11 * dx2 * dy2 +
+                  v12 * dx2 * dy1 +
+                  v21 * dx1 * dy2 +
+                  v22 * dx1 * dy1)
+              .round()
+              .clamp(0, maxChannel);
+        }
+        result[outIdx + rgbChannels] = maxChannel; // alpha = fully opaque
+      } else {
+        // Out of bounds — fill with white.
+        result[outIdx] = maxChannel;
+        result[outIdx + 1] = maxChannel;
+        result[outIdx + 2] = maxChannel;
+        result[outIdx + 3] = maxChannel;
+      }
+    }
+  }
+
+  return (result, outW, outH);
+}
+
+// ── Fisheye warp ─────────────────────────────────────────────────────────────
+
+/// Applies a radial fisheye warp to an RGBA8888 pixel buffer.
+///
+/// Each output pixel is reverse-mapped to a fractional input coordinate using a
+/// quadratic radial distortion centred at ([hitX], [hitY]):
+///
+/// 1. Compute `r` = distance from hit point to the output pixel.
+/// 2. Normalise the direction vector `(dx, dy) = (xOut − hitX, yOut − hitY) / r`.
+/// 3. Compute warped radius: `rWarp = (r / rMax)²  × rMax`.
+/// 4. Input position: `(xIn, yIn) = hitPoint + direction × rWarp`.
+///
+/// Pixels near the hit point are magnified (zoomed in); pixels far from it are
+/// compressed toward the edges. Replicates the algorithm in
+/// `vb_reference/Ch7/Fish.frm`.
+///
+/// [rMax] is typically the distance from the hit point to the farthest corner of
+/// the image — the caller computes this to control the warp extent. Out-of-bounds
+/// source pixels are filled with opaque white. Bilinear interpolation is used for
+/// smooth results.
+///
+/// [pixels] must be a raw RGBA8888 buffer of size `width × height × 4`.
+Uint8List applyFisheyeWarp(
+  Uint8List pixels,
+  int width,
+  int height,
+  double hitX,
+  double hitY,
+  double rMax,
+) {
+  const rgbaStride = 4;
+  const maxValue = 255;
+  const minR = 1.0;
+
+  final ixMax = width - 2;
+  final iyMax = height - 2;
+
+  final result = Uint8List(width * height * rgbaStride);
+
+  for (var yOut = 0; yOut < height; yOut++) {
+    for (var xOut = 0; xOut < width; xOut++) {
+      double xIn;
+      double yIn;
+
+      final rawDx = xOut - hitX;
+      final rawDy = yOut - hitY;
+      final r = sqrt(rawDx * rawDx + rawDy * rawDy);
+
+      if (r < minR) {
+        xIn = xOut.toDouble();
+        yIn = yOut.toDouble();
+      } else {
+        final dx = rawDx / r;
+        final dy = rawDy / r;
+        final rNorm = r / rMax;
+        final rWarp = rNorm * rNorm * rMax;
+        xIn = hitX + dx * rWarp;
+        yIn = hitY + dy * rWarp;
+      }
+
+      final ixIn = xIn.floor();
+      final iyIn = yIn.floor();
+      final outIdx = (yOut * width + xOut) * rgbaStride;
+
+      if (ixIn < 0 || ixIn > ixMax || iyIn < 0 || iyIn > iyMax) {
+        result[outIdx] = maxValue;
+        result[outIdx + 1] = maxValue;
+        result[outIdx + 2] = maxValue;
+        result[outIdx + 3] = maxValue;
+        continue;
+      }
+
+      final dx1 = xIn - ixIn;
+      final dy1 = yIn - iyIn;
+      final dx2 = 1.0 - dx1;
+      final dy2 = 1.0 - dy1;
+
+      final i11 = (iyIn * width + ixIn) * rgbaStride;
+      final i12 = ((iyIn + 1) * width + ixIn) * rgbaStride;
+      final i21 = (iyIn * width + (ixIn + 1)) * rgbaStride;
+      final i22 = ((iyIn + 1) * width + (ixIn + 1)) * rgbaStride;
+
+      for (var ch = 0; ch < 3; ch++) {
+        final v11 = pixels[i11 + ch];
+        final v12 = pixels[i12 + ch];
+        final v21 = pixels[i21 + ch];
+        final v22 = pixels[i22 + ch];
+        result[outIdx + ch] = (v11 * dx2 * dy2 +
+                v12 * dx2 * dy1 +
+                v21 * dx1 * dy2 +
+                v22 * dx1 * dy1)
+            .round()
+            .clamp(0, maxValue);
+      }
+      result[outIdx + 3] = maxValue; // fully opaque
+    }
+  }
+
+  return result;
+}
+
+// ── Bilinear enlargement ──────────────────────────────────────────────────────
+
+/// Enlarges an RGBA8888 pixel buffer using bilinear interpolation.
+///
+/// Each output pixel at `(xOut, yOut)` is reverse-mapped to a fractional
+/// input coordinate and its value is computed as a weighted average of the
+/// four surrounding source pixels. Out-of-bounds areas are filled with white
+/// (255, 255, 255, 255).
+///
+/// The scale factor is computed from the output dimensions: a pixel at the
+/// far corner of the output maps to the far corner of the input, so
+/// `xScale = outWidth / (inWidth − 1)` (matching the VB6 reference formula
+/// in `vb_reference/Ch7/Enlarge.frm`).
+///
+/// [pixels] must be a raw RGBA8888 buffer of size `inWidth × inHeight × 4`.
+/// [outWidth] and [outHeight] must be >= 1. Returns a new buffer of size
+/// `outWidth × outHeight × 4`.
+Uint8List bilinearEnlarge(
+  Uint8List pixels,
+  int inWidth,
+  int inHeight,
+  int outWidth,
+  int outHeight,
+) {
+  const rgbaStride = 4;
+  const colorChannels = 3; // R, G, B — alpha handled separately
+  const maxValue = 255;
+
+  final xScale = outWidth / (inWidth - 1);
+  final yScale = outHeight / (inHeight - 1);
+
+  final result = Uint8List(outWidth * outHeight * rgbaStride);
+
+  for (var yOut = 0; yOut < outHeight; yOut++) {
+    for (var xOut = 0; xOut < outWidth; xOut++) {
+      final outIdx = (yOut * outWidth + xOut) * rgbaStride;
+
+      // Reverse-map output pixel to fractional input coordinate.
+      final xIn = xOut / xScale;
+      final yIn = yOut / yScale;
+
+      final ixIn = xIn.floor();
+      final iyIn = yIn.floor();
+
+      // Clamp check: need a 2×2 neighbourhood.
+      if (ixIn < 0 || ixIn >= inWidth - 1 || iyIn < 0 || iyIn >= inHeight - 1) {
+        result[outIdx] = maxValue;
+        result[outIdx + 1] = maxValue;
+        result[outIdx + 2] = maxValue;
+        result[outIdx + 3] = maxValue;
+        continue;
+      }
+
+      final dx1 = xIn - ixIn;
+      final dy1 = yIn - iyIn;
+      final dx2 = 1.0 - dx1;
+      final dy2 = 1.0 - dy1;
+
+      final i11 = (iyIn * inWidth + ixIn) * rgbaStride;
+      final i12 = ((iyIn + 1) * inWidth + ixIn) * rgbaStride;
+      final i21 = (iyIn * inWidth + (ixIn + 1)) * rgbaStride;
+      final i22 = ((iyIn + 1) * inWidth + (ixIn + 1)) * rgbaStride;
+
+      for (var ch = 0; ch < colorChannels; ch++) {
+        final v11 = pixels[i11 + ch];
+        final v12 = pixels[i12 + ch];
+        final v21 = pixels[i21 + ch];
+        final v22 = pixels[i22 + ch];
+        result[outIdx + ch] = (v11 * dx2 * dy2 +
+                v12 * dx2 * dy1 +
+                v21 * dx1 * dy2 +
+                v22 * dx1 * dy1)
+            .round()
+            .clamp(0, maxValue);
+      }
+      result[outIdx + 3] = maxValue; // fully opaque
+    }
+  }
+
+  return result;
+}
+
+// ── Area-average reduction ────────────────────────────────────────────────────
+
+/// Reduces an RGBA8888 pixel buffer using area averaging.
+///
+/// Each output pixel at `(xOut, yOut)` collects all input pixels whose centres
+/// fall in the corresponding region `[x1, x2] × [y1, y2]`, and averages their
+/// R, G, B values. This produces a high-quality result when downscaling because
+/// each output pixel represents the true average colour of the source region,
+/// minimising aliasing.
+///
+/// The mapping formulas match the VB6 reference implementation in
+/// `vb_reference/Ch7/Reduce.frm`:
+///
+/// ```
+/// xScale = outWidth / (inWidth − 1)
+/// x1 = floor(xOut / xScale)
+/// x2 = floor((xOut + 1) / xScale) − 1
+/// ```
+///
+/// Alpha is always set to 255 (fully opaque) in the output.
+///
+/// [pixels] must be a raw RGBA8888 buffer of size `inWidth × inHeight × 4`.
+/// [outWidth] and [outHeight] must be >= 1 and <= the corresponding input
+/// dimensions (this function only shrinks, not enlarges).
+/// Returns a new buffer of size `outWidth × outHeight × 4`.
+Uint8List areaAverageReduce(
+  Uint8List pixels,
+  int inWidth,
+  int inHeight,
+  int outWidth,
+  int outHeight,
+) {
+  const rgbaStride = 4;
+  const maxValue = 255;
+
+  final xScale = outWidth / (inWidth - 1);
+  final yScale = outHeight / (inHeight - 1);
+  final ixMax = inWidth - 2;
+  final iyMax = inHeight - 2;
+
+  final result = Uint8List(outWidth * outHeight * rgbaStride);
+
+  for (var yOut = 0; yOut < outHeight; yOut++) {
+    final y1 = (yOut / yScale).floor().clamp(0, iyMax);
+    final y2 = (((yOut + 1) / yScale).floor() - 1).clamp(y1, iyMax);
+
+    for (var xOut = 0; xOut < outWidth; xOut++) {
+      final x1 = (xOut / xScale).floor().clamp(0, ixMax);
+      final x2 = (((xOut + 1) / xScale).floor() - 1).clamp(x1, ixMax);
+
+      var r = 0;
+      var g = 0;
+      var b = 0;
+      var count = 0;
+
+      for (var y = y1; y <= y2; y++) {
+        for (var x = x1; x <= x2; x++) {
+          final i = (y * inWidth + x) * rgbaStride;
+          r += pixels[i];
+          g += pixels[i + 1];
+          b += pixels[i + 2];
+          count++;
+        }
+      }
+
+      if (count == 0) count = 1; // safety guard for degenerate scale regions
+      final outIdx = (yOut * outWidth + xOut) * rgbaStride;
+      result[outIdx] = (r ~/ count).clamp(0, maxValue);
+      result[outIdx + 1] = (g ~/ count).clamp(0, maxValue);
+      result[outIdx + 2] = (b ~/ count).clamp(0, maxValue);
+      result[outIdx + 3] = maxValue; // fully opaque
+    }
+  }
+
+  return result;
+}
+
+// ── Line reflection ───────────────────────────────────────────────────────────
+
+/// Reflects an RGBA8888 image across the line `y = slope * x + intercept`.
+///
+/// For each output pixel the inverse mapping calls [reflectPointAcrossLine]
+/// to find the corresponding source coordinate, then samples the source with
+/// bilinear interpolation. Out-of-bounds source coordinates are filled with
+/// opaque white.
+///
+/// Replicates the pixel-level transform from `vb_reference/Ch7/Reflect.frm`.
+///
+/// [pixels] must be a raw RGBA8888 buffer of size `width × height × 4`.
+/// Returns a new buffer of the same size.
+Uint8List reflectImage(
+  Uint8List pixels,
+  int width,
+  int height,
+  double slope,
+  double intercept,
+) {
+  const rgbaStride = 4;
+  const rgbChannels = 3;
+  const maxValue = 255;
+
+  final result = Uint8List(width * height * rgbaStride);
+  final ixMax = width - 2;
+  final iyMax = height - 2;
+
+  for (var iyOut = 0; iyOut < height; iyOut++) {
+    for (var ixOut = 0; ixOut < width; ixOut++) {
+      final mapped = reflectPointAcrossLine(
+        Offset(ixOut.toDouble(), iyOut.toDouble()),
+        slope,
+        intercept,
+      );
+      final xIn = mapped.dx;
+      final yIn = mapped.dy;
+      final ixIn = xIn.floor();
+      final iyIn = yIn.floor();
+
+      final outIdx = (iyOut * width + ixOut) * rgbaStride;
+
+      if (ixIn < 0 || ixIn > ixMax || iyIn < 0 || iyIn > iyMax) {
+        result[outIdx] = maxValue;
+        result[outIdx + 1] = maxValue;
+        result[outIdx + 2] = maxValue;
+        result[outIdx + 3] = maxValue;
+        continue;
+      }
+
+      final dx1 = xIn - ixIn;
+      final dy1 = yIn - iyIn;
+      final dx2 = 1.0 - dx1;
+      final dy2 = 1.0 - dy1;
+
+      final i11 = (iyIn * width + ixIn) * rgbaStride;
+      final i12 = ((iyIn + 1) * width + ixIn) * rgbaStride;
+      final i21 = (iyIn * width + (ixIn + 1)) * rgbaStride;
+      final i22 = ((iyIn + 1) * width + (ixIn + 1)) * rgbaStride;
+
+      for (var ch = 0; ch < rgbChannels; ch++) {
+        result[outIdx + ch] = (pixels[i11 + ch] * dx2 * dy2 +
+                pixels[i12 + ch] * dx2 * dy1 +
+                pixels[i21 + ch] * dx1 * dy2 +
+                pixels[i22 + ch] * dx1 * dy1)
+            .round()
+            .clamp(0, maxValue);
+      }
+      result[outIdx + 3] = maxValue;
+    }
+  }
+
+  return result;
+}
+
+// ── Formula-based warp transforms ────────────────────────────────────────────
+
+/// Named warp transforms implemented by [applyWarpTransform].
+///
+/// Each mode uses inverse mapping: for every output pixel the corresponding
+/// source coordinate is computed analytically, then bilinearly interpolated.
+enum WarpMode {
+  /// Barrel / fish-eye distortion centred at the image midpoint.
+  /// Uses the formula `r2 = rMax/2 × (1/(1 − r1/rMax) − 1)`.
+  fishEye,
+
+  /// Rotational twist: pixels are rotated by an angle proportional to their
+  /// distance from the image centre.
+  twist,
+
+  /// Horizontal sine wave: each row is shifted vertically by a sine function
+  /// of its x-coordinate.
+  wave,
+
+  /// Perspective "small top" effect: columns converge toward the top, creating
+  /// a trapezoid-like projection.
+  smallTop,
+
+  /// Wiggles: a symmetric barrel-type distortion modulated by a sine wave
+  /// of the y-coordinate.
+  wiggles,
+
+  /// Double wave: combines horizontal and vertical sine waves simultaneously.
+  doubleWave,
+}
+
+// Warp algorithm parameters ported from vb_reference/Ch7/Warp.frm.
+const _warpTwistK = 50.0;
+const _warpTwistOffset = -pi / 2;
+const _warpRmaxRatio = 0.75;
+const _warpWaveAmplitude = 10.0;
+const _warpWavePeriod = 50.0;
+const _warpWaveShift = 5.0;
+const _warpWigglesHalfDiv = 2.0;
+const _warpWigglesBase = 1.5;
+const _warpSmallTopScale = 2.0;
+const _warpSmallTopDenomOffset = 1.0;
+const _warpHalf = 2.0;
+const _warpSineOffset = 1.0;
+
+/// Applies a formula-based pixel warp to an RGBA8888 image buffer.
+///
+/// For each output pixel the corresponding source coordinate is computed
+/// analytically by [mode], then bilinearly interpolated from [pixels].
+/// Out-of-bounds source coordinates are filled with opaque white.
+///
+/// Replicates the warp algorithms from `vb_reference/Ch7/Warp.frm`.
+///
+/// [pixels] must be a raw RGBA8888 buffer of size `width × height × 4`.
+/// Returns a new buffer of the same size.
+Uint8List applyWarpTransform(
+  Uint8List pixels,
+  int width,
+  int height,
+  WarpMode mode,
+) {
+  const rgbaStride = 4;
+  const rgbChannels = 3;
+  const bilinearMargin = 2;
+
+  final result = Uint8List(width * height * rgbaStride);
+  final xmid = width / _warpHalf;
+  final ymid = height / _warpHalf;
+  final rmax = width * _warpRmaxRatio;
+  final ixMax = width - bilinearMargin;
+  final iyMax = height - bilinearMargin;
+
+  for (var iyOut = 0; iyOut < height; iyOut++) {
+    for (var ixOut = 0; ixOut < width; ixOut++) {
+      final mapped = _warpMapPixel(
+        ixOut.toDouble(),
+        iyOut.toDouble(),
+        xmid,
+        ymid,
+        rmax,
+        mode,
+      );
+      final xIn = mapped.$1;
+      final yIn = mapped.$2;
+
+      final dstIdx = (iyOut * width + ixOut) * rgbaStride;
+      final ixIn = xIn.floor();
+      final iyIn = yIn.floor();
+
+      if (ixIn < 0 || ixIn > ixMax || iyIn < 0 || iyIn > iyMax) {
+        for (var c = 0; c < rgbaStride; c++) {
+          result[dstIdx + c] = _maxByte;
+        }
+        continue;
+      }
+
+      final dx1 = xIn - ixIn;
+      final dy1 = yIn - iyIn;
+      final dx2 = 1.0 - dx1;
+      final dy2 = 1.0 - dy1;
+
+      final i11 = (iyIn * width + ixIn) * rgbaStride;
+      final i12 = ((iyIn + 1) * width + ixIn) * rgbaStride;
+      final i21 = (iyIn * width + (ixIn + 1)) * rgbaStride;
+      final i22 = ((iyIn + 1) * width + (ixIn + 1)) * rgbaStride;
+
+      for (var c = 0; c < rgbChannels; c++) {
+        result[dstIdx + c] = (pixels[i11 + c] * dx2 * dy2 +
+                pixels[i12 + c] * dx2 * dy1 +
+                pixels[i21 + c] * dx1 * dy2 +
+                pixels[i22 + c] * dx1 * dy1)
+            .round()
+            .clamp(0, _maxByte);
+      }
+      result[dstIdx + 3] = _opaqueAlpha;
+    }
+  }
+
+  return result;
+}
+
+/// Inverse-maps output pixel ([xOut], [yOut]) to its source coordinate using
+/// the given [mode]. Returns `(xIn, yIn)`.
+(double xIn, double yIn) _warpMapPixel(
+  double xOut,
+  double yOut,
+  double xmid,
+  double ymid,
+  double rmax,
+  WarpMode mode,
+) {
+  switch (mode) {
+    case WarpMode.fishEye:
+      final dx = xOut - xmid;
+      final dy = yOut - ymid;
+      final r1 = sqrt(dx * dx + dy * dy);
+      if (r1 == 0) return (xmid, ymid);
+      final r2 = rmax / _warpHalf * (1 / (1 - r1 / rmax) - 1);
+      return (dx * r2 / r1 + xmid, dy * r2 / r1 + ymid);
+
+    case WarpMode.twist:
+      final dx = xOut - xmid;
+      final dy = yOut - ymid;
+      final r1 = sqrt(dx * dx + dy * dy);
+      if (r1 == 0) return (xmid, ymid);
+      final theta = atan2(dx, dy) - r1 / _warpTwistK - _warpTwistOffset;
+      return (r1 * cos(theta) + xmid, r1 * sin(theta) + ymid);
+
+    case WarpMode.wave:
+      return (
+        xOut,
+        yOut -
+            _warpWaveAmplitude *
+                (sin(xOut / _warpWavePeriod * pi) + _warpSineOffset) +
+            _warpWaveShift,
+      );
+
+    case WarpMode.smallTop:
+      final dx = (xmid - xOut) *
+          ymid *
+          _warpSmallTopScale /
+          (yOut + _warpSmallTopDenomOffset);
+      return (xmid - dx, yOut);
+
+    case WarpMode.wiggles:
+      final dx = (xmid - xOut) *
+          (sin(yOut / _warpWavePeriod * pi) / _warpWigglesHalfDiv +
+              _warpWigglesBase);
+      return (xmid - dx, yOut);
+
+    case WarpMode.doubleWave:
+      return (
+        xOut -
+            _warpWaveAmplitude *
+                (sin(yOut / _warpWavePeriod * pi) + _warpSineOffset) +
+            _warpWaveShift,
+        yOut -
+            _warpWaveAmplitude *
+                (sin(xOut / _warpWavePeriod * pi) + _warpSineOffset) +
+            _warpWaveShift,
+      );
+  }
 }

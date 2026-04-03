@@ -1,6 +1,38 @@
 import 'dart:math';
 import 'dart:ui';
 
+/// Reflects a [point] across the line y = [slope] * x + [intercept].
+///
+/// Uses a translate–rotate–flip–rotate–translate sequence:
+///   1. Translate by (0, -intercept) to move the intercept to the origin.
+///   2. Rotate by angle theta = atan(slope) to align the line with the x-axis.
+///   3. Negate y (reflect across the x-axis).
+///   4. Rotate by -theta to restore the original orientation.
+///   5. Translate by (0, +intercept) to restore the intercept.
+///
+/// This matches the VB6 reference implementation in `vb_reference/Ch7/Reflect.frm`.
+Offset reflectPointAcrossLine(Offset point, double slope, double intercept) {
+  final denom = sqrt(slope * slope + 1.0);
+  final sinTheta = -slope / denom;
+  final cosTheta = 1.0 / denom;
+
+  // Step 1: translate by (0, -intercept).
+  final x1 = point.dx;
+  final y1 = point.dy - intercept;
+
+  // Step 2: rotate by theta.
+  final x2 = x1 * cosTheta - y1 * sinTheta;
+  final y2 = x1 * sinTheta + y1 * cosTheta;
+
+  // Step 3: reflect (negate y).
+  // Step 4: rotate by -theta (inverse rotation).
+  final x4 = x2 * cosTheta + (-y2) * sinTheta;
+  final y4 = -x2 * sinTheta + (-y2) * cosTheta;
+
+  // Step 5: translate by (0, +intercept).
+  return Offset(x4, y4 + intercept);
+}
+
 /// A rectangle paired with a color.
 class ColoredRect {
   final Rect rect;

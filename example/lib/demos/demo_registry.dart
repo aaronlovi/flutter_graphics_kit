@@ -32,8 +32,23 @@ import 'ch6/complement_demo.dart';
 import 'ch6/contrast_demo.dart';
 import 'ch6/make_gray_demo.dart';
 import 'ch6/sub_edge_demo.dart';
+import 'ch7/enlarge_demo.dart';
 import 'ch7/filter_demo.dart';
+import 'ch7/fish_demo.dart';
+import 'ch7/grid_demo.dart';
 import 'ch7/masked_filter_demo.dart';
+import 'ch7/pinch_demo.dart';
+import 'ch7/reduce_demo.dart';
+import 'ch7/reflect_demo.dart';
+import 'ch7/resize_demo.dart';
+import 'ch7/resize2_demo.dart';
+import 'ch7/rotate_demo.dart';
+import 'ch7/shrink_demo.dart';
+import 'ch7/stretch_demo.dart';
+import 'ch7/stretch2_demo.dart';
+import 'ch7/trans_demo.dart';
+import 'ch7/unsharp_demo.dart';
+import 'ch7/warp_demo.dart';
 
 class Demo {
   final String title;
@@ -248,14 +263,89 @@ final List<DemoChapter> chapters = [
     title: 'Chapter 7: Image Processing',
     demos: [
       Demo(
+        title: 'Enlarge',
+        subtitle: 'Bilinear interpolation upscaling with adjustable scale factor',
+        builder: (_) => const EnlargeDemo(),
+      ),
+      Demo(
         title: 'Filter',
         subtitle: 'Convolution kernels: blur, sharpen, edge detection, emboss, rank, morphological',
         builder: (_) => const FilterDemo(),
       ),
       Demo(
+        title: 'Fish Eye',
+        subtitle: 'Radial fisheye warp centred at a tapped point with bilinear interpolation',
+        builder: (_) => const FishDemo(),
+      ),
+      Demo(
+        title: 'Grid Warp',
+        subtitle: 'Drag a deformable control grid to warp an image via bilinear interpolation',
+        builder: (_) => const GridDemo(),
+      ),
+      Demo(
         title: 'Masked Filter',
         subtitle: 'Applies a filter selectively via a greyscale mask blending original and filtered',
         builder: (_) => const MaskedFilterDemo(),
+      ),
+      Demo(
+        title: 'Pinch',
+        subtitle: 'Radial pinch warp toward a tapped point using squared-distance mapping',
+        builder: (_) => const PinchDemo(),
+      ),
+      Demo(
+        title: 'Reduce',
+        subtitle: 'Area-average downscaling: each output pixel averages its source region',
+        builder: (_) => const ReduceDemo(),
+      ),
+      Demo(
+        title: 'Reflect',
+        subtitle: 'Reflects an image across an adjustable line y = M·x + B with bilinear interpolation',
+        builder: (_) => const ReflectDemo(),
+      ),
+      Demo(
+        title: 'Resize',
+        subtitle: 'Area-averaging shrink and bilinear-interpolation enlarge at adjustable scale',
+        builder: (_) => const ResizeDemo(),
+      ),
+      Demo(
+        title: 'Resize (Quality)',
+        subtitle: 'Compare FilterQuality modes (nearest, bilinear, Lanczos) at adjustable scale',
+        builder: (_) => const Resize2Demo(),
+      ),
+      Demo(
+        title: 'Rotate',
+        subtitle: 'Rotate an image by any angle using inverse mapping with bilinear interpolation',
+        builder: (_) => const RotateDemo(),
+      ),
+      Demo(
+        title: 'Shrink',
+        subtitle: 'Draws a starburst at full size then displays it shrunk to half dimensions',
+        builder: (_) => const ShrinkDemo(),
+      ),
+      Demo(
+        title: 'Stretch',
+        subtitle: 'Upscales progressively smaller centre crops to show magnification pixelation',
+        builder: (_) => const StretchDemo(),
+      ),
+      Demo(
+        title: 'Stretch (Bilinear)',
+        subtitle: 'Upscales progressively smaller centre crops using per-pixel bilinear interpolation',
+        builder: (_) => const Stretch2Demo(),
+      ),
+      Demo(
+        title: 'Trans (Rotation)',
+        subtitle: 'Bilinear-interpolated rotation with expanding output canvas at preset and adjustable angles',
+        builder: (_) => const TransDemo(),
+      ),
+      Demo(
+        title: 'Unsharp Mask',
+        subtitle: 'Sharpens by subtracting a blurred copy from the original with adjustable amount',
+        builder: (_) => const UnsharpDemo(),
+      ),
+      Demo(
+        title: 'Warp',
+        subtitle: 'Six pixel warp effects (fish eye, twist, wave, perspective, wiggles) via inverse mapping',
+        builder: (_) => const WarpDemo(),
       ),
     ],
   ),

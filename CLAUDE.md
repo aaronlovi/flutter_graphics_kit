@@ -35,6 +35,7 @@ flutter run -d chrome              # Run on web
 - `ColoredRect` — a Rect paired with a Color (in primitives.dart)
 - `pointOnEllipse()` — compute a point on an ellipse at a given angle (in primitives.dart)
 - `arcPath()` — build a segmented arc Path from center, radius, and angle range (in primitives.dart)
+- `reflectPointAcrossLine()` — reflect an Offset across a line y = M*x + B (in primitives.dart)
 - `floodFill()` — span-based flood fill on RGBA pixel buffers with tolerance support
 - `computeRgbHistograms()` — compute R, G, B histograms from RGBA pixel buffers
 - `computeBrightnessHistogram()` — compute brightness histogram from RGBA pixel buffers

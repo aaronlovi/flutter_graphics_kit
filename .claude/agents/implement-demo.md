@@ -73,6 +73,7 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 - `ColoredRect` — rect+color pair (primitives.dart)
 - `pointOnEllipse(bounds, angle)` — point on ellipse at given angle
 - `arcPath(center, radius, startAngle, endAngle)` — segmented arc Path
+- `reflectPointAcrossLine(point, slope, intercept)` — reflect an Offset across the line y = slope·x + intercept
 
 **Pixel / image processing:**
 - `floodFill(pixels, width, height, x, y, color, tolerance)` — span-based flood fill on RGBA buffers
@@ -81,6 +82,7 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 - `applyErosion(pixels, width, height, kernel)` — morphological erosion
 - `applyDilation(pixels, width, height, kernel)` — morphological dilation
 - `blendWithMask(source, filtered, mask)` — blend two buffers using a greyscale mask (black=full filter, white=original)
+- `applyUnsharpMask(pixels, width, height, {amount})` — sharpen by subtracting a blurred copy; amount defaults to 1.0
 - `remapChannelRange(pixels, outputMin, outputRange)` — stretch/compress per-channel value range
 - `uniformBlurKernel(size)`, `peakedBlurKernel(size)`, `stronglyPeakedBlurKernel()` — blur kernel builders
 - `binaryThreshold(pixels, cutoff)` — convert to black/white at brightness cutoff
@@ -91,6 +93,15 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 - `chromaKeyCompose(background, foreground)` — composite foreground over background via chroma key
 - `averageImages(buffers)` — pixel-average a list of same-size RGBA buffers
 - `amplifyEdges(pixels, factor)` — sharpen by amplifying edge contribution
+- `bilinearEnlarge(pixels, inWidth, inHeight, outWidth, outHeight)` — bilinear-interpolation upscale
+- `areaAverageReduce(pixels, inWidth, inHeight, outWidth, outHeight)` — area-average downscale (VB6-formula inverse-map)
+- `resizePixels(pixels, srcWidth, srcHeight, dstWidth, dstHeight)` — smart resize: area-average when shrinking, bilinear when enlarging
+- `applyFisheyeWarp(pixels, width, height, hitX, hitY, rMax)` — radial r² fisheye/pinch warp centred at (hitX, hitY)
+- `rotateImage(pixels, srcWidth, srcHeight, angleRadians)` → `(Uint8List pixels, int width, int height)` — inverse-map rotation with expanding canvas
+- `reflectImage(pixels, width, height, slope, intercept)` — reflect across y = slope·x + intercept using bilinear interpolation
+- `gridWarpPixels(pixels, width, height, controlX, controlY, cols, rows)` — deformable control-grid warp with bilinear sampling
+- `applyWarpTransform(pixels, width, height, mode)` — six named pixel warps via `WarpMode` (fishEye, twist, wave, smallTop, wiggles, doubleWave)
+- `WarpMode` — enum selecting which warp to apply in `applyWarpTransform`
 - `ColorChannel` — enum for R, G, B channel selection
 
 **Histograms:**
