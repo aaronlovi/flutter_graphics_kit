@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -176,32 +175,8 @@ class _Stretch2DemoState extends State<Stretch2Demo> {
     final x0 = ((srcW - cropW) / 2).round();
     final y0 = ((srcH - cropH) / 2).round();
 
-    final cropPixels = _extractCrop(srcPixels, srcW, x0, y0, cropW, cropH);
-    final enlarged = bilinearEnlarge(cropPixels, cropW, cropH, srcW, srcH);
+    final cropped = cropPixels(srcPixels, srcW, x0, y0, cropW, cropH);
+    final enlarged = bilinearEnlarge(cropped, cropW, cropH, srcW, srcH);
     return imageFromBytes(enlarged, srcW, srcH);
-  }
-
-  /// Extracts a rectangular sub-region from an RGBA8888 pixel buffer.
-  static Uint8List _extractCrop(
-    Uint8List pixels,
-    int srcW,
-    int x0,
-    int y0,
-    int cropW,
-    int cropH,
-  ) {
-    const stride = 4;
-    final crop = Uint8List(cropW * cropH * stride);
-    for (var y = 0; y < cropH; y++) {
-      for (var x = 0; x < cropW; x++) {
-        final srcIdx = ((y0 + y) * srcW + (x0 + x)) * stride;
-        final dstIdx = (y * cropW + x) * stride;
-        crop[dstIdx] = pixels[srcIdx];
-        crop[dstIdx + 1] = pixels[srcIdx + 1];
-        crop[dstIdx + 2] = pixels[srcIdx + 2];
-        crop[dstIdx + 3] = pixels[srcIdx + 3];
-      }
-    }
-    return crop;
   }
 }

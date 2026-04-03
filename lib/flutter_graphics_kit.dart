@@ -9,5 +9,6 @@ export 'src/primitives.dart';
 export 'src/range_mapper.dart';
 export 'src/threshold.dart';
 export 'src/filters.dart';
+export 'src/image_utils.dart';
 export 'src/resize.dart';
 export 'src/warp.dart';

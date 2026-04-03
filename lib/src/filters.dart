@@ -943,3 +943,38 @@ Uint8List applyWarpTransform(
       );
   }
 }
+
+// ── Pixel-buffer crop ─────────────────────────────────────────────────────────
+
+/// Extracts a rectangular sub-region from a raw RGBA8888 pixel buffer.
+///
+/// [pixels]    Source buffer of size `srcWidth × srcHeight × 4` bytes.
+/// [srcWidth]  Width of the source buffer in pixels.
+/// [x0], [y0]  Top-left corner of the crop region.
+/// [cropWidth], [cropHeight]  Dimensions of the region to extract.
+///
+/// Returns a new buffer of `cropWidth × cropHeight × 4` bytes containing
+/// the copied pixels. No bounds-checking is performed — the crop region
+/// must lie entirely within the source buffer.
+Uint8List cropPixels(
+  Uint8List pixels,
+  int srcWidth,
+  int x0,
+  int y0,
+  int cropWidth,
+  int cropHeight,
+) {
+  const rgbaStride = 4;
+  final crop = Uint8List(cropWidth * cropHeight * rgbaStride);
+  for (var y = 0; y < cropHeight; y++) {
+    for (var x = 0; x < cropWidth; x++) {
+      final srcIdx = ((y0 + y) * srcWidth + (x0 + x)) * rgbaStride;
+      final dstIdx = (y * cropWidth + x) * rgbaStride;
+      crop[dstIdx] = pixels[srcIdx];
+      crop[dstIdx + 1] = pixels[srcIdx + 1];
+      crop[dstIdx + 2] = pixels[srcIdx + 2];
+      crop[dstIdx + 3] = pixels[srcIdx + 3];
+    }
+  }
+  return crop;
+}

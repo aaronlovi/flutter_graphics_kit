@@ -110,6 +110,8 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 - `applyFisheyeWarp(pixels, width, height, hitX, hitY, rMax)` — radial r² fisheye/pinch warp centred at (hitX, hitY)
 - `rotateImage(pixels, srcWidth, srcHeight, angleRadians)` → `(Uint8List pixels, int width, int height)` — inverse-map rotation with expanding canvas
 - `reflectImage(pixels, width, height, slope, intercept)` — reflect across y = slope·x + intercept using bilinear interpolation
+- `cropPixels(pixels, srcWidth, x0, y0, cropWidth, cropHeight)` — extract a rectangular sub-region from an RGBA8888 pixel buffer
+- `stretchCentreCrop(source, scaleFactor)` — extract centred crop of `1/scaleFactor` dimensions and stretch to original size using nearest-neighbour sampling
 - `gridWarpPixels(pixels, width, height, controlX, controlY, cols, rows)` — deformable control-grid warp with bilinear sampling
 - `applyWarpTransform(pixels, width, height, mode)` — six named pixel warps via `WarpMode` (fishEye, twist, wave, smallTop, wiggles, doubleWave)
 - `WarpMode` — enum selecting which warp to apply in `applyWarpTransform`

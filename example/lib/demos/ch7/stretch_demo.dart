@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../utils.dart';
 import '../../widgets/labeled_image_box.dart';
@@ -120,14 +121,14 @@ class _StretchDemoState extends State<StretchDemo> {
       return;
     }
 
-    final r0 = await _stretchCentreCrop(source, StretchDemo._scaleFactor0);
+    final r0 = await stretchCentreCrop(source, StretchDemo._scaleFactor0);
     if (!mounted) {
       source.dispose();
       r0.dispose();
       return;
     }
 
-    final r1 = await _stretchCentreCrop(source, StretchDemo._scaleFactor1);
+    final r1 = await stretchCentreCrop(source, StretchDemo._scaleFactor1);
     if (!mounted) {
       source.dispose();
       r0.dispose();
@@ -135,7 +136,7 @@ class _StretchDemoState extends State<StretchDemo> {
       return;
     }
 
-    final r2 = await _stretchCentreCrop(source, StretchDemo._scaleFactor2);
+    final r2 = await stretchCentreCrop(source, StretchDemo._scaleFactor2);
     if (!mounted) {
       source.dispose();
       r0.dispose();
@@ -156,30 +157,4 @@ class _StretchDemoState extends State<StretchDemo> {
     });
   }
 
-  /// Creates a [ui.Image] of the same size as [source] by extracting a centred
-  /// crop of size 1/[scaleFactor] and stretching it to fill the full output.
-  Future<ui.Image> _stretchCentreCrop(
-    ui.Image source,
-    double scaleFactor,
-  ) async {
-    final srcW = source.width.toDouble();
-    final srcH = source.height.toDouble();
-    final cropW = srcW / scaleFactor;
-    final cropH = srcH / scaleFactor;
-    final cropX = (srcW - cropW) / 2;
-    final cropY = (srcH - cropH) / 2;
-
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-
-    canvas.drawImageRect(
-      source,
-      Rect.fromLTWH(cropX, cropY, cropW, cropH),
-      Rect.fromLTWH(0, 0, srcW, srcH),
-      Paint()..filterQuality = FilterQuality.none,
-    );
-
-    final picture = recorder.endRecording();
-    return picture.toImage(source.width, source.height);
-  }
 }
