@@ -3,9 +3,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../../constants.dart';
-import '../../utils.dart';
 import '../../widgets/slider_control.dart';
+import 'bounce_ball.dart';
 
 /// Replicates vb_reference/Ch8/Bounce2b.frm — bouncing balls with a cached
 /// background image. The VB6 original uses BitBlt to save and restore the
@@ -15,23 +14,8 @@ import '../../widgets/slider_control.dart';
 class Bounce2bDemo extends StatefulWidget {
   static const title = 'Chapter 8: Animation - Bounce (Cached BG)';
 
-  static const _defaultNumBalls = 20;
   static const _defaultFps = 30;
-  static const _minBalls = 1;
-  static const _maxBalls = 100;
-  static const _minFps = 1;
-  static const _maxFps = 60;
-  static const _minBallRadius = 5.0;
-  static const _maxBallRadius = 15.0;
-  static const _maxInitialSpeed = 10.0;
-  static const _backgroundRectCount = 10;
-  static const _backgroundMinDimension = 10.0;
-  static const _backgroundDimensionFraction = 1.0 / 3.0;
-  static const _controlPanelWidth = 220.0;
-  static const _fpsDisplayFontSize = 12.0;
   static const _ballStrokeWidth = 1.5;
-  static const _fpsDecimalPlaces = 1;
-  static const _backgroundColor = Color(0xFFFFFFFF);
 
   const Bounce2bDemo({super.key});
 
@@ -39,29 +23,11 @@ class Bounce2bDemo extends StatefulWidget {
   State<Bounce2bDemo> createState() => _Bounce2bDemoState();
 }
 
-class _Ball {
-  double x;
-  double y;
-  double dx;
-  double dy;
-  double radius;
-  Color color;
-
-  _Ball({
-    required this.x,
-    required this.y,
-    required this.dx,
-    required this.dy,
-    required this.radius,
-    required this.color,
-  });
-}
-
 class _Bounce2bDemoState extends State<Bounce2bDemo>
     with SingleTickerProviderStateMixin {
-  int _numBalls = Bounce2bDemo._defaultNumBalls;
+  int _numBalls = BounceDefaults.defaultNumBalls;
   int _targetFps = Bounce2bDemo._defaultFps;
-  List<_Ball> _balls = [];
+  List<BounceBall> _balls = [];
   ui.Image? _backgroundImage;
   late Ticker _ticker;
   bool _playing = false;
@@ -92,7 +58,7 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
       children: [
         Expanded(child: _buildCourt()),
         SizedBox(
-          width: Bounce2bDemo._controlPanelWidth,
+          width: BounceDefaults.controlPanelWidth,
           child: _buildControlPanel(),
         ),
       ],
@@ -125,9 +91,9 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
         SliderControl(
           label: 'Balls',
           value: _numBalls.toDouble(),
-          min: Bounce2bDemo._minBalls.toDouble(),
-          max: Bounce2bDemo._maxBalls.toDouble(),
-          divisions: Bounce2bDemo._maxBalls - Bounce2bDemo._minBalls,
+          min: BounceDefaults.minBalls.toDouble(),
+          max: BounceDefaults.maxBalls.toDouble(),
+          divisions: BounceDefaults.maxBalls - BounceDefaults.minBalls,
           displayValue: '$_numBalls',
           onChanged: (v) => setState(() => _numBalls = v.round()),
         ),
@@ -135,9 +101,9 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
         SliderControl(
           label: 'Target FPS',
           value: _targetFps.toDouble(),
-          min: Bounce2bDemo._minFps.toDouble(),
-          max: Bounce2bDemo._maxFps.toDouble(),
-          divisions: Bounce2bDemo._maxFps - Bounce2bDemo._minFps,
+          min: BounceDefaults.minFps.toDouble(),
+          max: BounceDefaults.maxFps.toDouble(),
+          divisions: BounceDefaults.maxFps - BounceDefaults.minFps,
           displayValue: '$_targetFps',
           onChanged: (v) => setState(() => _targetFps = v.round()),
         ),
@@ -148,19 +114,19 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
         ),
         const SizedBox(height: 16),
         Text(
-          'Actual FPS: ${_actualFps.toStringAsFixed(Bounce2bDemo._fpsDecimalPlaces)}',
-          style: const TextStyle(fontSize: Bounce2bDemo._fpsDisplayFontSize),
+          'Actual FPS: ${_actualFps.toStringAsFixed(BounceDefaults.fpsDecimalPlaces)}',
+          style: const TextStyle(fontSize: BounceDefaults.fpsDisplayFontSize),
         ),
         Text(
           'Frames: $_frameCount',
-          style: const TextStyle(fontSize: Bounce2bDemo._fpsDisplayFontSize),
+          style: const TextStyle(fontSize: BounceDefaults.fpsDisplayFontSize),
         ),
         const SizedBox(height: 16),
         const Text(
           'Background is pre-rendered to a cached image '
           '(Flutter equivalent of VB6 BitBlt save/restore).',
           style: TextStyle(
-            fontSize: Bounce2bDemo._fpsDisplayFontSize,
+            fontSize: BounceDefaults.fpsDisplayFontSize,
             fontStyle: FontStyle.italic,
           ),
         ),
@@ -169,87 +135,30 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
   );
 
   void _start() {
-    _initBalls();
-    _renderBackground();
+    _balls = BounceDefaults.createBalls(
+      count: _numBalls,
+      courtWidth: _courtSize.width,
+      courtHeight: _courtSize.height,
+    );
+
+    _backgroundImage?.dispose();
+    _backgroundImage = BounceDefaults.renderBackgroundImage(
+      width: _courtSize.width,
+      height: _courtSize.height,
+    );
+
+    _frameCount = 0;
+    _actualFps = 0;
+    _framesSinceLastUpdate = 0;
+    _lastFrameTime = Duration.zero;
+    _lastFpsUpdate = Duration.zero;
+    setState(() => _playing = true);
+    _ticker.start();
   }
 
   void _stop() {
     _ticker.stop();
     setState(() => _playing = false);
-  }
-
-  void _initBalls() {
-    final w = _courtSize.width;
-    final h = _courtSize.height;
-    _balls = List.generate(_numBalls, (_) {
-      final radius = Bounce2bDemo._minBallRadius +
-          rng.nextDouble() *
-              (Bounce2bDemo._maxBallRadius - Bounce2bDemo._minBallRadius);
-      return _Ball(
-        x: radius +
-            rng.nextDouble() * (w - radius * 2).clamp(0, double.infinity),
-        y: radius +
-            rng.nextDouble() * (h - radius * 2).clamp(0, double.infinity),
-        dx: (rng.nextDouble() * 2 - 1) * Bounce2bDemo._maxInitialSpeed,
-        dy: (rng.nextDouble() * 2 - 1) * Bounce2bDemo._maxInitialSpeed,
-        radius: radius,
-        color:
-            qbColors[rng.nextInt(qbColors.length)],
-      );
-    });
-  }
-
-  /// Pre-renders the background rectangles to a [ui.Image], analogous to
-  /// how Bounce2b.frm uses hidden PictureBoxes and BitBlt to cache the
-  /// background behind each sprite.
-  Future<void> _renderBackground() async {
-    final w = _courtSize.width;
-    final h = _courtSize.height;
-    if (w <= 0 || h <= 0) return;
-
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-
-    // White base.
-    canvas.drawRect(
-      Offset.zero & _courtSize,
-      Paint()..color = Bounce2bDemo._backgroundColor,
-    );
-
-    // Random rectangles.
-    final paint = Paint();
-    for (var i = 0; i < Bounce2bDemo._backgroundRectCount; i++) {
-      final rectW = Bounce2bDemo._backgroundMinDimension +
-          rng.nextDouble() * w * Bounce2bDemo._backgroundDimensionFraction;
-      final rectH = Bounce2bDemo._backgroundMinDimension +
-          rng.nextDouble() * h * Bounce2bDemo._backgroundDimensionFraction;
-      final x = rng.nextDouble() * w;
-      final y = rng.nextDouble() * h;
-      paint.color =
-          qbColors[rng.nextInt(qbColors.length)];
-      canvas.drawRect(Rect.fromLTWH(x, y, rectW, rectH), paint);
-    }
-
-    final picture = recorder.endRecording();
-    final image = await picture.toImage(w.toInt(), h.toInt());
-    picture.dispose();
-
-    if (!mounted) {
-      image.dispose();
-      return;
-    }
-
-    setState(() {
-      _backgroundImage?.dispose();
-      _backgroundImage = image;
-      _playing = true;
-      _frameCount = 0;
-      _actualFps = 0;
-      _framesSinceLastUpdate = 0;
-      _lastFrameTime = Duration.zero;
-      _lastFpsUpdate = Duration.zero;
-    });
-    _ticker.start();
   }
 
   void _onTick(Duration elapsed) {
@@ -274,41 +183,17 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
       _lastFpsUpdate = elapsed;
     }
 
-    _updateBalls();
+    BounceDefaults.updateBalls(
+      _balls,
+      courtWidth: _courtSize.width,
+      courtHeight: _courtSize.height,
+    );
     setState(() {});
-  }
-
-  void _updateBalls() {
-    final w = _courtSize.width;
-    final h = _courtSize.height;
-
-    for (final ball in _balls) {
-      ball.x += ball.dx;
-      ball.y += ball.dy;
-
-      // Bounce off left/right walls (VB6 reflection formula).
-      if (ball.x < ball.radius) {
-        ball.x = 2 * ball.radius - ball.x;
-        ball.dx = -ball.dx;
-      } else if (ball.x > w - ball.radius) {
-        ball.x = 2 * (w - ball.radius) - ball.x;
-        ball.dx = -ball.dx;
-      }
-
-      // Bounce off top/bottom walls.
-      if (ball.y < ball.radius) {
-        ball.y = 2 * ball.radius - ball.y;
-        ball.dy = -ball.dy;
-      } else if (ball.y > h - ball.radius) {
-        ball.y = 2 * (h - ball.radius) - ball.y;
-        ball.dy = -ball.dy;
-      }
-    }
   }
 }
 
 class _BouncePainter extends CustomPainter {
-  final List<_Ball> balls;
+  final List<BounceBall> balls;
   final ui.Image? backgroundImage;
 
   const _BouncePainter({
@@ -325,23 +210,16 @@ class _BouncePainter extends CustomPainter {
     } else {
       canvas.drawRect(
         Offset.zero & size,
-        Paint()..color = Bounce2bDemo._backgroundColor,
+        Paint()..color = BounceDefaults.backgroundColor,
       );
     }
 
     // Draw balls with fill and stroke (matching VB6 Circle with FillStyle=Solid).
-    final fillPaint = Paint();
-    final strokePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = Bounce2bDemo._ballStrokeWidth;
-
-    for (final ball in balls) {
-      final center = Offset(ball.x, ball.y);
-      fillPaint.color = ball.color;
-      strokePaint.color = ball.color;
-      canvas.drawCircle(center, ball.radius, fillPaint);
-      canvas.drawCircle(center, ball.radius, strokePaint);
-    }
+    BounceDefaults.drawBallsWithStroke(
+      canvas,
+      balls,
+      strokeWidth: Bounce2bDemo._ballStrokeWidth,
+    );
   }
 
   @override

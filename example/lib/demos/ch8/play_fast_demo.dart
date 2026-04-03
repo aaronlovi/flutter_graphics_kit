@@ -13,6 +13,7 @@ import '../../widgets/slider_control.dart';
 /// measuring frames-per-second performance. Supports three playback modes:
 /// one time, reversing (ping-pong), and looping.
 class PlayFastDemo extends StatefulWidget {
+  static const _title = 'Chapter 8: Animation - Play Fast';
   static const _canvasSize = 250.0;
   static const _defaultFrameCount = 50;
   static const _minFrameCount = 10;
@@ -77,7 +78,7 @@ class _PlayFastDemoState extends State<PlayFastDemo>
       Scaffold(appBar: _buildAppBar(context), body: _buildBody());
 
   AppBar _buildAppBar(BuildContext context) => AppBar(
-    title: const Text('Chapter 8: Animation - Play Fast'),
+    title: const Text(PlayFastDemo._title),
     backgroundColor: Theme.of(context).colorScheme.inversePrimary,
   );
 

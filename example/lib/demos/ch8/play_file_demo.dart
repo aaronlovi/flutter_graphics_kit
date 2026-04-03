@@ -14,19 +14,20 @@ import '../../widgets/slider_control.dart';
 /// from disk; this port generates frames procedurally (a rotating gradient)
 /// and plays them back with the same controls.
 class PlayFileDemo extends StatefulWidget {
-  static const canvasSize = 250.0;
-  static const defaultFrameCount = 36;
-  static const defaultFps = 20;
-  static const minFrameCount = 4;
-  static const maxFrameCount = 120;
-  static const minFps = 1;
-  static const maxFps = 60;
-  static const gradientStrokeWidth = 2.0;
-  static const statusFontSize = 13.0;
-  static const controlsPanelWidth = 220.0;
-  static const frameCounterFontSize = 13.0;
-  static const degreesPerRevolution = 360.0;
-  static const statsPrecision = 2;
+  static const _title = 'Chapter 8: Animation - Play File';
+  static const _canvasSize = 250.0;
+  static const _defaultFrameCount = 36;
+  static const _defaultFps = 20;
+  static const _minFrameCount = 4;
+  static const _maxFrameCount = 120;
+  static const _minFps = 1;
+  static const _maxFps = 60;
+  static const _gradientStrokeWidth = 2.0;
+  static const _statusFontSize = 13.0;
+  static const _controlsPanelWidth = 220.0;
+  static const _frameCounterFontSize = 13.0;
+  static const _degreesPerRevolution = 360.0;
+  static const _statsPrecision = 2;
 
   const PlayFileDemo({super.key});
 
@@ -35,8 +36,8 @@ class PlayFileDemo extends StatefulWidget {
 }
 
 class _PlayFileDemoState extends State<PlayFileDemo> {
-  int _frameCount = PlayFileDemo.defaultFrameCount;
-  int _targetFps = PlayFileDemo.defaultFps;
+  int _frameCount = PlayFileDemo._defaultFrameCount;
+  int _targetFps = PlayFileDemo._defaultFps;
   PlaybackMode _playMode = PlaybackMode.oneTime;
   bool _playing = false;
   bool _generating = false;
@@ -70,7 +71,7 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Chapter 8: Animation - Play File'),
+      title: const Text(PlayFileDemo._title),
     ),
     body: Padding(
       padding: const EdgeInsets.all(12),
@@ -89,7 +90,7 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
     children: [
       Text(
         'Frame ${_frames.isEmpty ? 0 : _currentFrame + 1} / ${_frames.length}',
-        style: const TextStyle(fontSize: PlayFileDemo.frameCounterFontSize),
+        style: const TextStyle(fontSize: PlayFileDemo._frameCounterFontSize),
       ),
       const SizedBox(height: 4),
       _buildCanvasBox(),
@@ -97,8 +98,8 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
   );
 
   Widget _buildCanvasBox() => Container(
-    width: PlayFileDemo.canvasSize,
-    height: PlayFileDemo.canvasSize,
+    width: PlayFileDemo._canvasSize,
+    height: PlayFileDemo._canvasSize,
     decoration: BoxDecoration(border: Border.all()),
     child: _generating
         ? const Center(child: CircularProgressIndicator())
@@ -111,17 +112,17 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
   );
 
   Widget _buildControls() => SizedBox(
-    width: PlayFileDemo.controlsPanelWidth,
+    width: PlayFileDemo._controlsPanelWidth,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SliderControl(
           label: 'Frames to load',
           value: _frameCount.toDouble(),
-          min: PlayFileDemo.minFrameCount.toDouble(),
-          max: PlayFileDemo.maxFrameCount.toDouble(),
+          min: PlayFileDemo._minFrameCount.toDouble(),
+          max: PlayFileDemo._maxFrameCount.toDouble(),
           divisions:
-              PlayFileDemo.maxFrameCount - PlayFileDemo.minFrameCount,
+              PlayFileDemo._maxFrameCount - PlayFileDemo._minFrameCount,
           displayValue: '$_frameCount',
           onChanged: _onFrameCountChanged,
         ),
@@ -129,9 +130,9 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
         SliderControl(
           label: 'Frames per second',
           value: _targetFps.toDouble(),
-          min: PlayFileDemo.minFps.toDouble(),
-          max: PlayFileDemo.maxFps.toDouble(),
-          divisions: PlayFileDemo.maxFps - PlayFileDemo.minFps,
+          min: PlayFileDemo._minFps.toDouble(),
+          max: PlayFileDemo._maxFps.toDouble(),
+          divisions: PlayFileDemo._maxFps - PlayFileDemo._minFps,
           displayValue: '$_targetFps',
           onChanged: _onFpsChanged,
         ),
@@ -153,7 +154,7 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
           Text(
             _statusText,
             style: const TextStyle(
-              fontSize: PlayFileDemo.statusFontSize,
+              fontSize: PlayFileDemo._statusFontSize,
             ),
           ),
       ],
@@ -188,7 +189,7 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
     _frames = [];
     _currentFrame = 0;
 
-    final size = PlayFileDemo.canvasSize.toInt();
+    final size = PlayFileDemo._canvasSize.toInt();
     final newFrames = <ui.Image>[];
 
     for (var i = 0; i < _frameCount; i++) {
@@ -226,7 +227,7 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
 
     // Draw rotating gradient lines from center outward.
     final paint = Paint()
-      ..strokeWidth = PlayFileDemo.gradientStrokeWidth
+      ..strokeWidth = PlayFileDemo._gradientStrokeWidth
       ..style = PaintingStyle.stroke;
 
     final lineCount = size;
@@ -238,8 +239,8 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
         center.dy + radius * math.sin(lineAngle),
       );
       // Color cycles through hue based on angle offset.
-      final hue = (t * PlayFileDemo.degreesPerRevolution) %
-          PlayFileDemo.degreesPerRevolution;
+      final hue = (t * PlayFileDemo._degreesPerRevolution) %
+          PlayFileDemo._degreesPerRevolution;
       paint.color = HSVColor.fromAHSV(1.0, hue, 1.0, 1.0).toColor();
       canvas.drawLine(center, end, paint);
     }
@@ -278,8 +279,8 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
       _playing = false;
       if (elapsed > 0) {
         _statusText =
-            '$_totalPlayed frames / ${elapsed.toStringAsFixed(PlayFileDemo.statsPrecision)} sec\n'
-            '${(_totalPlayed / elapsed).toStringAsFixed(PlayFileDemo.statsPrecision)} frames/sec';
+            '$_totalPlayed frames / ${elapsed.toStringAsFixed(PlayFileDemo._statsPrecision)} sec\n'
+            '${(_totalPlayed / elapsed).toStringAsFixed(PlayFileDemo._statsPrecision)} frames/sec';
       }
     });
   }

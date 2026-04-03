@@ -12,24 +12,23 @@ import '../../widgets/slider_control.dart';
 /// looping). Generates frames procedurally (bouncing ball) since VB6's BMP file
 /// loading is not applicable in Flutter.
 class PlayBitsDemo extends StatefulWidget {
-  static const title = 'Chapter 8: Bitmaps - Play Bits';
-  static const frameSize = 250.0;
-  static const defaultFrameCount = 60;
-  static const defaultFps = 30.0;
-  static const minFps = 1.0;
-  static const maxFps = 60.0;
-  static const fpsDivisions = 59;
-  static const ballRadius = 20.0;
-  static const ballStartX = 125.0;
-  static const ballStartY = 50.0;
-  static const ballVelocityX = 4.0;
-  static const ballVelocityY = 3.0;
-  static const ballColor = Color(0xFF2196F3);
-  static const backgroundColor = Color(0xFFFFFFFF);
-  static const controlPanelWidth = 220.0;
-  static const statusFontSize = 13.0;
-  static const frameCounterFontSize = 12.0;
-  static const _millisPerSecond = 1000.0;
+  static const _title = 'Chapter 8: Bitmaps - Play Bits';
+  static const _frameSize = 250.0;
+  static const _defaultFrameCount = 60;
+  static const _defaultFps = 30.0;
+  static const _minFps = 1.0;
+  static const _maxFps = 60.0;
+  static const _fpsDivisions = 59;
+  static const _ballRadius = 20.0;
+  static const _ballStartX = 125.0;
+  static const _ballStartY = 50.0;
+  static const _ballVelocityX = 4.0;
+  static const _ballVelocityY = 3.0;
+  static const _ballColor = Color(0xFF2196F3);
+  static const _backgroundColor = Color(0xFFFFFFFF);
+  static const _controlPanelWidth = 220.0;
+  static const _statusFontSize = 13.0;
+  static const _frameCounterFontSize = 12.0;
   static const _decimalPlaces = 2;
 
   const PlayBitsDemo({super.key});
@@ -44,7 +43,7 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
   bool _isPlaying = false;
   bool _isGenerating = false;
   PlaybackMode _playbackMode = PlaybackMode.oneTime;
-  double _fps = PlayBitsDemo.defaultFps;
+  double _fps = PlayBitsDemo._defaultFps;
   int _framesPlayed = 0;
   Duration _playbackDuration = Duration.zero;
   Timer? _playbackTimer;
@@ -68,7 +67,7 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text(PlayBitsDemo.title)),
+    appBar: AppBar(title: const Text(PlayBitsDemo._title)),
     body: Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
@@ -79,7 +78,7 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
   );
 
   Widget _buildControlPanel() => SizedBox(
-    width: PlayBitsDemo.controlPanelWidth,
+    width: PlayBitsDemo._controlPanelWidth,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -101,9 +100,9 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
   Widget _buildFpsSlider() => SliderControl(
     label: 'Frames per second',
     value: _fps,
-    min: PlayBitsDemo.minFps,
-    max: PlayBitsDemo.maxFps,
-    divisions: PlayBitsDemo.fpsDivisions,
+    min: PlayBitsDemo._minFps,
+    max: PlayBitsDemo._maxFps,
+    divisions: PlayBitsDemo._fpsDivisions,
     displayValue: _fps.round().toString(),
     onChanged: (v) => setState(() {
       _fps = v;
@@ -141,24 +140,24 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
     if (_frames.isEmpty) return const SizedBox.shrink();
     return Text(
       'Frame ${_currentFrame + 1} / ${_frames.length}',
-      style: const TextStyle(fontSize: PlayBitsDemo.frameCounterFontSize),
+      style: const TextStyle(fontSize: PlayBitsDemo._frameCounterFontSize),
     );
   }
 
   Widget _buildStatistics() {
     if (_framesPlayed == 0) return const SizedBox.shrink();
-    final seconds = _playbackDuration.inMilliseconds / PlayBitsDemo._millisPerSecond;
+    final seconds = _playbackDuration.inMilliseconds / Duration.millisecondsPerSecond;
     final actualFps = seconds > 0 ? _framesPlayed / seconds : 0.0;
     return Text(
       '$_framesPlayed frames / ${seconds.toStringAsFixed(PlayBitsDemo._decimalPlaces)} sec\n'
       '${actualFps.toStringAsFixed(PlayBitsDemo._decimalPlaces)} frames/sec',
-      style: const TextStyle(fontSize: PlayBitsDemo.statusFontSize),
+      style: const TextStyle(fontSize: PlayBitsDemo._statusFontSize),
     );
   }
 
   Widget _buildCanvas() => Container(
-    width: PlayBitsDemo.frameSize,
-    height: PlayBitsDemo.frameSize,
+    width: PlayBitsDemo._frameSize,
+    height: PlayBitsDemo._frameSize,
     decoration: BoxDecoration(border: Border.all()),
     child: _frames.isEmpty
         ? const Center(child: CircularProgressIndicator())
@@ -187,7 +186,7 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
 
   void _restartTimer() {
     _playbackTimer?.cancel();
-    final interval = Duration(milliseconds: (PlayBitsDemo._millisPerSecond / _fps).round());
+    final interval = Duration(milliseconds: (Duration.millisecondsPerSecond / _fps).round());
     _playbackTimer = Timer.periodic(interval, _onTick);
   }
 
@@ -244,14 +243,14 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
     _currentFrame = 0;
 
     final newFrames = <ui.Image>[];
-    var x = PlayBitsDemo.ballStartX;
-    var y = PlayBitsDemo.ballStartY;
-    var vx = PlayBitsDemo.ballVelocityX;
-    var vy = PlayBitsDemo.ballVelocityY;
-    final size = PlayBitsDemo.frameSize;
-    final r = PlayBitsDemo.ballRadius;
+    var x = PlayBitsDemo._ballStartX;
+    var y = PlayBitsDemo._ballStartY;
+    var vx = PlayBitsDemo._ballVelocityX;
+    var vy = PlayBitsDemo._ballVelocityY;
+    final size = PlayBitsDemo._frameSize;
+    final r = PlayBitsDemo._ballRadius;
 
-    for (var i = 0; i < PlayBitsDemo.defaultFrameCount; i++) {
+    for (var i = 0; i < PlayBitsDemo._defaultFrameCount; i++) {
       // Bounce off walls.
       if (x - r <= 0 || x + r >= size) vx = -vx;
       if (y - r <= 0 || y + r >= size) vy = -vy;
@@ -285,14 +284,14 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
     // White background.
     canvas.drawRect(
       Rect.fromLTWH(0, 0, size, size),
-      Paint()..color = PlayBitsDemo.backgroundColor,
+      Paint()..color = PlayBitsDemo._backgroundColor,
     );
 
     // Blue ball.
     canvas.drawCircle(
       Offset(bx, by),
-      PlayBitsDemo.ballRadius,
-      Paint()..color = PlayBitsDemo.ballColor,
+      PlayBitsDemo._ballRadius,
+      Paint()..color = PlayBitsDemo._ballColor,
     );
 
     final picture = recorder.endRecording();

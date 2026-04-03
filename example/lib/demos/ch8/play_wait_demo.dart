@@ -12,6 +12,7 @@ import '../../widgets/slider_control.dart';
 /// playback modes (one-time, reversing, looping). Generates frames
 /// procedurally as a bouncing ball animation.
 class PlayWaitDemo extends StatefulWidget {
+  static const _title = 'Chapter 8: Animation - Play Wait';
   static const _canvasSize = 250.0;
   static const _defaultFrameCount = 30;
   static const _minFrameCount = 5;
@@ -32,7 +33,6 @@ class PlayWaitDemo extends StatefulWidget {
   static const _bounceCount = 2;
   static const _parabolicPeak = 4.0;
   static const _controlsPanelWidth = 200.0;
-  static const _millisPerSecond = 1000;
   static const _statsPrecision = 2;
   static const _statsLabelFontSize = 13.0;
   static const _resultFontSize = 12.0;
@@ -77,7 +77,7 @@ class _PlayWaitDemoState extends State<PlayWaitDemo> {
       Scaffold(appBar: _buildAppBar(context), body: _buildBody());
 
   AppBar _buildAppBar(BuildContext context) => AppBar(
-    title: const Text('Chapter 8: Animation - Play Wait'),
+    title: const Text(PlayWaitDemo._title),
     backgroundColor: Theme.of(context).colorScheme.inversePrimary,
   );
 
@@ -210,7 +210,7 @@ class _PlayWaitDemoState extends State<PlayWaitDemo> {
     });
 
     final interval = Duration(
-      milliseconds: (PlayWaitDemo._millisPerSecond / _fps).round(),
+      milliseconds: (Duration.millisecondsPerSecond / _fps).round(),
     );
     _timer = Timer.periodic(interval, _onTimerTick);
   }
@@ -273,7 +273,7 @@ class _PlayWaitDemoState extends State<PlayWaitDemo> {
 
     final elapsed = _playStartTime != null
         ? DateTime.now().difference(_playStartTime!).inMilliseconds /
-              PlayWaitDemo._millisPerSecond
+              Duration.millisecondsPerSecond
         : 0.0;
 
     setState(() {

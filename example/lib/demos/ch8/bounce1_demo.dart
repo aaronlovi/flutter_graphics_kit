@@ -3,9 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
-import '../../constants.dart';
-import '../../utils.dart';
 import '../../widgets/slider_control.dart';
+import 'bounce_ball.dart';
 
 /// Replicates vb_reference/Ch8/Bounce1.frm — bouncing balls animation using
 /// a simple full-redraw approach. Each frame clears the court and redraws all
@@ -14,24 +13,8 @@ import '../../widgets/slider_control.dart';
 class Bounce1Demo extends StatefulWidget {
   static const title = 'Chapter 8: Animation - Bounce (Full Redraw)';
 
-  static const _defaultNumBalls = 20;
   static const _defaultFps = 20;
-  static const _minBalls = 1;
-  static const _maxBalls = 100;
-  static const _minFps = 1;
-  static const _maxFps = 60;
-  static const _minBallRadius = 5.0;
-  static const _maxBallRadius = 15.0;
-  static const _maxInitialSpeed = 10;
-  static const _velocityRange = _maxInitialSpeed * 2 + 1;
-  static const _backgroundRectCount = 10;
-  static const _backgroundMinDimension = 10.0;
-  static const _backgroundDimensionFraction = 1.0 / 3.0;
-  static const _controlPanelWidth = 220.0;
-  static const _fpsDisplayFontSize = 12.0;
-  static const _fpsDecimalPlaces = 1;
   static const _fpsUpdateIntervalMs = 1000;
-  static const _backgroundColor = Color(0xFFFFFFFF);
 
   const Bounce1Demo({super.key});
 
@@ -39,28 +22,10 @@ class Bounce1Demo extends StatefulWidget {
   State<Bounce1Demo> createState() => _Bounce1DemoState();
 }
 
-class _Ball {
-  double x;
-  double y;
-  double dx;
-  double dy;
-  final double radius;
-  final Color color;
-
-  _Ball({
-    required this.x,
-    required this.y,
-    required this.dx,
-    required this.dy,
-    required this.radius,
-    required this.color,
-  });
-}
-
 class _Bounce1DemoState extends State<Bounce1Demo> {
-  int _numBalls = Bounce1Demo._defaultNumBalls;
+  int _numBalls = BounceDefaults.defaultNumBalls;
   int _targetFps = Bounce1Demo._defaultFps;
-  List<_Ball> _balls = [];
+  List<BounceBall> _balls = [];
   List<ColoredRect> _backgroundRects = [];
   Timer? _timer;
   bool _playing = false;
@@ -84,7 +49,7 @@ class _Bounce1DemoState extends State<Bounce1Demo> {
       children: [
         Expanded(child: _buildCourt()),
         SizedBox(
-          width: Bounce1Demo._controlPanelWidth,
+          width: BounceDefaults.controlPanelWidth,
           child: _buildControlPanel(),
         ),
       ],
@@ -115,9 +80,9 @@ class _Bounce1DemoState extends State<Bounce1Demo> {
         SliderControl(
           label: 'Balls',
           value: _numBalls.toDouble(),
-          min: Bounce1Demo._minBalls.toDouble(),
-          max: Bounce1Demo._maxBalls.toDouble(),
-          divisions: Bounce1Demo._maxBalls - Bounce1Demo._minBalls,
+          min: BounceDefaults.minBalls.toDouble(),
+          max: BounceDefaults.maxBalls.toDouble(),
+          divisions: BounceDefaults.maxBalls - BounceDefaults.minBalls,
           displayValue: '$_numBalls',
           onChanged: (v) => setState(() => _numBalls = v.round()),
         ),
@@ -125,9 +90,9 @@ class _Bounce1DemoState extends State<Bounce1Demo> {
         SliderControl(
           label: 'Target FPS',
           value: _targetFps.toDouble(),
-          min: Bounce1Demo._minFps.toDouble(),
-          max: Bounce1Demo._maxFps.toDouble(),
-          divisions: Bounce1Demo._maxFps - Bounce1Demo._minFps,
+          min: BounceDefaults.minFps.toDouble(),
+          max: BounceDefaults.maxFps.toDouble(),
+          divisions: BounceDefaults.maxFps - BounceDefaults.minFps,
           displayValue: '$_targetFps',
           onChanged: _onFpsChanged,
         ),
@@ -138,12 +103,12 @@ class _Bounce1DemoState extends State<Bounce1Demo> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Actual FPS: ${_actualFps.toStringAsFixed(Bounce1Demo._fpsDecimalPlaces)}',
-          style: const TextStyle(fontSize: Bounce1Demo._fpsDisplayFontSize),
+          'Actual FPS: ${_actualFps.toStringAsFixed(BounceDefaults.fpsDecimalPlaces)}',
+          style: const TextStyle(fontSize: BounceDefaults.fpsDisplayFontSize),
         ),
         Text(
           'Frames: $_frameCount',
-          style: const TextStyle(fontSize: Bounce1Demo._fpsDisplayFontSize),
+          style: const TextStyle(fontSize: BounceDefaults.fpsDisplayFontSize),
         ),
       ],
     ),
@@ -157,8 +122,16 @@ class _Bounce1DemoState extends State<Bounce1Demo> {
   }
 
   void _start() {
-    _initBalls();
-    _initBackground();
+    _balls = BounceDefaults.createBalls(
+      count: _numBalls,
+      courtWidth: _courtSize.width,
+      courtHeight: _courtSize.height,
+      integerVelocity: true,
+    );
+    _backgroundRects = BounceDefaults.createBackgroundRects(
+      courtWidth: _courtSize.width,
+      courtHeight: _courtSize.height,
+    );
     _frameCount = 0;
     _actualFps = 0;
     _framesSinceLastUpdate = 0;
@@ -201,91 +174,17 @@ class _Bounce1DemoState extends State<Bounce1Demo> {
       _lastFpsUpdate = now;
     }
 
-    _updateBalls();
-    setState(() {});
-  }
-
-  void _initBalls() {
-    final w = _courtSize.width;
-    final h = _courtSize.height;
-    _balls = List.generate(_numBalls, (_) {
-      final radius = Bounce1Demo._minBallRadius +
-          rng.nextDouble() *
-              (Bounce1Demo._maxBallRadius - Bounce1Demo._minBallRadius);
-      final x =
-          radius +
-          rng.nextDouble() * (w - radius * 2).clamp(0, double.infinity);
-      final y =
-          radius +
-          rng.nextDouble() * (h - radius * 2).clamp(0, double.infinity);
-      final dx =
-          (rng.nextInt(Bounce1Demo._velocityRange) -
-                  Bounce1Demo._maxInitialSpeed)
-              .toDouble();
-      final dy =
-          (rng.nextInt(Bounce1Demo._velocityRange) -
-                  Bounce1Demo._maxInitialSpeed)
-              .toDouble();
-
-      return _Ball(
-        x: x,
-        y: y,
-        dx: dx,
-        dy: dy,
-        radius: radius,
-        color: qbColors[rng.nextInt(qbColors.length)],
-      );
-    });
-  }
-
-  void _initBackground() {
-    final w = _courtSize.width;
-    final h = _courtSize.height;
-    _backgroundRects = List.generate(
-      Bounce1Demo._backgroundRectCount,
-      (_) {
-        final rectW = Bounce1Demo._backgroundMinDimension +
-            rng.nextDouble() * w * Bounce1Demo._backgroundDimensionFraction;
-        final rectH = Bounce1Demo._backgroundMinDimension +
-            rng.nextDouble() * h * Bounce1Demo._backgroundDimensionFraction;
-        final x = rng.nextDouble() * w;
-        final y = rng.nextDouble() * h;
-        return ColoredRect(
-          rect: Rect.fromLTWH(x, y, rectW, rectH),
-          color: qbColors[rng.nextInt(qbColors.length)],
-        );
-      },
+    BounceDefaults.updateBalls(
+      _balls,
+      courtWidth: _courtSize.width,
+      courtHeight: _courtSize.height,
     );
-  }
-
-  void _updateBalls() {
-    final w = _courtSize.width;
-    final h = _courtSize.height;
-
-    for (final ball in _balls) {
-      ball.x += ball.dx;
-      if (ball.x < ball.radius) {
-        ball.x = 2 * ball.radius - ball.x;
-        ball.dx = -ball.dx;
-      } else if (ball.x > w - ball.radius) {
-        ball.x = 2 * (w - ball.radius) - ball.x;
-        ball.dx = -ball.dx;
-      }
-
-      ball.y += ball.dy;
-      if (ball.y < ball.radius) {
-        ball.y = 2 * ball.radius - ball.y;
-        ball.dy = -ball.dy;
-      } else if (ball.y > h - ball.radius) {
-        ball.y = 2 * (h - ball.radius) - ball.y;
-        ball.dy = -ball.dy;
-      }
-    }
+    setState(() {});
   }
 }
 
 class _BouncePainter extends CustomPainter {
-  final List<_Ball> balls;
+  final List<BounceBall> balls;
   final List<ColoredRect> backgroundRects;
 
   const _BouncePainter({
@@ -298,7 +197,7 @@ class _BouncePainter extends CustomPainter {
     // Draw white background (full redraw every frame, like VB6 Bounce1's Cls).
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = Bounce1Demo._backgroundColor,
+      Paint()..color = BounceDefaults.backgroundColor,
     );
 
     // Draw background rectangles.
@@ -309,11 +208,7 @@ class _BouncePainter extends CustomPainter {
     }
 
     // Draw balls as filled circles.
-    final fillPaint = Paint();
-    for (final ball in balls) {
-      fillPaint.color = ball.color;
-      canvas.drawCircle(Offset(ball.x, ball.y), ball.radius, fillPaint);
-    }
+    BounceDefaults.drawBalls(canvas, balls);
   }
 
   @override
