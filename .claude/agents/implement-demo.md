@@ -85,6 +85,7 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 - `pointOnEllipse(bounds, angle)` — point on ellipse at given angle
 - `arcPath(center, radius, startAngle, endAngle)` — segmented arc Path
 - `reflectPointAcrossLine(point, slope, intercept)` — reflect an Offset across the line y = slope·x + intercept
+- `regularPolygonPath(center, radius, sides, {startAngle})` — closed Path for a regular polygon (triangle, pentagon, hexagon, etc.)
 
 **Pixel / image processing:**
 - `floodFill(pixels, width, height, x, y, color, tolerance)` — span-based flood fill on RGBA buffers
@@ -102,6 +103,7 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 - `neighborhoodEdge(pixels, width, height)` — neighbourhood-based edge detection
 - `chromaKeyMask(pixels)` — generate B&W mask from top-left chroma key color
 - `chromaKeyCompose(background, foreground)` — composite foreground over background via chroma key
+- `chromaKeyComposeAntiAliased(background, foreground, width, height)` — chroma key compositing with 3×3 anti-aliased edge blending
 - `averageImages(buffers)` — pixel-average a list of same-size RGBA buffers
 - `amplifyEdges(pixels, factor)` — sharpen by amplifying edge contribution
 - `bilinearEnlarge(pixels, inWidth, inHeight, outWidth, outHeight)` — bilinear-interpolation upscale
@@ -130,6 +132,8 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 - `FilterDropdown` and `KernelDisplay` from `example/lib/widgets/` (for convolution demos)
 - `CrosshairPainter` from `example/lib/widgets/` — fractional-position crosshair overlay for tap-to-apply demos; params: `fractionX`, `fractionY`, optional `radius`, `strokeWidth`, `color`
 - `fontFamilies`, `drawStyles`, `colorChoices`, `rubberBandDash` from `example/lib/constants.dart`
+- `PlaybackMode` enum (oneTime, reversing, looping) with `.label` from `example/lib/constants.dart` — for animation demos
+- `qbColors` (VB6 QBColor palette, gray excluded) from `example/lib/constants.dart` — for bounce/ball demos
 
 **IMPORTANT:** If a shared widget (e.g. `SliderControl`, `CompactRadioGroup`) almost fits your needs but is missing a small feature (like a color parameter), **enhance the shared widget** rather than building a custom replacement. Add the parameter with a default value so existing callers are unaffected.
 
