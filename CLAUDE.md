@@ -67,3 +67,35 @@ flutter run -d chrome              # Run on web
   }
   ```
   The same applies to any other disposable resource (`ui.Picture`, etc.) acquired before an `await`.
+
+## Library Input Validation
+
+Every public library function must validate its inputs and throw `ArgumentError` with a descriptive message on invalid input. Never use `assert()` for input validation — asserts are stripped in release builds, causing silent corruption or unhelpful `RangeError`s.
+
+Validate in this order:
+1. **Pixel buffer alignment** — `pixels.length % 4 != 0` → throw.
+2. **Dimension matching** — `pixels.length != width * height * 4` → throw.
+3. **Non-negative dimensions** — width, height, cols, rows < 0 → throw.
+4. **Finite doubles** — NaN or infinity for angles, factors, scales → throw.
+5. **Range constraints** — rank ∈ [1, 9], factor ≥ 0, spacing > 0, etc. → throw.
+6. **Buffer pair matching** — two buffers that must be the same length → throw.
+7. **Non-empty buffers** — functions that read pixel[0] on an empty buffer → throw.
+
+Shared validation helpers (`_validatePixelBuffer`, `_validateDimensions`, `_validateBufferPair`) live in each library file. Keep them private — they are implementation details, not public API.
+
+## Testing Standards
+
+- **Shared test helpers live in `test/test_helpers.dart`.** Common pixel buffer construction (`makeBuffer`, `getPixelAt`, `drawHLine`, `drawVLine`) and `ui.Image` helpers (`createImage`, `createUniformImage`, `readPixels`). Import this in every test file — do not duplicate helpers.
+- **Use data-driven tests for repetitive patterns.** When 3+ tests follow the same structure with different inputs/outputs, use a `for` loop over a list of `(description, ...params, expected)` tuples. Each iteration calls `test(description, () { ... })`. This reduces boilerplate and makes it easy to add new cases.
+- **Test edge cases and degenerate inputs for every public function.** This is a library — users will pass unexpected values. Every public function should have tests for:
+  - Empty buffers (`Uint8List(0)`)
+  - Zero dimensions (width=0, height=0)
+  - Minimum-size inputs (1×1 image, single pixel)
+  - Boundary values (0 and 255 for channels, exact cutoff thresholds)
+  - NaN and infinity for all `double` parameters
+  - Negative values for parameters that should be non-negative
+  - Mismatched buffer lengths where pairs are expected
+  - Non-aligned buffers (length not divisible by 4)
+- **Robustness tests live in `test/robustness_test.dart`.** Adversarial input tests that verify `ArgumentError` is thrown for invalid inputs. Separate from functional tests so the validation behavior is easy to find.
+- **Golden tests use `tester.runAsync` for real async operations.** `ui.Image` creation and `picture.toImage()` require the Flutter engine's rasterizer, which doesn't work in `testWidgets`' fake async zone. Wrap these calls in `tester.runAsync(() async { ... })`, then pump the widget and call `matchesGoldenFile` outside the `runAsync` block.
+- **Golden reference files are tracked in git.** The `test/golden/stretch_*.png` files are needed by `matchesGoldenFile` tests. Update them with `flutter test --update-goldens` when the expected output changes. Manual render outputs (e.g. `curve_text_output.png`) are git-ignored.

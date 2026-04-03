@@ -16,6 +16,8 @@ Uint8List binaryThreshold(Uint8List pixels, int cutoff) {
   const channelCount = 3;
   const maxBrightness = 255;
 
+  _validatePixelBuffer(pixels);
+
   final result = Uint8List(pixels.length);
 
   for (var i = 0; i < pixels.length; i += rgbaStride) {
@@ -57,6 +59,8 @@ Uint8List channelThreshold(Uint8List pixels, ColorChannel channel, int cutoff) {
   const rgbaStride = 4;
   const maxBrightness = 255;
 
+  _validatePixelBuffer(pixels);
+
   final channelOffset = channel.index; // red=0, green=1, blue=2
   final result = Uint8List(pixels.length);
 
@@ -86,6 +90,9 @@ Uint8List channelThreshold(Uint8List pixels, ColorChannel channel, int cutoff) {
 /// [pixels] must be a raw RGBA8888 buffer of size [width] * [height] * 4.
 Uint8List subtractiveEdge(Uint8List pixels, int width, int height) {
   const rgbaStride = 4;
+
+  _validatePixelBuffer(pixels);
+  _validateDimensions(pixels, width, height);
 
   final result = Uint8List(pixels.length);
 
@@ -130,6 +137,9 @@ Uint8List subtractiveEdge(Uint8List pixels, int width, int height) {
 Uint8List neighborhoodEdge(Uint8List pixels, int width, int height) {
   const rgbaStride = 4;
   const maxChannel = 255;
+
+  _validatePixelBuffer(pixels);
+  _validateDimensions(pixels, width, height);
 
   final result = Uint8List(pixels.length);
 
@@ -178,6 +188,11 @@ Uint8List chromaKeyMask(Uint8List pixels) {
   const rgbaStride = 4;
   const maxValue = 255;
 
+  _validatePixelBuffer(pixels);
+  if (pixels.isEmpty) {
+    throw ArgumentError('pixels must not be empty');
+  }
+
   final keyR = pixels[0];
   final keyG = pixels[1];
   final keyB = pixels[2];
@@ -208,9 +223,10 @@ Uint8List chromaKeyMask(Uint8List pixels) {
 ///
 /// Returns a new [Uint8List] with the composited pixels.
 Uint8List chromaKeyCompose(Uint8List background, Uint8List foreground) {
-  assert(background.length == foreground.length);
   const rgbaStride = 4;
   const maxValue = 255;
+
+  _validateBufferPair(background, foreground);
 
   final keyR = foreground[0];
   final keyG = foreground[1];
@@ -250,8 +266,10 @@ Uint8List chromaKeyComposeAntiAliased(
   int width,
   int height,
 ) {
-  assert(background.length == foreground.length);
   const rgbaStride = 4;
+
+  _validateBufferPair(background, foreground);
+  _validateDimensions(background, width, height);
   const neighborhoodSize = 9;
   const maxValue = 255;
 
@@ -313,8 +331,21 @@ Uint8List chromaKeyComposeAntiAliased(
 ///
 /// Returns a new [Uint8List] with the averaged pixels.
 Uint8List averageImages(List<Uint8List> buffers) {
-  assert(buffers.isNotEmpty);
   const rgbaStride = 4;
+
+  if (buffers.isEmpty) {
+    throw ArgumentError('buffers must not be empty');
+  }
+  final expectedLength = buffers[0].length;
+  for (var i = 1; i < buffers.length; i++) {
+    if (buffers[i].length != expectedLength) {
+      throw ArgumentError(
+        'all buffers must have the same length; '
+        'buffer[0].length = $expectedLength, '
+        'buffer[$i].length = ${buffers[i].length}',
+      );
+    }
+  }
 
   final count = buffers.length;
   final length = buffers[0].length;
@@ -347,6 +378,14 @@ Uint8List amplifyEdges(Uint8List pixels, double factor) {
   const rgbaStride = 4;
   const maxValue = 255;
 
+  _validatePixelBuffer(pixels);
+  if (factor < 0) {
+    throw ArgumentError('factor must be non-negative, got $factor');
+  }
+  if (!factor.isFinite) {
+    throw ArgumentError('factor must be finite, got $factor');
+  }
+
   final result = Uint8List(pixels.length);
 
   for (var i = 0; i < pixels.length; i += rgbaStride) {
@@ -357,4 +396,45 @@ Uint8List amplifyEdges(Uint8List pixels, double factor) {
   }
 
   return result;
+}
+
+/// Validates that a pixel buffer has a length that is a multiple of 4.
+void _validatePixelBuffer(Uint8List pixels) {
+  if (pixels.length % 4 != 0) {
+    throw ArgumentError(
+      'pixels.length must be a multiple of 4, got ${pixels.length}',
+    );
+  }
+}
+
+/// Validates that width × height × 4 matches the buffer length.
+void _validateDimensions(Uint8List pixels, int width, int height) {
+  if (width < 0 || height < 0) {
+    throw ArgumentError(
+      'width and height must be non-negative, got ${width}x$height',
+    );
+  }
+  final expected = width * height * 4;
+  if (pixels.length != expected) {
+    throw ArgumentError(
+      'pixels.length (${pixels.length}) does not match '
+      '${width}x$height x 4 = $expected',
+    );
+  }
+}
+
+/// Validates that two buffers are non-empty, properly aligned, and the same
+/// length.
+void _validateBufferPair(Uint8List a, Uint8List b) {
+  _validatePixelBuffer(a);
+  _validatePixelBuffer(b);
+  if (a.isEmpty || b.isEmpty) {
+    throw ArgumentError('buffers must not be empty');
+  }
+  if (a.length != b.length) {
+    throw ArgumentError(
+      'buffers must have the same length; '
+      'got ${a.length} and ${b.length}',
+    );
+  }
 }

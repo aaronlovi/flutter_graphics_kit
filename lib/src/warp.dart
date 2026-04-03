@@ -38,8 +38,20 @@ Uint8List gridWarpPixels(
   int cols,
   int rows,
 ) {
-  assert(controlX.length == (cols + 1) * (rows + 1));
-  assert(controlY.length == (cols + 1) * (rows + 1));
+  if (cols <= 0 || rows <= 0) {
+    throw ArgumentError('cols and rows must be positive, got ${cols}x$rows');
+  }
+  final expectedGridSize = (cols + 1) * (rows + 1);
+  if (controlX.length != expectedGridSize) {
+    throw ArgumentError(
+      'controlX.length must be $expectedGridSize, got ${controlX.length}',
+    );
+  }
+  if (controlY.length != expectedGridSize) {
+    throw ArgumentError(
+      'controlY.length must be $expectedGridSize, got ${controlY.length}',
+    );
+  }
 
   final dst = Uint8List(width * height * 4);
   // Fill with opaque white by default.

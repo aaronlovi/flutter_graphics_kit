@@ -105,6 +105,11 @@ Uint8List applyKernel(
   List<List<double>> kernel, {
   int offset = 0,
 }) {
+  _validatePixelBuffer(pixels, width, height);
+  if (kernel.isEmpty) {
+    throw ArgumentError('kernel must not be empty');
+  }
+
   final bound = (kernel.length - 1) ~/ 2;
   final result = Uint8List.fromList(pixels);
 
@@ -147,6 +152,11 @@ Uint8List applyRankFilter(
   int height,
   int rank,
 ) {
+  _validatePixelBuffer(pixels, width, height);
+  if (rank < 1 || rank > _rankNeighborCount) {
+    throw ArgumentError('rank must be 1–$_rankNeighborCount, got $rank');
+  }
+
   final result = Uint8List.fromList(pixels);
   final brightnesses = List<int>.filled(_rankNeighborCount, 0);
   final reds = List<int>.filled(_rankNeighborCount, 0);
@@ -318,6 +328,15 @@ Uint8List blendWithMask(
   const stride = 4;
   const channels = 3;
   const maxValue = 255;
+
+  if (source.length != filtered.length || source.length != mask.length) {
+    throw ArgumentError(
+      'all buffers must have the same length; '
+      'got source=${source.length}, filtered=${filtered.length}, '
+      'mask=${mask.length}',
+    );
+  }
+
   final result = Uint8List.fromList(source);
   for (var i = 0; i < result.length; i += stride) {
     final fraction = (maxValue - mask[i]) / maxValue;
@@ -360,6 +379,11 @@ Uint8List blendWithMask(
   const channels = 4;
   const rgbChannels = 3; // R, G, B — alpha handled separately
   const maxChannel = 255;
+
+  _validatePixelBuffer(pixels, srcWidth, srcHeight);
+  if (!angleRadians.isFinite) {
+    throw ArgumentError('angleRadians must be finite, got $angleRadians');
+  }
 
   final cosA = cos(angleRadians);
   final sinA = sin(angleRadians);
@@ -994,6 +1018,28 @@ Uint8List cropPixels(
 /// Fills an output buffer of [outWidth] × [outHeight] with the colour of the
 /// first pixel in [pixels]. Used by [bilinearEnlarge] and [areaAverageReduce]
 /// when the source has a degenerate dimension (1×N or N×1).
+/// Validates that a pixel buffer's length matches width × height × 4 and that
+/// dimensions are non-negative.
+void _validatePixelBuffer(Uint8List pixels, int width, int height) {
+  if (width < 0 || height < 0) {
+    throw ArgumentError(
+      'width and height must be non-negative, got ${width}x$height',
+    );
+  }
+  if (pixels.length % 4 != 0) {
+    throw ArgumentError(
+      'pixels.length must be a multiple of 4, got ${pixels.length}',
+    );
+  }
+  final expected = width * height * 4;
+  if (pixels.length != expected) {
+    throw ArgumentError(
+      'pixels.length (${pixels.length}) does not match '
+      '${width}x$height x 4 = $expected',
+    );
+  }
+}
+
 Uint8List _fillFromSinglePixel(Uint8List pixels, int outWidth, int outHeight) {
   const rgbaStride = 4;
   final result = Uint8List(outWidth * outHeight * rgbaStride);

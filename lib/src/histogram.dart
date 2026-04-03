@@ -19,6 +19,11 @@ const channelValueMax = 255;
 ///
 /// [pixels] must be a raw RGBA8888 buffer of size width * height * 4.
 List<List<int>> computeRgbHistograms(Uint8List pixels) {
+  if (pixels.length % rgbaStride != 0) {
+    throw ArgumentError(
+      'pixels.length must be a multiple of $rgbaStride, got ${pixels.length}',
+    );
+  }
   final histograms = List.generate(
     rgbChannelCount,
     (_) => List.filled(channelValueCount, 0),
@@ -71,6 +76,11 @@ List<List<int>> transformHistograms(
 ///
 /// [pixels] must be a raw RGBA8888 buffer of size width * height * 4.
 List<int> computeBrightnessHistogram(Uint8List pixels) {
+  if (pixels.length % rgbaStride != 0) {
+    throw ArgumentError(
+      'pixels.length must be a multiple of $rgbaStride, got ${pixels.length}',
+    );
+  }
   final histogram = List.filled(channelValueCount, 0);
 
   for (var i = 0; i < pixels.length; i += rgbaStride) {

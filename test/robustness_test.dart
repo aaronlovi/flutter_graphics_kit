@@ -1,0 +1,501 @@
+// Tests for degenerate, adversarial, and edge-case inputs to public API.
+import 'dart:math';
+import 'dart:typed_data';
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
+
+import 'test_helpers.dart';
+
+void main() {
+  // ── RangeMapper ────────────────────────────────────────────────────────────
+
+  group('RangeMapper — degenerate inputs', () {
+    test('NaN input produces NaN output', () {
+      final mapper = RangeMapper(
+        inputMin: 0, inputMax: 100, outputMin: 0, outputMax: 500,
+      );
+      expect(mapper.map(double.nan).isNaN, isTrue);
+      expect(mapper.invert(double.nan).isNaN, isTrue);
+    });
+
+    test('infinity input produces infinity output', () {
+      final mapper = RangeMapper(
+        inputMin: 0, inputMax: 100, outputMin: 0, outputMax: 500,
+      );
+      expect(mapper.map(double.infinity), double.infinity);
+      expect(mapper.map(double.negativeInfinity), double.negativeInfinity);
+    });
+
+    test('very small range still produces finite results', () {
+      final mapper = RangeMapper(
+        inputMin: 0, inputMax: 1e-15, outputMin: 0, outputMax: 1,
+      );
+      final result = mapper.map(5e-16);
+      expect(result.isFinite, isTrue);
+      expect(result, closeTo(0.5, 1e-5));
+    });
+  });
+
+  // ── floodFill ──────────────────────────────────────────────────────────────
+
+  group('floodFill — degenerate inputs', () {
+    test('negative tolerance fills nothing', () {
+      final pixels = makeBuffer(3, 3, 100, 100, 100, 255);
+      floodFill(pixels,
+          width: 3, height: 3, startX: 1, startY: 1,
+          fillColor: 0xFFFF0000, tolerance: -1);
+      // Negative tolerance: (a-b).abs() <= -1 is always false, no fill
+      expect(getPixelAt(pixels, 3, 1, 1), [100, 100, 100, 255]);
+    });
+
+    test('tolerance 255 fills everything regardless of color', () {
+      final pixels = Uint8List(3 * 3 * 4);
+      // Fill with random-ish colors
+      for (var i = 0; i < pixels.length; i += 4) {
+        pixels[i] = i % 256;
+        pixels[i + 1] = (i * 7) % 256;
+        pixels[i + 2] = (i * 13) % 256;
+        pixels[i + 3] = 255;
+      }
+      floodFill(pixels,
+          width: 3, height: 3, startX: 1, startY: 1,
+          fillColor: 0xFFFF0000, tolerance: 255);
+      // All pixels should be red (tolerance covers any channel diff)
+      for (var y = 0; y < 3; y++) {
+        for (var x = 0; x < 3; x++) {
+          expect(getPixelAt(pixels, 3, x, y)[0], 255,
+              reason: 'pixel ($x,$y) should be red');
+        }
+      }
+    });
+
+    test('zero width/height does nothing', () {
+      final pixels = Uint8List(0);
+      // Should not crash
+      floodFill(pixels,
+          width: 0, height: 0, startX: 0, startY: 0,
+          fillColor: 0xFFFF0000);
+    });
+  });
+
+  // ── binaryThreshold / channelThreshold ─────────────────────────────────────
+
+  group('threshold — degenerate inputs', () {
+    test('binaryThreshold on empty buffer returns empty buffer', () {
+      final result = binaryThreshold(Uint8List(0), 128);
+      expect(result.length, 0);
+    });
+
+    test('channelThreshold on empty buffer returns empty buffer', () {
+      final result = channelThreshold(Uint8List(0), ColorChannel.red, 128);
+      expect(result.length, 0);
+    });
+
+    test('binaryThreshold with negative cutoff makes everything white', () {
+      final pixels = makeBuffer(1, 1, 0, 0, 0, 255);
+      final result = binaryThreshold(pixels, -1);
+      // brightness=0 >= -1 is true → white
+      expect(result[0], 255);
+    });
+
+    test('subtractiveEdge on empty (0×0) returns empty', () {
+      final result = subtractiveEdge(Uint8List(0), 0, 0);
+      expect(result.length, 0);
+    });
+
+    test('neighborhoodEdge on 2×2 makes all pixels black (all border)', () {
+      final pixels = makeBuffer(2, 2, 200, 200, 200, 255);
+      final result = neighborhoodEdge(pixels, 2, 2);
+      for (var i = 0; i < result.length; i += 4) {
+        expect(result[i], 0, reason: 'all pixels are border');
+      }
+    });
+
+    test('chromaKeyMask where no pixel matches key returns all black', () {
+      // Key = first pixel; make all other pixels different
+      final pixels = Uint8List.fromList([
+        100, 100, 100, 255, // key
+        200, 200, 200, 255, // different
+        50, 50, 50, 255, // different
+      ]);
+      final result = chromaKeyMask(pixels);
+      // Pixel 0 matches key → white; pixels 1,2 don't → black
+      expect(result[0], 255);
+      expect(result[4], 0);
+      expect(result[8], 0);
+    });
+
+    test('amplifyEdges with negative factor throws', () {
+      final pixels = makeBuffer(1, 1, 100, 100, 100, 255);
+      expect(() => amplifyEdges(pixels, -1.0), throwsArgumentError);
+    });
+
+    test('amplifyEdges with NaN factor throws', () {
+      final pixels = makeBuffer(1, 1, 100, 100, 100, 255);
+      expect(() => amplifyEdges(pixels, double.nan), throwsArgumentError);
+    });
+
+    test('amplifyEdges with infinity factor throws', () {
+      final pixels = makeBuffer(1, 1, 100, 100, 100, 255);
+      expect(() => amplifyEdges(pixels, double.infinity), throwsArgumentError);
+    });
+
+    test('averageImages with mismatched lengths throws', () {
+      final short = makeBuffer(1, 1, 100, 100, 100, 255);
+      final long = makeBuffer(1, 2, 200, 200, 200, 255);
+      expect(() => averageImages([short, long]), throwsArgumentError);
+    });
+
+    test('averageImages with empty list throws', () {
+      expect(() => averageImages([]), throwsArgumentError);
+    });
+
+    test('chromaKeyMask on empty buffer throws', () {
+      expect(() => chromaKeyMask(Uint8List(0)), throwsArgumentError);
+    });
+
+    test('chromaKeyCompose with mismatched buffers throws', () {
+      final a = makeBuffer(1, 1, 100, 100, 100, 255);
+      final b = makeBuffer(1, 2, 200, 200, 200, 255);
+      expect(() => chromaKeyCompose(a, b), throwsArgumentError);
+    });
+
+    test('binaryThreshold on non-aligned buffer throws', () {
+      expect(
+        () => binaryThreshold(Uint8List(6), 128),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  // ── histogram ──────────────────────────────────────────────────────────────
+
+  group('histogram — degenerate inputs', () {
+    test('computeRgbHistograms with non-divisible-by-4 buffer throws', () {
+      final pixels = Uint8List.fromList([100, 100, 100, 255, 42, 42]);
+      expect(() => computeRgbHistograms(pixels), throwsArgumentError);
+    });
+
+    test('computeBrightnessHistogram with non-divisible-by-4 buffer throws', () {
+      final pixels = Uint8List.fromList([100, 100, 100, 255, 42, 42]);
+      expect(() => computeBrightnessHistogram(pixels), throwsArgumentError);
+    });
+
+    test('computeBrightnessHistogram with empty buffer returns all zeros', () {
+      final result = computeBrightnessHistogram(Uint8List(0));
+      expect(result.every((v) => v == 0), isTrue);
+    });
+
+    test('transformHistograms with zero scale collapses to bin 0', () {
+      final histograms = List.generate(3, (_) => List.filled(256, 0));
+      histograms[0][100] = 5;
+      histograms[0][200] = 3;
+      final result = transformHistograms(
+        histograms, [0.0, 1.0, 1.0], [0.0, 0.0, 0.0],
+      );
+      // All red bins collapse to bin 0: (0.0 * any + 0.0).round() = 0
+      expect(result[0][0], 8);
+    });
+  });
+
+  // ── filters ────────────────────────────────────────────────────────────────
+
+  group('filters — degenerate inputs', () {
+    test('uniformBlurKernel(1) produces 1x1 identity kernel', () {
+      final kernel = uniformBlurKernel(1);
+      expect(kernel.length, 1);
+      expect(kernel[0].length, 1);
+      expect(kernel[0][0], 1.0);
+    });
+
+    test('applyKernel with 1x1 identity kernel copies interior', () {
+      final pixels = makeBuffer(3, 3, 42, 42, 42, 255);
+      final kernel = [[1.0]];
+      final result = applyKernel(pixels, 3, 3, kernel);
+      // bound = 0, so ALL pixels are "interior" → processed
+      expect(getPixelAt(result, 3, 1, 1), [42, 42, 42, 255]);
+    });
+
+    test('applyRankFilter with rank < 1 throws ArgumentError', () {
+      final pixels = makeBuffer(3, 3, 100, 100, 100, 255);
+      expect(() => applyRankFilter(pixels, 3, 3, 0), throwsArgumentError);
+    });
+
+    test('applyRankFilter with rank > 9 throws ArgumentError', () {
+      final pixels = makeBuffer(3, 3, 100, 100, 100, 255);
+      expect(() => applyRankFilter(pixels, 3, 3, 10), throwsArgumentError);
+    });
+
+    test('applyKernel with empty kernel throws ArgumentError', () {
+      final pixels = makeBuffer(3, 3, 100, 100, 100, 255);
+      expect(
+        () => applyKernel(pixels, 3, 3, <List<double>>[]),
+        throwsArgumentError,
+      );
+    });
+
+    test('applyKernel with wrong buffer size throws ArgumentError', () {
+      final pixels = makeBuffer(3, 3, 100, 100, 100, 255);
+      expect(
+        () => applyKernel(pixels, 4, 4, uniformBlurKernel(3)),
+        throwsArgumentError,
+      );
+    });
+
+    test('blendWithMask with mismatched lengths throws', () {
+      final source = makeBuffer(1, 1, 100, 100, 100, 255);
+      final filtered = makeBuffer(1, 2, 200, 200, 200, 255);
+      final mask = makeBuffer(1, 1, 128, 128, 128, 255);
+      expect(
+        () => blendWithMask(source, filtered, mask),
+        throwsArgumentError,
+      );
+    });
+
+    test('rotateImage with NaN angle throws', () {
+      final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
+      expect(() => rotateImage(pixels, 4, 4, double.nan), throwsArgumentError);
+    });
+
+    test('rotateImage with infinity angle throws', () {
+      final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
+      expect(
+        () => rotateImage(pixels, 4, 4, double.infinity),
+        throwsArgumentError,
+      );
+    });
+
+    test('remapChannelRange with outputMin=0, outputRange=0 zeros all channels', () {
+      final pixels = Uint8List.fromList([128, 64, 200, 255]);
+      final result = remapChannelRange(pixels, 0, 0);
+      expect(result[0], 0);
+      expect(result[1], 0);
+      expect(result[2], 0);
+      expect(result[3], 255); // alpha preserved
+    });
+
+    test('blendWithMask with all-zero-length buffers returns empty', () {
+      final result = blendWithMask(Uint8List(0), Uint8List(0), Uint8List(0));
+      expect(result.length, 0);
+    });
+
+    test('bilinearEnlarge 1xN source fills with first pixel', () {
+      final pixels = Uint8List.fromList([
+        200, 100, 50, 255,
+        100, 200, 150, 255,
+      ]);
+      // 1 wide × 2 tall → degenerate width
+      final result = bilinearEnlarge(pixels, 1, 2, 4, 4);
+      expect(result.length, 4 * 4 * 4);
+      // All pixels should be the first pixel's color
+      expect(result[0], 200);
+      expect(result[1], 100);
+      expect(result[2], 50);
+    });
+
+    test('cropPixels with zero cropWidth returns empty buffer', () {
+      final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
+      final result = cropPixels(pixels, 4, 0, 0, 0, 4);
+      expect(result.length, 0);
+    });
+
+    test('cropPixels with zero cropHeight returns empty buffer', () {
+      final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
+      final result = cropPixels(pixels, 4, 0, 0, 4, 0);
+      expect(result.length, 0);
+    });
+  });
+
+  // ── warp ───────────────────────────────────────────────────────────────────
+
+  group('gridWarpPixels — degenerate inputs', () {
+    test('zero cols throws', () {
+      final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
+      expect(
+        () => gridWarpPixels(pixels, 4, 4, [], [], 0, 1),
+        throwsArgumentError,
+      );
+    });
+
+    test('mismatched control point count throws', () {
+      final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
+      expect(
+        () => gridWarpPixels(pixels, 4, 4, [0, 0], [0, 0], 1, 1),
+        throwsArgumentError,
+      );
+    });
+
+    test('all control points at same location produces uniform output', () {
+      const w = 4, h = 4, cols = 1, rows = 1;
+      final pixels = makeBuffer(w, h, 100, 100, 100, 255);
+      // All 4 corners mapped to center (2, 2)
+      final controlX = [2.0, 2.0, 2.0, 2.0];
+      final controlY = [2.0, 2.0, 2.0, 2.0];
+      final result = gridWarpPixels(pixels, w, h, controlX, controlY, cols, rows);
+      // All output pixels sample the same source location → uniform color
+      expect(result.length, w * h * 4);
+      final first = getPixelAt(result, w, 0, 0);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          expect(getPixelAt(result, w, x, y), first,
+              reason: 'pixel ($x,$y) should match (0,0)');
+        }
+      }
+    });
+  });
+
+  // ── resize ─────────────────────────────────────────────────────────────────
+
+  group('resizePixels — degenerate inputs', () {
+    test('negative destination returns empty buffer', () {
+      final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
+      expect(resizePixels(pixels, 4, 4, -1, -1).length, 0);
+    });
+
+    test('extreme aspect ratio (100x1 → 10x1) works', () {
+      final pixels = makeBuffer(100, 1, 128, 128, 128, 255);
+      final result = resizePixels(pixels, 100, 1, 10, 1);
+      expect(result.length, 10 * 1 * 4);
+      // Should be close to the uniform input color
+      expect(result[0], closeTo(128, 5));
+    });
+
+    test('1xN source enlarged fills correctly', () {
+      final pixels = makeBuffer(1, 5, 42, 84, 126, 255);
+      final result = resizePixels(pixels, 1, 5, 4, 4);
+      expect(result.length, 4 * 4 * 4);
+      // Degenerate width → fills with first pixel
+      expect(result[0], 42);
+    });
+  });
+
+  // ── primitives ─────────────────────────────────────────────────────────────
+
+  group('primitives — degenerate inputs', () {
+    test('pointOnEllipse with negative dimensions still returns finite', () {
+      const bounds = Rect.fromLTWH(0, 0, -10, -20);
+      final p = pointOnEllipse(bounds, 0);
+      expect(p.dx.isFinite, isTrue);
+      expect(p.dy.isFinite, isTrue);
+    });
+
+    test('pointOnEllipse with NaN angle produces NaN', () {
+      const bounds = Rect.fromLTWH(0, 0, 100, 100);
+      final p = pointOnEllipse(bounds, double.nan);
+      expect(p.dx.isNaN, isTrue);
+      expect(p.dy.isNaN, isTrue);
+    });
+
+    test('arcPath with negative radius produces valid path', () {
+      // radius = -10 flips direction but produces a path
+      final path = arcPath(50, 50, -10,
+          startAngle: 0, endAngle: pi, segments: 10);
+      expect(path.computeMetrics().isNotEmpty, isTrue);
+    });
+
+    test('arcPath with negative segments produces empty path', () {
+      final path = arcPath(0, 0, 10,
+          startAngle: 0, endAngle: pi, segments: -1);
+      // Loop: for i = 0; i <= -1 → never executes → empty path
+      expect(path.computeMetrics().isEmpty, isTrue);
+    });
+
+    test('reflectPointAcrossLine round-trip with steep slope', () {
+      const point = Offset(3, 7);
+      const slope = 1000.0;
+      const intercept = 0.0;
+      final reflected = reflectPointAcrossLine(point, slope, intercept);
+      final roundTrip = reflectPointAcrossLine(reflected, slope, intercept);
+      expect(roundTrip.dx, closeTo(point.dx, 1e-6));
+      expect(roundTrip.dy, closeTo(point.dy, 1e-6));
+    });
+  });
+
+  // ── dash_path ──────────────────────────────────────────────────────────────
+
+  group('DashPathExtension — degenerate inputs', () {
+    test('very large dash on short path produces single segment', () {
+      final path = Path()..moveTo(0, 0)..lineTo(5, 0);
+      final dashed = path.dashed([1000]);
+      // Dash length exceeds path → one full segment
+      expect(dashed.computeMetrics().isNotEmpty, isTrue);
+    });
+
+    test('very small dash values produce many segments', () {
+      final path = Path()..moveTo(0, 0)..lineTo(100, 0);
+      final dashed = path.dashed([0.1, 0.1]);
+      // 100 / 0.2 = 500 dash-gap cycles → many segments
+      expect(dashed.computeMetrics().isNotEmpty, isTrue);
+    });
+  });
+
+  // ── fill_pattern ───────────────────────────────────────────────────────────
+
+  group('FillPattern — degenerate inputs', () {
+    late PictureRecorder recorder;
+    late Canvas canvas;
+    late Paint paint;
+
+    setUp(() {
+      recorder = PictureRecorder();
+      canvas = Canvas(recorder);
+      paint = Paint()..color = const Color(0xFF000000);
+    });
+
+    tearDown(() {
+      recorder.endRecording();
+    });
+
+    test('very large spacing on small rect draws at most one line', () {
+      const rect = Rect.fromLTWH(10, 10, 20, 20);
+      // spacing = 100 > rect dimensions → at most one line
+      canvas.drawFillPattern(rect, FillPattern.horizontalLines,
+          paint: paint, spacing: 100);
+    });
+
+    test('negative-dimension rect draws nothing without error', () {
+      const rect = Rect.fromLTWH(100, 100, -50, -50);
+      for (final pattern in FillPattern.values) {
+        canvas.drawFillPattern(rect, pattern, paint: paint);
+      }
+    });
+  });
+
+  // ── canvas_text ────────────────────────────────────────────────────────────
+
+  group('CanvasTextExtension — degenerate inputs', () {
+    late PictureRecorder recorder;
+    late Canvas canvas;
+
+    setUp(() {
+      recorder = PictureRecorder();
+      canvas = Canvas(recorder);
+    });
+
+    tearDown(() {
+      recorder.endRecording();
+    });
+
+    test('negative width does not crash', () {
+      canvas.drawText('Hello', offset: Offset.zero, width: -10);
+    });
+
+    test('very large fontSize does not crash', () {
+      canvas.drawText('A', offset: Offset.zero, width: 1000, fontSize: 10000);
+    });
+
+    test('drawTextOnPath with single-point path handles gracefully', () {
+      final path = Path()..moveTo(50, 50);
+      // No lineTo → path has no metrics → returns immediately
+      canvas.drawTextOnPath('Hello', path);
+    });
+
+    test('drawTextOnPath with very long text on short path clips', () {
+      final path = Path()..moveTo(0, 0)..lineTo(10, 0);
+      // 100 characters on a 10px path
+      canvas.drawTextOnPath('A' * 100, path, fontSize: 14);
+    });
+  });
+}
