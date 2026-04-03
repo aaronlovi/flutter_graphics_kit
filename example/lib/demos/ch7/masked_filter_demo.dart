@@ -8,6 +8,7 @@ import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 import '../../utils.dart';
 import '../../widgets/compact_radio_group.dart';
 import '../../widgets/filter_dropdown.dart';
+import '../../widgets/kernel_display.dart';
 import '../../widgets/labeled_image_box.dart';
 import 'filter_entries.dart';
 
@@ -32,6 +33,7 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
   Uint8List? _sourcePixels;
   Uint8List? _maskPixels;
   int _selectedFilterIdx = 0;
+  List<List<double>>? _customKernel;
   _MaskType _maskType = _MaskType.circle;
 
   @override
@@ -116,6 +118,15 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
         image: _resultImage,
         size: MaskedFilterDemo._imageSize,
       ),
+      const SizedBox(width: 24),
+      KernelDisplay(
+        entry: filterEntries[_selectedFilterIdx],
+        customKernel: _customKernel,
+        onKernelChanged: (kernel) {
+          setState(() => _customKernel = kernel);
+          _applyFilter();
+        },
+      ),
     ],
   );
 
@@ -184,7 +195,13 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
 
     final w = _sourceImage!.width;
     final h = _sourceImage!.height;
-    final filtered = entry.apply!(_sourcePixels!, w, h);
+    final Uint8List filtered;
+    if (entry.isCustom) {
+      if (_customKernel == null) return;
+      filtered = applyKernel(_sourcePixels!, w, h, _customKernel!);
+    } else {
+      filtered = entry.apply!(_sourcePixels!, w, h);
+    }
     final result = blendWithMask(_sourcePixels!, filtered, _maskPixels!);
     final image = await imageFromBytes(result, w, h);
     if (!mounted) return;

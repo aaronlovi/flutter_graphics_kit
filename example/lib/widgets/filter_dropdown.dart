@@ -19,14 +19,19 @@ class FilterDropdown extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _buildSelector(),
-      const SizedBox(height: 4),
-      _buildDescription(),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final entry = filterEntries[selectedIndex];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSelector(),
+        if (entry.description != null) ...[
+          const SizedBox(height: 4),
+          _buildDescription(entry.description!),
+        ],
+      ],
+    );
+  }
 
   Widget _buildSelector() => Row(
     children: [
@@ -63,15 +68,11 @@ class FilterDropdown extends StatelessWidget {
         );
       });
 
-  Widget _buildDescription() {
-    final description = filterEntries[selectedIndex].description;
-    if (description == null) return const SizedBox.shrink();
-    return Text(
-      description,
-      style: const TextStyle(
-        fontSize: _descriptionFontSize,
-        color: Colors.black54,
-      ),
-    );
-  }
+  Widget _buildDescription(String description) => Text(
+    description,
+    style: const TextStyle(
+      fontSize: _descriptionFontSize,
+      color: Colors.black54,
+    ),
+  );
 }

@@ -3,8 +3,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
+
 import '../../utils.dart';
 import '../../widgets/filter_dropdown.dart';
+import '../../widgets/kernel_display.dart';
 import '../../widgets/labeled_image_box.dart';
 import 'filter_entries.dart';
 
@@ -24,6 +27,7 @@ class _FilterDemoState extends State<FilterDemo> {
   ui.Image? _resultImage;
   Uint8List? _sourcePixels;
   int _selectedIdx = 0;
+  List<List<double>>? _customKernel;
 
   @override
   void initState() {
@@ -82,6 +86,15 @@ class _FilterDemoState extends State<FilterDemo> {
         image: _resultImage,
         size: FilterDemo._imageSize,
       ),
+      const SizedBox(width: 24),
+      KernelDisplay(
+        entry: filterEntries[_selectedIdx],
+        customKernel: _customKernel,
+        onKernelChanged: (kernel) {
+          setState(() => _customKernel = kernel);
+          _applyFilter();
+        },
+      ),
     ],
   );
 
@@ -122,7 +135,13 @@ class _FilterDemoState extends State<FilterDemo> {
     final entry = filterEntries[_selectedIdx];
     if (entry.isHeader) return;
 
-    final result = entry.apply!(_sourcePixels!, _sourceImage!.width, _sourceImage!.height);
+    final w = _sourceImage!.width;
+    final h = _sourceImage!.height;
+    final result = entry.isCustom
+        ? (_customKernel != null
+            ? applyKernel(_sourcePixels!, w, h, _customKernel!)
+            : _sourcePixels!)
+        : entry.apply!(_sourcePixels!, w, h);
     final image = await imageFromBytes(result, _sourceImage!.width, _sourceImage!.height);
     if (!mounted) return;
 
