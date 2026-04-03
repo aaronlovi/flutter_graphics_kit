@@ -3,10 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../constants.dart';
 import '../../widgets/compact_radio_group.dart';
 import '../../widgets/slider_control.dart';
-
-enum _PlaybackMode { oneTime, reversing, looping }
 
 /// Replicates vb_reference/Ch8/PlayBits.frm — frame-by-frame bitmap animation
 /// player with configurable FPS and three playback modes (one-time, reversing,
@@ -44,7 +43,7 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
   int _currentFrame = 0;
   bool _isPlaying = false;
   bool _isGenerating = false;
-  _PlaybackMode _playbackMode = _PlaybackMode.oneTime;
+  PlaybackMode _playbackMode = PlaybackMode.oneTime;
   double _fps = PlayBitsDemo.defaultFps;
   int _framesPlayed = 0;
   Duration _playbackDuration = Duration.zero;
@@ -114,11 +113,11 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
     }),
   );
 
-  Widget _buildPlaybackModeGroup() => CompactRadioGroup<_PlaybackMode>(
+  Widget _buildPlaybackModeGroup() => CompactRadioGroup<PlaybackMode>(
     label: 'Playback Mode',
     value: _playbackMode,
-    items: _PlaybackMode.values,
-    nameOf: _playbackModeName,
+    items: PlaybackMode.values,
+    nameOf: (m) => m.label,
     onChanged: (v) => setState(() => _playbackMode = v),
   );
 
@@ -166,12 +165,6 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
         : RawImage(image: _frames[_currentFrame], fit: BoxFit.contain),
   );
 
-  String _playbackModeName(_PlaybackMode mode) => switch (mode) {
-    _PlaybackMode.oneTime => 'One time',
-    _PlaybackMode.reversing => 'Reversing',
-    _PlaybackMode.looping => 'Looping',
-  };
-
   void _togglePlayback() {
     if (_isPlaying) {
       _stopPlayback();
@@ -204,24 +197,24 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
     final nextFrame = _currentFrame + _playDirection;
 
     switch (_playbackMode) {
-      case _PlaybackMode.oneTime:
+      case PlaybackMode.oneTime:
         if (nextFrame >= _frames.length) {
           _stopPlayback();
           return;
         }
-      case _PlaybackMode.reversing:
+      case PlaybackMode.reversing:
         if (nextFrame >= _frames.length || nextFrame < 0) {
           _playDirection = -_playDirection;
           _onTick(timer);
           return;
         }
-      case _PlaybackMode.looping:
+      case PlaybackMode.looping:
         // Handled by modulo below.
         break;
     }
 
     setState(() {
-      if (_playbackMode == _PlaybackMode.looping) {
+      if (_playbackMode == PlaybackMode.looping) {
         _currentFrame = nextFrame % _frames.length;
       } else {
         _currentFrame = nextFrame;

@@ -31,8 +31,6 @@ class Bounce2bDemo extends StatefulWidget {
   static const _fpsDisplayFontSize = 12.0;
   static const _ballStrokeWidth = 1.5;
   static const _fpsDecimalPlaces = 1;
-  static const _fpsUpdateInterval = Duration(seconds: 1);
-  static const _microsecondsPerSecond = 1000000;
   static const _backgroundColor = Color(0xFFFFFFFF);
 
   const Bounce2bDemo({super.key});
@@ -103,10 +101,7 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
 
   Widget _buildCourt() => LayoutBuilder(
     builder: (context, constraints) {
-      final newSize = Size(
-        constraints.maxWidth,
-        constraints.maxHeight,
-      );
+      final newSize = constraints.biggest;
       if (!_playing) {
         _courtSize = newSize;
       }
@@ -261,7 +256,7 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
     if (!_playing) return;
 
     final frameDuration = Duration(
-      microseconds: (Bounce2bDemo._microsecondsPerSecond / _targetFps).round(),
+      microseconds: (Duration.microsecondsPerSecond / _targetFps).round(),
     );
     if (elapsed - _lastFrameTime < frameDuration) return;
 
@@ -271,9 +266,9 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
 
     // Update FPS display every second.
     final sinceLastFpsUpdate = elapsed - _lastFpsUpdate;
-    if (sinceLastFpsUpdate >= Bounce2bDemo._fpsUpdateInterval) {
+    if (sinceLastFpsUpdate >= const Duration(seconds: 1)) {
       _actualFps = _framesSinceLastUpdate *
-          Bounce2bDemo._microsecondsPerSecond /
+          Duration.microsecondsPerSecond /
           sinceLastFpsUpdate.inMicroseconds;
       _framesSinceLastUpdate = 0;
       _lastFpsUpdate = elapsed;

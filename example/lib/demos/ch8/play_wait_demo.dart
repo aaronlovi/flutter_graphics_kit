@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../constants.dart';
 import '../../widgets/compact_radio_group.dart';
 import '../../widgets/slider_control.dart';
 
@@ -42,8 +43,6 @@ class PlayWaitDemo extends StatefulWidget {
   State<PlayWaitDemo> createState() => _PlayWaitDemoState();
 }
 
-enum _PlaybackMode { oneTime, reversing, looping }
-
 class _PlayWaitDemoState extends State<PlayWaitDemo> {
   List<ui.Image> _frames = [];
   int _currentFrameIndex = 0;
@@ -51,7 +50,7 @@ class _PlayWaitDemoState extends State<PlayWaitDemo> {
   bool _generating = false;
   int _frameCount = PlayWaitDemo._defaultFrameCount;
   double _fps = PlayWaitDemo._defaultFps;
-  _PlaybackMode _playbackMode = _PlaybackMode.oneTime;
+  PlaybackMode _playbackMode = PlaybackMode.oneTime;
   String _stats = '';
   Timer? _timer;
   int _framesPlayed = 0;
@@ -135,11 +134,11 @@ class _PlayWaitDemoState extends State<PlayWaitDemo> {
     onChanged: (v) => setState(() => _fps = v),
   );
 
-  Widget _buildModeSelector() => CompactRadioGroup<_PlaybackMode>(
+  Widget _buildModeSelector() => CompactRadioGroup<PlaybackMode>(
     label: 'Playback Mode',
     value: _playbackMode,
-    items: _PlaybackMode.values,
-    nameOf: _playbackModeName,
+    items: PlaybackMode.values,
+    nameOf: (m) => m.label,
     onChanged: (v) => setState(() => _playbackMode = v),
   );
 
@@ -186,12 +185,6 @@ class _PlayWaitDemoState extends State<PlayWaitDemo> {
     );
   }
 
-  String _playbackModeName(_PlaybackMode mode) => switch (mode) {
-    _PlaybackMode.oneTime => 'One time',
-    _PlaybackMode.reversing => 'Reversing',
-    _PlaybackMode.looping => 'Looping',
-  };
-
   void _onFrameCountChanged(double value) {
     setState(() => _frameCount = value.toInt());
   }
@@ -232,11 +225,11 @@ class _PlayWaitDemoState extends State<PlayWaitDemo> {
       _framesPlayed++;
 
       switch (_playbackMode) {
-        case _PlaybackMode.oneTime:
+        case PlaybackMode.oneTime:
           _advanceOneTime();
-        case _PlaybackMode.reversing:
+        case PlaybackMode.reversing:
           _advanceReversing();
-        case _PlaybackMode.looping:
+        case PlaybackMode.looping:
           _advanceLooping();
       }
     });

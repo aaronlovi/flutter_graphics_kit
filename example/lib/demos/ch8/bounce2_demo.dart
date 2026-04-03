@@ -41,8 +41,8 @@ class _Ball {
   double y;
   double dx;
   double dy;
-  double radius;
-  Color color;
+  final double radius;
+  final Color color;
 
   _Ball({
     required this.x,

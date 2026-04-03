@@ -4,11 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../constants.dart';
 import '../../widgets/compact_radio_group.dart';
 import '../../widgets/slider_control.dart';
-
-/// Play mode for the frame animation.
-enum _PlayMode { oneTime, reversing, looping }
 
 /// Replicates vb_reference/Ch8/PlayFile.frm — frame-based animation playback
 /// with configurable frame count, frames per second, and play mode (one-time,
@@ -39,7 +37,7 @@ class PlayFileDemo extends StatefulWidget {
 class _PlayFileDemoState extends State<PlayFileDemo> {
   int _frameCount = PlayFileDemo.defaultFrameCount;
   int _targetFps = PlayFileDemo.defaultFps;
-  _PlayMode _playMode = _PlayMode.oneTime;
+  PlaybackMode _playMode = PlaybackMode.oneTime;
   bool _playing = false;
   bool _generating = false;
 
@@ -138,11 +136,11 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
           onChanged: _onFpsChanged,
         ),
         const SizedBox(height: 8),
-        CompactRadioGroup<_PlayMode>(
+        CompactRadioGroup<PlaybackMode>(
           label: 'Play Mode',
           value: _playMode,
-          items: _PlayMode.values,
-          nameOf: _playModeName,
+          items: PlaybackMode.values,
+          nameOf: (m) => m.label,
           onChanged: (v) => setState(() => _playMode = v),
         ),
         const SizedBox(height: 12),
@@ -161,12 +159,6 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
       ],
     ),
   );
-
-  String _playModeName(_PlayMode mode) => switch (mode) {
-    _PlayMode.oneTime => 'One time',
-    _PlayMode.reversing => 'Reversing',
-    _PlayMode.looping => 'Looping',
-  };
 
   void _onFrameCountChanged(double v) {
     final newCount = v.round();
@@ -305,11 +297,11 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
     _totalPlayed++;
 
     switch (_playMode) {
-      case _PlayMode.oneTime:
+      case PlaybackMode.oneTime:
         _tickOneTime();
-      case _PlayMode.reversing:
+      case PlaybackMode.reversing:
         _tickReversing();
-      case _PlayMode.looping:
+      case PlaybackMode.looping:
         _tickLooping();
     }
 

@@ -23,7 +23,7 @@ class Bounce1Demo extends StatefulWidget {
   static const _minBallRadius = 5.0;
   static const _maxBallRadius = 15.0;
   static const _maxInitialSpeed = 10;
-  static const _velocityRange = 21;
+  static const _velocityRange = _maxInitialSpeed * 2 + 1;
   static const _backgroundRectCount = 10;
   static const _backgroundMinDimension = 10.0;
   static const _backgroundDimensionFraction = 1.0 / 3.0;
