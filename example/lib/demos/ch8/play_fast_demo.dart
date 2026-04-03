@@ -58,17 +58,18 @@ class _PlayFastDemoState extends State<PlayFastDemo>
   DateTime? _playStartTime;
   String _resultText = '';
 
-  Ticker? _ticker;
+  late final Ticker _ticker;
 
   @override
   void initState() {
     super.initState();
+    _ticker = createTicker(_onTick);
     _generateFrames();
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    _ticker.dispose();
     _disposeFrames();
     super.dispose();
   }
@@ -325,13 +326,11 @@ class _PlayFastDemoState extends State<PlayFastDemo>
       _playStartTime = DateTime.now();
     });
 
-    _ticker?.dispose();
-    _ticker = createTicker(_onTick);
-    _ticker!.start();
+    _ticker.start();
   }
 
   void _onTick(Duration elapsed) {
-    if (!_playing || _frames == null) return;
+    if (!mounted || !_playing || _frames == null) return;
 
     final totalFrames = _frames!.length;
     _framesPlayed++;
@@ -362,10 +361,7 @@ class _PlayFastDemoState extends State<PlayFastDemo>
   }
 
   void _stop() {
-    _ticker?.stop();
-    _ticker?.dispose();
-    _ticker = null;
-
+    _ticker.stop();
     _showResults();
     setState(() => _playing = false);
   }
