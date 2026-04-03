@@ -119,9 +119,7 @@ class _PinchDemoState extends State<PinchDemo> {
       return;
     }
 
-    final byteData = await image.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    );
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (!mounted) {
       image.dispose();
       return;

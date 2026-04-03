@@ -115,7 +115,10 @@ class _ShrinkDemoState extends State<ShrinkDemo> {
 
     final picture = recorder.endRecording();
     final image = await picture.toImage(size.toInt(), size.toInt());
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     setState(() {
       _starburstImage?.dispose();

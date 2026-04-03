@@ -54,6 +54,17 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 - Data values (e.g. point coordinates from VB source) are OK inline
 - Before finishing Step 2, scan EVERY line containing a number and verify it's either an exception or a named constant
 
+**`ui.Image` lifecycle — CRITICAL:**
+- After every `await` that follows a `ui.Image` creation, check `!mounted` and call `image.dispose()` before returning. Do this for every intermediate await, not just the last one — the image is not safe to abandon until it is assigned into `setState`:
+  ```dart
+  final image = await generateRandomShapesImage(...);
+  if (!mounted) { image.dispose(); return; }
+  final byteData = await image.toByteData(...);
+  if (!mounted) { image.dispose(); return; }
+  setState(() { _image = image; });
+  ```
+- Apply the same rule to any other disposable (`ui.Picture`, codec frames, etc.) acquired before an `await`.
+
 **Paint objects:**
 - Always set `style = PaintingStyle.stroke` explicitly when drawing stroked paths — the default is `PaintingStyle.fill` which renders lines invisible
 
@@ -144,9 +155,11 @@ Run the following review checks, fix any issues found, then re-run the checks. R
 
 After each iteration, note what was fixed. If an iteration finds nothing to fix, the loop is done.
 
-**If you add new library code** (functions/classes in `lib/src/`), update this agent file (`example/.claude/agents/implement-demo.md` or `.claude/agents/implement-demo.md`) to add the new item to the appropriate bullet list in the "Use existing library code" section.
+**If you add new library code** (functions/classes in `lib/src/`), update this agent file (`.claude/agents/implement-demo.md`) to add the new item to the appropriate bullet list in the "Use existing library code" section. Do NOT update `CLAUDE.md` — it intentionally defers to this file for the library inventory.
 
 **If you add new example utility code** (functions in `example/lib/utils.dart` or new widgets in `example/lib/widgets/`), update this agent file to add the new item to the "Use existing example shared code" section.
+
+**Do NOT update `CLAUDE.md`** — that file contains project-wide coding conventions that are maintained by the project owner, not by this agent. If during implementation you notice a recurring pitfall or pattern that seems worth codifying as a new convention (e.g. a resource-management rule, a Flutter gotcha), flag it clearly in your output summary so the project owner can decide whether to add it.
 
 ## Output
 

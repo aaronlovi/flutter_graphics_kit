@@ -23,25 +23,7 @@ flutter run -d chrome              # Run on web
 
 ## Architecture
 
-**Library** (`lib/`): Flutter package exporting from `lib/flutter_graphics_kit.dart`. Pure graphics algorithms go here — math, geometry, curves, transformations — separated from rendering concerns where possible. Current exports:
-
-- `RangeMapper` — linear mapping between numeric ranges with invert support
-- `FillPattern` + `Canvas.drawFillPattern()` — hatch fill patterns (solid, lines, diagonals, cross) with optional opaque background
-- `Canvas.drawCheckerboard()` — checkerboard pattern for visualizing transparency
-- `Canvas.drawFilledPath()` — clip/fill/stroke convenience for hatch-filled shapes
-- `DashPattern` + `Path.dashed()` — dash/dot line patterns for any Path
-- `Canvas.drawText()` — simplified text drawing on Canvas (wraps ParagraphBuilder)
-- `Canvas.drawTextOnPath()` — draw text along any Path, characters rotated to follow tangent
-- `ColoredRect` — a Rect paired with a Color (in primitives.dart)
-- `pointOnEllipse()` — compute a point on an ellipse at a given angle (in primitives.dart)
-- `arcPath()` — build a segmented arc Path from center, radius, and angle range (in primitives.dart)
-- `reflectPointAcrossLine()` — reflect an Offset across a line y = M*x + B (in primitives.dart)
-- `floodFill()` — span-based flood fill on RGBA pixel buffers with tolerance support
-- `computeRgbHistograms()` — compute R, G, B histograms from RGBA pixel buffers
-- `computeBrightnessHistogram()` — compute brightness histogram from RGBA pixel buffers
-- `binaryThreshold()` — convert RGBA pixels to black/white at a brightness cutoff
-- `channelThreshold()` — convert RGBA pixels to black/white at a single-channel (R/G/B) cutoff
-- `ColorChannel` — enum for selecting R, G, or B channel
+**Library** (`lib/`): Flutter package exporting from `lib/flutter_graphics_kit.dart`. Pure graphics algorithms go here — math, geometry, curves, transformations — separated from rendering concerns where possible. For the current full export list with usage guidance, see `.claude/agents/implement-demo.md` or read `lib/flutter_graphics_kit.dart` directly.
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
 
@@ -71,3 +53,17 @@ flutter run -d chrome              # Run on web
 - **Prefer early returns and early breaks.** Use guard clauses (`if (x == null) return;`) rather than wrapping the main logic in an `if` block. Same for `break` and `continue` in loops.
 - **No magic numbers or other unnamed constants.** Extract numeric literals, string literals, color values, and other constants into named `static const` fields. Standard Flutter spacing idioms (`EdgeInsets`, `SizedBox` for gaps between widgets) are fine inline. All other numeric literals — sizes, font sizes, ratios, thresholds — must be named constants.
 - **Don't recreate stateful resources.** Objects like `Random` that maintain internal state should be created once and reused, not reconstructed on each call. In the example app, shared instances live in `example/lib/utils.dart`.
+- **Dispose `ui.Image` on every early return after an async gap.** Any `ui.Image` created before an `await` must be disposed if the widget is no longer mounted when execution resumes. Check `!mounted` after every `await` that follows image creation, and dispose before returning:
+  ```dart
+  final image = await generateRandomShapesImage(...);
+  if (!mounted) {
+    image.dispose();
+    return;
+  }
+  final byteData = await image.toByteData(...);
+  if (!mounted) {
+    image.dispose(); // still needed — image not yet assigned to state
+    return;
+  }
+  ```
+  The same applies to any other disposable resource (`ui.Picture`, etc.) acquired before an `await`.

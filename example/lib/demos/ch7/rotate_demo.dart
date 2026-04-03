@@ -154,7 +154,10 @@ class _RotateDemoState extends State<RotateDemo> {
       angleRad,
     );
     final image = await imageFromBytes(rotated, outW, outH);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     setState(() {
       _rotatedImage?.dispose();

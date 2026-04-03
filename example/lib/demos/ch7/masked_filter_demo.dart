@@ -157,10 +157,16 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
 
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(size: MaskedFilterDemo._imageSize);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     setState(() {
       _sourceImage = image;
@@ -177,7 +183,10 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
     final h = _sourceImage!.height;
     final maskPixels = _buildMaskPixels(w, h, _maskType);
     final maskImage = await imageFromBytes(maskPixels, w, h);
-    if (!mounted) return;
+    if (!mounted) {
+      maskImage.dispose();
+      return;
+    }
 
     setState(() {
       _maskImage?.dispose();
@@ -204,7 +213,10 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
     }
     final result = blendWithMask(_sourcePixels!, filtered, _maskPixels!);
     final image = await imageFromBytes(result, w, h);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     setState(() {
       _resultImage?.dispose();

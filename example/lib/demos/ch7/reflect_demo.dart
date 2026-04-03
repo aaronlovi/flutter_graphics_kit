@@ -27,7 +27,7 @@ class ReflectDemo extends StatefulWidget {
   static const _interceptDefault = 100.0;
   static const _interceptDivisions = 200;
 
-  static const _lineColor = Color(0xFF000000);
+  static const _lineColor = Colors.black;
   static const _lineStrokeWidth = 1.5;
 
   const ReflectDemo({super.key});

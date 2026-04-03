@@ -118,10 +118,16 @@ class _WarpDemoState extends State<WarpDemo> {
 
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(size: WarpDemo._imageSize);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     setState(() {
       _sourceImage = image;
@@ -140,7 +146,10 @@ class _WarpDemoState extends State<WarpDemo> {
     final h = src.height;
     final result = applyWarpTransform(pixels, w, h, _selectedMode.mode);
     final image = await imageFromBytes(result, w, h);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     setState(() {
       _resultImage?.dispose();

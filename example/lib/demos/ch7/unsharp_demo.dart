@@ -16,6 +16,7 @@ class UnsharpDemo extends StatefulWidget {
   static const _amountMax = 3.0;
   static const _amountDivisions = 30;
   static const _amountDefault = 1.0;
+  static const _amountDisplayPrecision = 2;
 
   const UnsharpDemo({super.key});
 
@@ -74,7 +75,7 @@ class _UnsharpDemoState extends State<UnsharpDemo> {
     value: _amount,
     min: UnsharpDemo._amountMin,
     max: UnsharpDemo._amountMax,
-    displayValue: _amount.toStringAsFixed(2),
+    displayValue: _amount.toStringAsFixed(UnsharpDemo._amountDisplayPrecision),
     divisions: UnsharpDemo._amountDivisions,
     onChanged: _onAmountChanged,
   );
@@ -89,7 +90,7 @@ class _UnsharpDemoState extends State<UnsharpDemo> {
       ),
       const SizedBox(width: 16),
       LabeledImageBox(
-        label: 'Unsharp Mask (amount: ${_amount.toStringAsFixed(2)})',
+        label: 'Unsharp Mask (amount: ${_amount.toStringAsFixed(UnsharpDemo._amountDisplayPrecision)})',
         image: _resultImage,
         size: UnsharpDemo._imageSize,
       ),
@@ -117,7 +118,10 @@ class _UnsharpDemoState extends State<UnsharpDemo> {
     if (!mounted) return;
 
     final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     setState(() {
       _sourceImage = image;
@@ -134,7 +138,10 @@ class _UnsharpDemoState extends State<UnsharpDemo> {
     final h = _sourceImage!.height;
     final result = applyUnsharpMask(_sourcePixels!, w, h, amount: _amount);
     final image = await imageFromBytes(result, w, h);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     setState(() {
       _resultImage?.dispose();

@@ -117,10 +117,16 @@ class _FilterDemoState extends State<FilterDemo> {
 
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(size: FilterDemo._imageSize);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     setState(() {
       _sourceImage = image;
@@ -143,7 +149,10 @@ class _FilterDemoState extends State<FilterDemo> {
             : _sourcePixels!)
         : entry.apply!(_sourcePixels!, w, h);
     final image = await imageFromBytes(result, _sourceImage!.width, _sourceImage!.height);
-    if (!mounted) return;
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     setState(() {
       _resultImage?.dispose();
