@@ -165,6 +165,37 @@ Uint8List neighborhoodEdge(Uint8List pixels, int width, int height) {
   return result;
 }
 
+/// Averages a list of RGBA8888 pixel buffers into a single buffer.
+///
+/// Each output pixel's R, G, B channels are the integer mean of the
+/// corresponding channel values across all input buffers. Alpha is taken
+/// from the first buffer. All buffers must be the same length.
+///
+/// Returns a new [Uint8List] with the averaged pixels.
+Uint8List averageImages(List<Uint8List> buffers) {
+  assert(buffers.isNotEmpty);
+  const rgbaStride = 4;
+
+  final count = buffers.length;
+  final length = buffers[0].length;
+  final result = Uint8List(length);
+
+  for (var i = 0; i < length; i += rgbaStride) {
+    var r = 0, g = 0, b = 0;
+    for (final buf in buffers) {
+      r += buf[i];
+      g += buf[i + 1];
+      b += buf[i + 2];
+    }
+    result[i] = r ~/ count;
+    result[i + 1] = g ~/ count;
+    result[i + 2] = b ~/ count;
+    result[i + 3] = buffers[0][i + 3]; // alpha from first buffer
+  }
+
+  return result;
+}
+
 /// Amplifies each RGB channel in an RGBA8888 pixel buffer by [factor],
 /// clamping results to 0–255. Alpha is preserved.
 ///

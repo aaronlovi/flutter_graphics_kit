@@ -23,6 +23,7 @@ import 'ch4/make_fonts_demo.dart';
 import 'ch4/random_styles_demo.dart';
 import 'ch4/rich_text_demo.dart';
 import 'ch4/spiral_text_demo.dart';
+import 'ch6/average_demo.dart';
 import 'ch6/binary_contrast_demo.dart';
 import 'ch6/channel_contrast_demo.dart';
 import 'ch6/color_balance_demo.dart';
@@ -192,6 +193,11 @@ final List<DemoChapter> chapters = [
   DemoChapter(
     title: 'Chapter 6: Image Processing',
     demos: [
+      Demo(
+        title: 'Average',
+        subtitle: 'Pixel-wise mean of four source images to reduce noise',
+        builder: (_) => const AverageDemo(),
+      ),
       Demo(
         title: 'Binary Contrast',
         subtitle: 'Black/white threshold via brightness histogram cutoff',
