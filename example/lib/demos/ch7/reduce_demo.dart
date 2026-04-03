@@ -8,7 +8,7 @@ import '../../utils.dart';
 import '../../widgets/labeled_image_box.dart';
 import '../../widgets/slider_control.dart';
 
-/// Replicates vb_reference/Ch7/Reduce.frm — demonstrates area-average
+/// Replicates vb_reference/Ch7/Reduce.frm - demonstrates area-average
 /// downscaling. For each output pixel the algorithm averages all input pixels
 /// that map to it, producing a high-quality result that minimises aliasing.
 class ReduceDemo extends StatefulWidget {
@@ -103,19 +103,21 @@ class _ReduceDemoState extends State<ReduceDemo> {
     final outH = hasSource
         ? (srcH * _scale).round().clamp(ReduceDemo._minOutputDimension, srcH)
         : 0;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+
+    return Wrap(
+      spacing: 24,
+      runSpacing: 16,
+      crossAxisAlignment: WrapCrossAlignment.start,
       children: [
         LabeledImageBox(
-          label: hasSource ? 'Original ($srcW×$srcH)' : 'Original',
+          label: hasSource ? 'Original (${srcW}x$srcH)' : 'Original',
           image: _sourceImage,
           size: ReduceDemo._imageSize,
         ),
-        const SizedBox(width: 24),
         LabeledImageBox(
-          label: hasSource ? 'Reduced ($outW×$outH)' : 'Reduced',
+          label: hasSource ? 'Reduced (${outW}x$outH)' : 'Reduced',
           image: _resultImage,
-          size: ReduceDemo._imageSize,
+          size: outW.toDouble(),
         ),
       ],
     );
@@ -178,8 +180,12 @@ class _ReduceDemoState extends State<ReduceDemo> {
 
     final inW = _sourceWidth;
     final inH = _sourceHeight;
-    final outW = (inW * _scale).round().clamp(ReduceDemo._minOutputDimension, inW);
-    final outH = (inH * _scale).round().clamp(ReduceDemo._minOutputDimension, inH);
+    final outW = (inW * _scale)
+        .round()
+        .clamp(ReduceDemo._minOutputDimension, inW);
+    final outH = (inH * _scale)
+        .round()
+        .clamp(ReduceDemo._minOutputDimension, inH);
 
     final reduced = areaAverageReduce(pixels, inW, inH, outW, outH);
     final result = await imageFromBytes(reduced, outW, outH);
