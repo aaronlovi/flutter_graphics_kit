@@ -346,6 +346,113 @@ void main() {
     });
   });
 
+  group('morphImages — degenerate inputs', () {
+    final validPixels = makeBuffer(4, 4, 100, 100, 100, 255);
+
+    List<double> identityGridX(int w, int cols, int rows) {
+      final gw = cols + 1;
+      final gh = rows + 1;
+      return List<double>.generate(
+        gw * gh,
+        (i) => (i % gw) * w / cols,
+      );
+    }
+
+    List<double> identityGridY(int h, int cols, int rows) {
+      final gw = cols + 1;
+      final gh = rows + 1;
+      return List<double>.generate(
+        gw * gh,
+        (i) => (i ~/ gw) * h / rows,
+      );
+    }
+
+    for (final (desc, call) in [
+      (
+        'negative width throws',
+        () => morphImages(
+              validPixels, validPixels, -1, 4,
+              [0.0], [0.0], [0.0], [0.0], 1, 1, 0.5),
+      ),
+      (
+        'negative height throws',
+        () => morphImages(
+              validPixels, validPixels, 4, -1,
+              [0.0], [0.0], [0.0], [0.0], 1, 1, 0.5),
+      ),
+      (
+        'cols=0 throws',
+        () {
+          final gx = identityGridX(4, 1, 1);
+          final gy = identityGridY(4, 1, 1);
+          morphImages(
+              validPixels, validPixels, 4, 4, gx, gy, gx, gy, 0, 1, 0.5);
+        },
+      ),
+      (
+        'rows=0 throws',
+        () {
+          final gx = identityGridX(4, 1, 1);
+          final gy = identityGridY(4, 1, 1);
+          morphImages(
+              validPixels, validPixels, 4, 4, gx, gy, gx, gy, 1, 0, 0.5);
+        },
+      ),
+      (
+        'pixels0 wrong length throws',
+        () {
+          final gx = identityGridX(4, 2, 2);
+          final gy = identityGridY(4, 2, 2);
+          morphImages(
+              Uint8List(8), validPixels, 4, 4, gx, gy, gx, gy, 2, 2, 0.5);
+        },
+      ),
+      (
+        'pixels1 wrong length throws',
+        () {
+          final gx = identityGridX(4, 2, 2);
+          final gy = identityGridY(4, 2, 2);
+          morphImages(
+              validPixels, Uint8List(8), 4, 4, gx, gy, gx, gy, 2, 2, 0.5);
+        },
+      ),
+      (
+        'grid arrays wrong length throws',
+        () {
+          final gx = identityGridX(4, 2, 2);
+          final gy = identityGridY(4, 2, 2);
+          morphImages(
+              validPixels, validPixels, 4, 4,
+              [0.0, 1.0], gy, gx, gy, 2, 2, 0.5);
+        },
+      ),
+      (
+        'fraction=NaN throws',
+        () {
+          final gx = identityGridX(4, 2, 2);
+          final gy = identityGridY(4, 2, 2);
+          morphImages(
+              validPixels, validPixels, 4, 4,
+              gx, gy, gx, gy, 2, 2, double.nan);
+        },
+      ),
+      (
+        'fraction=infinity throws',
+        () {
+          final gx = identityGridX(4, 2, 2);
+          final gy = identityGridY(4, 2, 2);
+          morphImages(
+              validPixels, validPixels, 4, 4,
+              gx, gy, gx, gy, 2, 2, double.infinity);
+        },
+      ),
+    ]) {
+      test(desc, () {
+        expect(call, throwsArgumentError);
+      });
+    }
+  });
+
   // ── resize ─────────────────────────────────────────────────────────────────
 
   group('resizePixels — degenerate inputs', () {
@@ -519,6 +626,52 @@ void main() {
     test('drawTextOnPath with very long text on short path clips', () {
       final path = Path()..moveTo(0, 0)..lineTo(10, 0);
       tc.canvas.drawTextOnPath('A' * 100, path, fontSize: 14);
+    });
+  });
+
+  // ── dissolveImages — degenerate inputs ────────────────────────────────────
+
+  group('dissolveImages — degenerate inputs', () {
+    final validBuffer = Uint8List.fromList([10, 20, 30, 255]);
+
+    for (final (description, t) in [
+      ('t < 0 throws ArgumentError', -0.1),
+      ('t > 1 throws ArgumentError', 1.1),
+      ('t = NaN throws ArgumentError', double.nan),
+      ('t = infinity throws ArgumentError', double.infinity),
+      ('t = negative infinity throws ArgumentError', double.negativeInfinity),
+    ]) {
+      test(description, () {
+        expect(
+          () => dissolveImages(validBuffer, validBuffer, t),
+          throwsArgumentError,
+        );
+      });
+    }
+
+    test('mismatched buffer lengths throws ArgumentError', () {
+      final from = Uint8List.fromList([10, 20, 30, 255]);
+      final to = Uint8List.fromList([10, 20, 30, 255, 40, 50, 60, 255]);
+      expect(() => dissolveImages(from, to, 0.5), throwsArgumentError);
+    });
+
+    test('from buffer not divisible by 4 throws ArgumentError', () {
+      final from = Uint8List.fromList([10, 20, 30]);
+      final to = Uint8List.fromList([10, 20, 30]);
+      expect(() => dissolveImages(from, to, 0.5), throwsArgumentError);
+    });
+
+    test('to buffer not divisible by 4 throws ArgumentError', () {
+      final from = Uint8List.fromList([10, 20, 30, 255]);
+      final to = Uint8List.fromList([10, 20, 30, 255, 40]);
+      expect(() => dissolveImages(from, to, 0.5), throwsArgumentError);
+    });
+
+    test('empty buffers (length 0) succeed', () {
+      final from = Uint8List(0);
+      final to = Uint8List(0);
+      final result = dissolveImages(from, to, 0.5);
+      expect(result.length, 0);
     });
   });
 }

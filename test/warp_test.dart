@@ -92,4 +92,140 @@ void main() {
       expect(result.length, w * h * 4);
     });
   });
+
+  group('morphImages', () {
+    test('identity grids with fraction=0 returns pixels0', () {
+      const w = 4, h = 4, cols = 2, rows = 2;
+      final pixels0 = makeBuffer(w, h, 200, 100, 50, 255);
+      final pixels1 = makeBuffer(w, h, 0, 0, 0, 255);
+      final grid = _identityGrid(w, h, cols, rows);
+
+      final result = morphImages(
+        pixels0, pixels1, w, h,
+        grid.x, grid.y, grid.x, grid.y,
+        cols, rows, 0.0,
+      );
+
+      expect(result.length, w * h * 4);
+      final p = getPixelAt(result, w, 1, 1);
+      expect(p[0], closeTo(200, 5));
+      expect(p[1], closeTo(100, 5));
+      expect(p[2], closeTo(50, 5));
+    });
+
+    test('identity grids with fraction=1 returns pixels1', () {
+      const w = 4, h = 4, cols = 2, rows = 2;
+      final pixels0 = makeBuffer(w, h, 0, 0, 0, 255);
+      final pixels1 = makeBuffer(w, h, 50, 150, 250, 255);
+      final grid = _identityGrid(w, h, cols, rows);
+
+      final result = morphImages(
+        pixels0, pixels1, w, h,
+        grid.x, grid.y, grid.x, grid.y,
+        cols, rows, 1.0,
+      );
+
+      expect(result.length, w * h * 4);
+      final p = getPixelAt(result, w, 1, 1);
+      expect(p[0], closeTo(50, 5));
+      expect(p[1], closeTo(150, 5));
+      expect(p[2], closeTo(250, 5));
+    });
+
+    test('identity grids with fraction=0.5 blends the two images', () {
+      const w = 4, h = 4, cols = 2, rows = 2;
+      final pixels0 = makeBuffer(w, h, 200, 100, 0, 255);
+      final pixels1 = makeBuffer(w, h, 0, 100, 200, 255);
+      final grid = _identityGrid(w, h, cols, rows);
+
+      final result = morphImages(
+        pixels0, pixels1, w, h,
+        grid.x, grid.y, grid.x, grid.y,
+        cols, rows, 0.5,
+      );
+
+      expect(result.length, w * h * 4);
+      final p = getPixelAt(result, w, 1, 1);
+      expect(p[0], closeTo(100, 5));
+      expect(p[1], closeTo(100, 5));
+      expect(p[2], closeTo(100, 5));
+    });
+
+    test('output buffer has correct dimensions', () {
+      const w = 8, h = 6, cols = 3, rows = 2;
+      final pixels0 = makeBuffer(w, h, 10, 20, 30, 255);
+      final pixels1 = makeBuffer(w, h, 30, 20, 10, 255);
+      final grid = _identityGrid(w, h, cols, rows);
+
+      final result = morphImages(
+        pixels0, pixels1, w, h,
+        grid.x, grid.y, grid.x, grid.y,
+        cols, rows, 0.5,
+      );
+
+      expect(result.length, w * h * 4);
+    });
+
+    test('1x1 grid (minimal grid) with small image', () {
+      const w = 4, h = 4, cols = 1, rows = 1;
+      final pixels0 = makeBuffer(w, h, 80, 80, 80, 255);
+      final pixels1 = makeBuffer(w, h, 160, 160, 160, 255);
+      final grid = _identityGrid(w, h, cols, rows);
+
+      final result = morphImages(
+        pixels0, pixels1, w, h,
+        grid.x, grid.y, grid.x, grid.y,
+        cols, rows, 0.5,
+      );
+
+      expect(result.length, w * h * 4);
+      final p = getPixelAt(result, w, 1, 1);
+      expect(p[0], closeTo(120, 5));
+      expect(p[1], closeTo(120, 5));
+      expect(p[2], closeTo(120, 5));
+    });
+
+    test('uniform color images produce expected blend', () {
+      const w = 6, h = 6, cols = 2, rows = 2;
+      final pixels0 = makeBuffer(w, h, 0, 0, 0, 255);
+      final pixels1 = makeBuffer(w, h, 255, 255, 255, 255);
+      final grid = _identityGrid(w, h, cols, rows);
+
+      for (final (desc, fraction, expected) in [
+        ('0%', 0.0, 0),
+        ('25%', 0.25, 64),
+        ('50%', 0.5, 128),
+        ('75%', 0.75, 191),
+        ('100%', 1.0, 255),
+      ]) {
+        final result = morphImages(
+          pixels0, pixels1, w, h,
+          grid.x, grid.y, grid.x, grid.y,
+          cols, rows, fraction,
+        );
+        final p = getPixelAt(result, w, 2, 2);
+        expect(p[0], closeTo(expected, 5), reason: 'red at $desc');
+        expect(p[1], closeTo(expected, 5), reason: 'green at $desc');
+        expect(p[2], closeTo(expected, 5), reason: 'blue at $desc');
+        expect(p[3], 255, reason: 'alpha at $desc');
+      }
+    });
+
+    test('alpha channel is always opaque in output', () {
+      const w = 4, h = 4, cols = 1, rows = 1;
+      final pixels0 = makeBuffer(w, h, 100, 100, 100, 128);
+      final pixels1 = makeBuffer(w, h, 200, 200, 200, 64);
+      final grid = _identityGrid(w, h, cols, rows);
+
+      final result = morphImages(
+        pixels0, pixels1, w, h,
+        grid.x, grid.y, grid.x, grid.y,
+        cols, rows, 0.5,
+      );
+
+      for (var i = 3; i < result.length; i += 4) {
+        expect(result[i], 255, reason: 'alpha at byte $i');
+      }
+    });
+  });
 }

@@ -529,4 +529,114 @@ void main() {
       expect(result, [40, 50, 60, 255]);
     });
   });
+
+  // ── dissolveImages ──────────────────────────────────────────────────────────
+
+  group('dissolveImages', () {
+    test('t=0 returns copy of from buffer', () {
+      final from = Uint8List.fromList([10, 20, 30, 255]);
+      final to = Uint8List.fromList([200, 210, 220, 255]);
+      final result = dissolveImages(from, to, 0.0);
+      expect(result, [10, 20, 30, 255]);
+    });
+
+    test('t=1 returns copy of to buffer', () {
+      final from = Uint8List.fromList([10, 20, 30, 255]);
+      final to = Uint8List.fromList([200, 210, 220, 255]);
+      final result = dissolveImages(from, to, 1.0);
+      expect(result, [200, 210, 220, 255]);
+    });
+
+    test('t=0.5 returns midpoint of each channel', () {
+      final from = Uint8List.fromList([0, 100, 200, 255]);
+      final to = Uint8List.fromList([100, 200, 50, 255]);
+      final result = dissolveImages(from, to, 0.5);
+      expect(result[0], 50);  // (0 + 100) / 2
+      expect(result[1], 150); // (100 + 200) / 2
+      expect(result[2], 125); // (200 + 50) / 2
+      expect(result[3], 255); // alpha always 255
+    });
+
+    test('alpha is always 255 for intermediate t regardless of input alpha', () {
+      final from = Uint8List.fromList([10, 20, 30, 0]);
+      final to = Uint8List.fromList([200, 210, 220, 128]);
+      for (final t in [0.25, 0.5, 0.75]) {
+        final result = dissolveImages(from, to, t);
+        expect(result[3], 255, reason: 'alpha should be 255 at t=$t');
+      }
+    });
+
+    test('t=0 and t=1 fast paths copy input alpha as-is', () {
+      final from = Uint8List.fromList([10, 20, 30, 0]);
+      final to = Uint8List.fromList([200, 210, 220, 128]);
+      expect(dissolveImages(from, to, 0.0)[3], 0);
+      expect(dissolveImages(from, to, 1.0)[3], 128);
+    });
+
+    test('single pixel (4 bytes) works correctly', () {
+      final from = Uint8List.fromList([255, 0, 0, 255]);
+      final to = Uint8List.fromList([0, 0, 255, 255]);
+      final result = dissolveImages(from, to, 0.5);
+      expect(result[0], 128); // red fades
+      expect(result[1], 0);
+      expect(result[2], 128); // blue grows
+      expect(result[3], 255);
+    });
+
+    test('multi-pixel buffer interpolates each pixel independently', () {
+      final from = Uint8List.fromList([
+        0, 0, 0, 255,     // pixel 0: black
+        255, 255, 255, 255, // pixel 1: white
+      ]);
+      final to = Uint8List.fromList([
+        255, 255, 255, 255, // pixel 0: white
+        0, 0, 0, 255,       // pixel 1: black
+      ]);
+      final result = dissolveImages(from, to, 0.25);
+      // pixel 0: 0.75*0 + 0.25*255 = 64
+      expect(result[0], 64);
+      expect(result[1], 64);
+      expect(result[2], 64);
+      // pixel 1: 0.75*255 + 0.25*0 = 191
+      expect(result[4], 191);
+      expect(result[5], 191);
+      expect(result[6], 191);
+    });
+
+    test('black-to-white dissolve produces expected grays', () {
+      final from = makeBuffer(1, 1, 0, 0, 0, 255);
+      final to = makeBuffer(1, 1, 255, 255, 255, 255);
+      for (final (t, expected) in [
+        (0.0, 0),
+        (0.25, 64),
+        (0.5, 128),
+        (0.75, 191),
+        (1.0, 255),
+      ]) {
+        final result = dissolveImages(from, to, t);
+        expect(result[0], expected, reason: 'red at t=$t');
+        expect(result[1], expected, reason: 'green at t=$t');
+        expect(result[2], expected, reason: 'blue at t=$t');
+      }
+    });
+
+    test('result is a new buffer, not same reference as input', () {
+      final from = Uint8List.fromList([10, 20, 30, 255]);
+      final to = Uint8List.fromList([200, 210, 220, 255]);
+      final resultAtZero = dissolveImages(from, to, 0.0);
+      final resultAtOne = dissolveImages(from, to, 1.0);
+      final resultAtHalf = dissolveImages(from, to, 0.5);
+      expect(identical(resultAtZero, from), isFalse);
+      expect(identical(resultAtOne, to), isFalse);
+      expect(identical(resultAtHalf, from), isFalse);
+      expect(identical(resultAtHalf, to), isFalse);
+    });
+
+    test('empty buffers (length 0) returns empty result', () {
+      final from = Uint8List(0);
+      final to = Uint8List(0);
+      final result = dissolveImages(from, to, 0.5);
+      expect(result.length, 0);
+    });
+  });
 }
