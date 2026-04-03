@@ -25,12 +25,15 @@ import 'ch4/rich_text_demo.dart';
 import 'ch4/spiral_text_demo.dart';
 import 'ch6/average_demo.dart';
 import 'ch6/binary_contrast_demo.dart';
+import 'ch6/compose_demo.dart';
 import 'ch6/channel_contrast_demo.dart';
 import 'ch6/color_balance_demo.dart';
 import 'ch6/complement_demo.dart';
 import 'ch6/contrast_demo.dart';
 import 'ch6/make_gray_demo.dart';
 import 'ch6/sub_edge_demo.dart';
+import 'ch7/filter_demo.dart';
+import 'ch7/masked_filter_demo.dart';
 
 class Demo {
   final String title;
@@ -199,6 +202,11 @@ final List<DemoChapter> chapters = [
         builder: (_) => const AverageDemo(),
       ),
       Demo(
+        title: 'Chroma Key Compose',
+        subtitle: 'Composite foreground over background using top-left pixel as key color',
+        builder: (_) => const ComposeDemo(),
+      ),
+      Demo(
         title: 'Binary Contrast',
         subtitle: 'Black/white threshold via brightness histogram cutoff',
         builder: (_) => const BinaryContrastDemo(),
@@ -233,6 +241,21 @@ final List<DemoChapter> chapters = [
         title: 'Subtractive Edge',
         subtitle: 'Diagonal vs omnidirectional edge detection compared side by side',
         builder: (_) => const SubEdgeDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 7: Image Processing',
+    demos: [
+      Demo(
+        title: 'Filter',
+        subtitle: 'Convolution kernels: blur, sharpen, edge detection, emboss, rank, morphological',
+        builder: (_) => const FilterDemo(),
+      ),
+      Demo(
+        title: 'Masked Filter',
+        subtitle: 'Applies a filter selectively via a greyscale mask blending original and filtered',
+        builder: (_) => const MaskedFilterDemo(),
       ),
     ],
   ),

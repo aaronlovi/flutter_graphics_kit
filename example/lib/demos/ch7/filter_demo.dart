@@ -1,0 +1,134 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+
+import '../../utils.dart';
+import '../../widgets/filter_dropdown.dart';
+import '../../widgets/labeled_image_box.dart';
+import 'filter_entries.dart';
+
+/// Replicates vb_reference/Ch7/Filter.frm — demonstrates convolution kernel
+/// filtering, rank filters, and morphological operations on a generated image.
+class FilterDemo extends StatefulWidget {
+  static const _imageSize = 200.0;
+
+  const FilterDemo({super.key});
+
+  @override
+  State<FilterDemo> createState() => _FilterDemoState();
+}
+
+class _FilterDemoState extends State<FilterDemo> {
+  ui.Image? _sourceImage;
+  ui.Image? _resultImage;
+  Uint8List? _sourcePixels;
+  int _selectedIdx = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _generateSourceImage();
+  }
+
+  @override
+  void dispose() {
+    _sourceImage?.dispose();
+    _resultImage?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Scaffold(appBar: _buildAppBar(context), body: _buildBody());
+
+  AppBar _buildAppBar(BuildContext context) => AppBar(
+    title: const Text('Chapter 7: Image Processing - Filter'),
+    backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+    actions: [
+      TextButton(
+        onPressed: _regenerate,
+        child: const Text('Regenerate', style: TextStyle(color: Colors.black)),
+      ),
+    ],
+  );
+
+  Widget _buildBody() => SingleChildScrollView(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FilterDropdown(
+          selectedIndex: _selectedIdx,
+          onChanged: _onFilterChanged,
+        ),
+        const SizedBox(height: 12),
+        _buildImagesRow(),
+      ],
+    ),
+  );
+
+  Widget _buildImagesRow() => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      LabeledImageBox(
+        label: 'Original',
+        image: _sourceImage,
+        size: FilterDemo._imageSize,
+      ),
+      const SizedBox(width: 16),
+      LabeledImageBox(
+        label: filterEntries[_selectedIdx].label,
+        image: _resultImage,
+        size: FilterDemo._imageSize,
+      ),
+    ],
+  );
+
+  void _onFilterChanged(int? idx) {
+    if (idx == null) return;
+    setState(() => _selectedIdx = idx);
+    _applyFilter();
+  }
+
+  void _regenerate() {
+    _sourceImage?.dispose();
+    _resultImage?.dispose();
+    setState(() {
+      _sourceImage = null;
+      _resultImage = null;
+      _sourcePixels = null;
+    });
+    _generateSourceImage();
+  }
+
+  Future<void> _generateSourceImage() async {
+    final image = await generateRandomShapesImage(size: FilterDemo._imageSize);
+    if (!mounted) return;
+
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (!mounted) return;
+
+    setState(() {
+      _sourceImage = image;
+      _sourcePixels = byteData!.buffer.asUint8List();
+    });
+
+    _applyFilter();
+  }
+
+  Future<void> _applyFilter() async {
+    if (_sourcePixels == null || _sourceImage == null) return;
+    final entry = filterEntries[_selectedIdx];
+    if (entry.isHeader) return;
+
+    final result = entry.apply!(_sourcePixels!, _sourceImage!.width, _sourceImage!.height);
+    final image = await imageFromBytes(result, _sourceImage!.width, _sourceImage!.height);
+    if (!mounted) return;
+
+    setState(() {
+      _resultImage?.dispose();
+      _resultImage = image;
+    });
+  }
+}

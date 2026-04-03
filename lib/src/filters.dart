@@ -254,3 +254,33 @@ Uint8List remapChannelRange(Uint8List pixels, int outputMin, int outputRange) {
   }
   return result;
 }
+
+/// Blends [source] and [filtered] RGBA8888 buffers using a greyscale [mask].
+///
+/// For each pixel, the mask's red channel controls the blend:
+/// - mask = 0 (black): output equals [filtered] (filter fully applied).
+/// - mask = 255 (white): output equals [source] (filter not applied).
+/// - Intermediate values produce a proportional blend.
+///
+/// All three buffers must have the same length (width × height × 4).
+Uint8List blendWithMask(
+  Uint8List source,
+  Uint8List filtered,
+  Uint8List mask,
+) {
+  const stride = 4;
+  const channels = 3;
+  const maxValue = 255;
+  final result = Uint8List.fromList(source);
+  for (var i = 0; i < result.length; i += stride) {
+    final fraction = (maxValue - mask[i]) / maxValue;
+    if (fraction < 0.001) continue; // mask is white — keep source
+    for (var ch = 0; ch < channels; ch++) {
+      result[i + ch] =
+          (fraction * filtered[i + ch] + (1.0 - fraction) * source[i + ch])
+              .round()
+              .clamp(0, maxValue);
+    }
+  }
+  return result;
+}
