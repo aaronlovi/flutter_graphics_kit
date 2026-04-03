@@ -6,6 +6,7 @@ import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../utils.dart';
 import '../../widgets/histogram_chart.dart';
+import '../../widgets/labeled_image_box.dart';
 
 /// Replicates vb_reference/Ch6/BinCont2.frm — converts an image to pure black
 /// and white by thresholding on a single R, G, or B channel. Three per-channel
@@ -139,25 +140,16 @@ class _ChannelContrastDemoState extends State<ChannelContrastDemo> {
   Widget _buildImagesRow() => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _buildLabeledImage('Original', _sourceImage),
-      const SizedBox(width: 16),
-      _buildLabeledImage(
-        'Binary (${_activeChannel.name} >= $_cutoff)',
-        _resultImage,
+      LabeledImageBox(
+        label: 'Original',
+        image: _sourceImage,
+        size: ChannelContrastDemo._sourceImageSize,
       ),
-    ],
-  );
-
-  Widget _buildLabeledImage(String label, ui.Image? image) => Column(
-    children: [
-      _buildLabel(label),
-      const SizedBox(height: 4),
-      SizedBox(
-        width: ChannelContrastDemo._sourceImageSize,
-        height: ChannelContrastDemo._sourceImageSize,
-        child: image != null
-            ? RawImage(image: image, fit: BoxFit.contain)
-            : const SizedBox.shrink(),
+      const SizedBox(width: 16),
+      LabeledImageBox(
+        label: 'Binary (${_activeChannel.name} >= $_cutoff)',
+        image: _resultImage,
+        size: ChannelContrastDemo._sourceImageSize,
       ),
     ],
   );

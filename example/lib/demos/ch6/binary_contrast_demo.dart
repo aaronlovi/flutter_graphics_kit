@@ -6,6 +6,7 @@ import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../utils.dart';
 import '../../widgets/histogram_chart.dart';
+import '../../widgets/labeled_image_box.dart';
 
 /// Replicates vb_reference/Ch6/BinCont.frm — converts an image to pure black
 /// and white using a brightness threshold. A brightness histogram lets the user
@@ -104,22 +105,16 @@ class _BinaryContrastDemoState extends State<BinaryContrastDemo> {
   Widget _buildImagesRow() => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _buildLabeledImage('Original', _sourceImage),
+      LabeledImageBox(
+        label: 'Original',
+        image: _sourceImage,
+        size: BinaryContrastDemo._sourceImageSize,
+      ),
       const SizedBox(width: 16),
-      _buildLabeledImage('Binary (cutoff $_cutoff)', _resultImage),
-    ],
-  );
-
-  Widget _buildLabeledImage(String label, ui.Image? image) => Column(
-    children: [
-      _buildLabel(label),
-      const SizedBox(height: 4),
-      SizedBox(
-        width: BinaryContrastDemo._sourceImageSize,
-        height: BinaryContrastDemo._sourceImageSize,
-        child: image != null
-            ? RawImage(image: image, fit: BoxFit.contain)
-            : const SizedBox.shrink(),
+      LabeledImageBox(
+        label: 'Binary (cutoff $_cutoff)',
+        image: _resultImage,
+        size: BinaryContrastDemo._sourceImageSize,
       ),
     ],
   );
