@@ -1,25 +1,29 @@
 import 'package:flutter/material.dart';
 
-import 'compact_radio_group.dart';
 import '../demos/ch7/filter_entries.dart';
+import 'compact_radio_group.dart';
 
-/// Displays the kernel matrix (or rank/threshold summary) for a [FilterEntry].
+/// Displays the kernel matrix or rank summary for a [FilterEntry].
 ///
 /// For built-in filters the grid is read-only. When [entry.isCustom] is true
-/// the widget switches to an editable mode: text fields replace the value
-/// labels, a size radio group lets the user pick 3×3 / 5×5 / 7×7, and an
-/// Apply button fires [onKernelChanged] with the parsed kernel.
-///
-/// Colour coding: blue = positive, red = negative, grey = zero.
+/// the widget switches to editable mode so the user can define a custom NxN
+/// kernel and apply it.
 class KernelDisplay extends StatefulWidget {
   static const _titleFontSize = 13.0;
   static const _valueFontSize = 13.0;
   static const _summaryFontSize = 13.0;
+  static const _rankCellSize = 34.0;
   static const _editCellWidth = 54.0;
   static const _editCellFontSize = 12.0;
-  static const _editCellContentPadding = EdgeInsets.symmetric(horizontal: 4, vertical: 6);
+  static const _editCellContentPadding = EdgeInsets.symmetric(
+    horizontal: 4,
+    vertical: 6,
+  );
   static const _editCellSpacing = 4.0;
-  static const _readCellPadding = EdgeInsets.symmetric(horizontal: 8, vertical: 6);
+  static const _readCellPadding = EdgeInsets.symmetric(
+    horizontal: 8,
+    vertical: 6,
+  );
   static const _borderColor = Color(0xFFCCCCCC);
   static const _positiveColor = Color(0xFF1565C0);
   static const _negativeColor = Color(0xFFC62828);
@@ -27,12 +31,7 @@ class KernelDisplay extends StatefulWidget {
   static const _sizes = [3, 5, 7];
 
   final FilterEntry entry;
-
-  /// Current custom kernel value; used to seed the editor when entering
-  /// custom mode. Ignored for built-in filter entries.
   final List<List<double>>? customKernel;
-
-  /// Called with the new kernel when the user taps Apply in custom mode.
   final ValueChanged<List<List<double>>>? onKernelChanged;
 
   const KernelDisplay({
@@ -58,11 +57,11 @@ class _KernelDisplayState extends State<KernelDisplay> {
   }
 
   @override
-  void didUpdateWidget(KernelDisplay old) {
-    super.didUpdateWidget(old);
-    if (widget.entry.isCustom && !old.entry.isCustom) {
+  void didUpdateWidget(KernelDisplay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.entry.isCustom && !oldWidget.entry.isCustom) {
       _enterCustomMode();
-    } else if (!widget.entry.isCustom && old.entry.isCustom) {
+    } else if (!widget.entry.isCustom && oldWidget.entry.isCustom) {
       _disposeControllers();
     }
   }
@@ -83,19 +82,21 @@ class _KernelDisplayState extends State<KernelDisplay> {
     _controllers = List.generate(
       _customSize,
       (i) => List.generate(_customSize, (j) {
-        final v = (initial != null && i < initial.length && j < initial[i].length)
+        final value =
+            (initial != null && i < initial.length && j < initial[i].length)
             ? initial[i][j]
             : (i == center && j == center ? 1.0 : 0.0);
-        return TextEditingController(text: _fmtEdit(v));
+        return TextEditingController(text: _formatEditValue(value));
       }),
     );
   }
 
   void _disposeControllers() {
-    if (_controllers == null) return;
-    for (final row in _controllers!) {
-      for (final c in row) {
-        c.dispose();
+    final controllers = _controllers;
+    if (controllers == null) return;
+    for (final row in controllers) {
+      for (final controller in row) {
+        controller.dispose();
       }
     }
     _controllers = null;
@@ -121,16 +122,18 @@ class _KernelDisplayState extends State<KernelDisplay> {
   }
 
   List<List<double>>? _parseKernel() {
-    if (_controllers == null) return null;
+    final controllers = _controllers;
+    if (controllers == null) return null;
+
     final result = <List<double>>[];
-    for (final row in _controllers!) {
-      final rowVals = <double>[];
-      for (final c in row) {
-        final v = double.tryParse(c.text.trim());
-        if (v == null) return null;
-        rowVals.add(v);
+    for (final row in controllers) {
+      final rowValues = <double>[];
+      for (final controller in row) {
+        final value = double.tryParse(controller.text.trim());
+        if (value == null) return null;
+        rowValues.add(value);
       }
-      result.add(rowVals);
+      result.add(rowValues);
     }
     return result;
   }
@@ -139,78 +142,76 @@ class _KernelDisplayState extends State<KernelDisplay> {
   Widget build(BuildContext context) {
     final body = widget.entry.isCustom ? _buildEditBody() : _buildReadBody();
     if (body == null) return const SizedBox.shrink();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Kernel', style: TextStyle(fontSize: KernelDisplay._titleFontSize)),
+        Text(
+          _title,
+          style: TextStyle(fontSize: KernelDisplay._titleFontSize),
+        ),
         const SizedBox(height: 6),
         body,
       ],
     );
   }
 
-  // ── Read-only display ─────────────────────────────────────────────────────
-
   Widget? _buildReadBody() {
-    if (entry.kernel != null) return _buildReadGrid(entry.kernel!, entry.kernelOffset);
-    if (entry.rank != null) return _buildRankBody(entry.rank!);
+    if (_entry.kernel != null) {
+      return _buildReadGrid(_entry.kernel!, _entry.kernelOffset);
+    }
+    if (_entry.rank != null) {
+      return _buildRankBody(_entry.rank!);
+    }
     return null;
   }
 
-  FilterEntry get entry => widget.entry;
+  FilterEntry get _entry => widget.entry;
 
-  Widget _buildReadGrid(List<List<double>> kernel, int? offset) {
-    final allValues = kernel.expand((r) => r).toList();
-    final first = allValues.first;
-    if (allValues.every((v) => v == first)) {
-      final n = kernel.length;
-      final m = kernel[0].length;
-      return Text(
-        '$n×$m · threshold: ${_fmtDisplay(first)}',
-        style: const TextStyle(
-          fontSize: KernelDisplay._summaryFontSize,
-          color: Colors.black87,
+  String get _title => _entry.rank != null ? 'Rank' : 'Kernel';
+
+  Widget _buildReadGrid(List<List<double>> kernel, int? offset) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        decoration: BoxDecoration(
+          border: Border.all(color: KernelDisplay._borderColor),
         ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          decoration: BoxDecoration(border: Border.all(color: KernelDisplay._borderColor)),
-          child: Table(
-            defaultColumnWidth: const IntrinsicColumnWidth(),
-            border: TableBorder.all(color: KernelDisplay._borderColor),
-            children: kernel
-                .map((row) => TableRow(children: row.map(_buildReadCell).toList()))
-                .toList(),
+        child: Table(
+          defaultColumnWidth: const IntrinsicColumnWidth(),
+          border: TableBorder.all(color: KernelDisplay._borderColor),
+          children: kernel
+              .map(
+                (row) =>
+                    TableRow(children: row.map(_buildReadCell).toList()),
+              )
+              .toList(),
+        ),
+      ),
+      if (offset != null && offset != 0) ...[
+        const SizedBox(height: 4),
+        Text(
+          '+ $offset (grey offset)',
+          style: const TextStyle(
+            fontSize: KernelDisplay._summaryFontSize,
+            color: Colors.black54,
           ),
         ),
-        if (offset != null && offset != 0) ...[
-          const SizedBox(height: 4),
-          Text(
-            '+ $offset (grey offset)',
-            style: const TextStyle(
-              fontSize: KernelDisplay._summaryFontSize,
-              color: Colors.black54,
-            ),
-          ),
-        ],
       ],
-    );
-  }
+    ],
+  );
 
-  Widget _buildReadCell(double v) {
-    final color = v > 0
+  Widget _buildReadCell(double value) {
+    final color = value > 0
         ? KernelDisplay._positiveColor
-        : v < 0
+        : value < 0
         ? KernelDisplay._negativeColor
         : KernelDisplay._zeroColor;
+
     return Padding(
       padding: KernelDisplay._readCellPadding,
       child: Text(
-        _fmtDisplay(v),
+        _formatDisplayValue(value),
         textAlign: TextAlign.center,
         style: TextStyle(
           fontFamily: 'monospace',
@@ -221,15 +222,56 @@ class _KernelDisplayState extends State<KernelDisplay> {
     );
   }
 
-  Widget _buildRankBody(int rank) => Text(
-    '3×3 neighbourhood\nrank $rank of 9',
-    style: const TextStyle(
-      fontSize: KernelDisplay._summaryFontSize,
-      color: Colors.black87,
-    ),
+  Widget _buildRankBody(int rank) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        decoration: BoxDecoration(
+          border: Border.all(color: KernelDisplay._borderColor),
+        ),
+        child: Table(
+          defaultColumnWidth: const IntrinsicColumnWidth(),
+          border: TableBorder.all(color: KernelDisplay._borderColor),
+          children: List.generate(
+            3,
+            (row) => TableRow(
+              children: List.generate(
+                3,
+                (column) => _buildRankCell(row * 3 + column + 1, rank),
+              ),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        '3x3 neighbourhood sorted by brightness.\nRank $rank of 9 is selected.',
+        style: const TextStyle(
+          fontSize: KernelDisplay._summaryFontSize,
+          color: Colors.black87,
+        ),
+      ),
+    ],
   );
 
-  // ── Editable display ──────────────────────────────────────────────────────
+  Widget _buildRankCell(int value, int selectedRank) {
+    final isSelected = value == selectedRank;
+    return Container(
+      width: KernelDisplay._rankCellSize,
+      height: KernelDisplay._rankCellSize,
+      color: isSelected ? KernelDisplay._positiveColor.withValues(alpha: 0.12) : null,
+      alignment: Alignment.center,
+      child: Text(
+        '$value',
+        style: TextStyle(
+          fontFamily: 'monospace',
+          fontSize: KernelDisplay._valueFontSize,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          color: isSelected ? KernelDisplay._positiveColor : Colors.black87,
+        ),
+      ),
+    );
+  }
 
   Widget _buildEditBody() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,14 +280,17 @@ class _KernelDisplayState extends State<KernelDisplay> {
         label: 'Size',
         value: _customSize,
         items: KernelDisplay._sizes,
-        nameOf: (s) => '$s×$s',
+        nameOf: (size) => '${size}x$size',
         onChanged: _onSizeChanged,
       ),
       const SizedBox(height: 8),
       _buildEditGrid(),
       if (_error != null) ...[
         const SizedBox(height: 4),
-        Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+        Text(
+          _error!,
+          style: const TextStyle(color: Colors.red, fontSize: 12),
+        ),
       ],
       const SizedBox(height: 8),
       FilledButton(onPressed: _onApply, child: const Text('Apply')),
@@ -263,13 +308,17 @@ class _KernelDisplayState extends State<KernelDisplay> {
           children: List.generate(
             _customSize,
             (j) => Padding(
-              padding: const EdgeInsets.only(right: KernelDisplay._editCellSpacing),
+              padding: const EdgeInsets.only(
+                right: KernelDisplay._editCellSpacing,
+              ),
               child: SizedBox(
                 width: KernelDisplay._editCellWidth,
                 child: TextField(
                   controller: _controllers![i][j],
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: KernelDisplay._editCellFontSize),
+                  style: const TextStyle(
+                    fontSize: KernelDisplay._editCellFontSize,
+                  ),
                   decoration: const InputDecoration(
                     contentPadding: KernelDisplay._editCellContentPadding,
                     border: OutlineInputBorder(),
@@ -288,16 +337,14 @@ class _KernelDisplayState extends State<KernelDisplay> {
     ),
   );
 
-  // ── Formatting ────────────────────────────────────────────────────────────
-
-  static String _fmtDisplay(double v) {
-    if (v == v.truncateToDouble()) return v.toInt().toString();
-    return v.toStringAsFixed(2);
+  static String _formatDisplayValue(double value) {
+    if (value == value.truncateToDouble()) return value.toInt().toString();
+    return value.toStringAsFixed(2);
   }
 
-  static String _fmtEdit(double v) {
-    if (v == v.truncateToDouble()) return v.toInt().toString();
-    return v
+  static String _formatEditValue(double value) {
+    if (value == value.truncateToDouble()) return value.toInt().toString();
+    return value
         .toStringAsFixed(4)
         .replaceAll(RegExp(r'0+$'), '')
         .replaceAll(RegExp(r'\.$'), '');

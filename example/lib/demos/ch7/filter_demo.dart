@@ -67,12 +67,27 @@ class _FilterDemoState extends State<FilterDemo> {
           onChanged: _onFilterChanged,
         ),
         const SizedBox(height: 12),
+        _buildContentRow(),
+      ],
+    ),
+  );
+
+  Widget _buildContentRow() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         _buildImagesRow(),
+        if (!_usesRankSource(filterEntries[_selectedIdx])) ...[
+          const SizedBox(width: 16),
+          _buildKernelDisplay(),
+        ],
       ],
     ),
   );
 
   Widget _buildImagesRow() => Row(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       LabeledImageBox(
@@ -86,21 +101,27 @@ class _FilterDemoState extends State<FilterDemo> {
         image: _resultImage,
         size: FilterDemo._imageSize,
       ),
-      const SizedBox(width: 24),
-      KernelDisplay(
-        entry: filterEntries[_selectedIdx],
-        customKernel: _customKernel,
-        onKernelChanged: (kernel) {
-          setState(() => _customKernel = kernel);
-          _applyFilter();
-        },
-      ),
     ],
+  );
+
+  Widget _buildKernelDisplay() => KernelDisplay(
+    entry: filterEntries[_selectedIdx],
+    customKernel: _customKernel,
+    onKernelChanged: (kernel) {
+      setState(() => _customKernel = kernel);
+      _applyFilter();
+    },
   );
 
   void _onFilterChanged(int? idx) {
     if (idx == null) return;
+    final shouldRegenerate = _usesRankSource(filterEntries[idx]) !=
+        _usesRankSource(filterEntries[_selectedIdx]);
     setState(() => _selectedIdx = idx);
+    if (shouldRegenerate) {
+      _regenerate();
+      return;
+    }
     _applyFilter();
   }
 
@@ -116,7 +137,9 @@ class _FilterDemoState extends State<FilterDemo> {
   }
 
   Future<void> _generateSourceImage() async {
-    final image = await generateRandomShapesImage(size: FilterDemo._imageSize);
+    final image = _usesRankSource(filterEntries[_selectedIdx])
+        ? await generateRankFilterSourceImage(size: FilterDemo._imageSize)
+        : await generateRandomShapesImage(size: FilterDemo._imageSize);
     if (!mounted) {
       image.dispose();
       return;
@@ -129,6 +152,7 @@ class _FilterDemoState extends State<FilterDemo> {
     }
 
     setState(() {
+      _sourceImage?.dispose();
       _sourceImage = image;
       _sourcePixels = byteData!.buffer.asUint8List();
     });
@@ -159,4 +183,6 @@ class _FilterDemoState extends State<FilterDemo> {
       _resultImage = image;
     });
   }
+
+  bool _usesRankSource(FilterEntry entry) => entry.rank != null;
 }

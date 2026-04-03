@@ -8,7 +8,7 @@ import '../../utils.dart';
 import '../../widgets/labeled_image_box.dart';
 import '../../widgets/slider_control.dart';
 
-/// Replicates vb_reference/Ch7/Enlarge.frm — demonstrates pixel-level image
+/// Replicates vb_reference/Ch7/Enlarge.frm - demonstrates pixel-level image
 /// enlargement via bilinear interpolation. Each output pixel is reverse-mapped
 /// to a fractional input coordinate and its value is computed as a weighted
 /// average of the four surrounding source pixels.
@@ -95,22 +95,23 @@ class _EnlargeDemoState extends State<EnlargeDemo> {
 
   Widget _buildImagesRow() {
     final outSize = (EnlargeDemo._sourceSize * _scale).round();
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Wrap(
+      spacing: 24,
+      runSpacing: 16,
+      crossAxisAlignment: WrapCrossAlignment.start,
       children: [
         LabeledImageBox(
           label: 'Original '
-              '(${EnlargeDemo._sourceSize.toInt()}×'
+              '(${EnlargeDemo._sourceSize.toInt()}x'
               '${EnlargeDemo._sourceSize.toInt()})',
           image: _sourceImage,
           size: EnlargeDemo._displaySize,
         ),
-        const SizedBox(width: 24),
         LabeledImageBox(
-          label: 'Enlarged ×${_scale.toStringAsFixed(2)} '
-              '($outSize×$outSize, bilinear)',
+          label: 'Enlarged x${_scale.toStringAsFixed(2)} '
+              '(${outSize}x$outSize, bilinear)',
+          size: outSize.toDouble(),
           image: _enlargedImage,
-          size: EnlargeDemo._displaySize,
         ),
       ],
     );
