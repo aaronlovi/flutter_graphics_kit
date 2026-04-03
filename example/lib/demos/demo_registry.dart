@@ -30,7 +30,6 @@ import 'ch6/color_balance_demo.dart';
 import 'ch6/complement_demo.dart';
 import 'ch6/contrast_demo.dart';
 import 'ch6/make_gray_demo.dart';
-import 'ch6/sub_edge2_demo.dart';
 import 'ch6/sub_edge_demo.dart';
 
 class Demo {
@@ -232,13 +231,8 @@ final List<DemoChapter> chapters = [
       ),
       Demo(
         title: 'Subtractive Edge',
-        subtitle: 'Edge detection via per-channel diagonal pixel subtraction',
+        subtitle: 'Diagonal vs omnidirectional edge detection compared side by side',
         builder: (_) => const SubEdgeDemo(),
-      ),
-      Demo(
-        title: 'Subtractive Edge 2',
-        subtitle: 'Omnidirectional edge detection via full 3x3 neighborhood subtraction',
-        builder: (_) => const SubEdge2Demo(),
       ),
     ],
   ),

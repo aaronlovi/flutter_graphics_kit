@@ -8,16 +8,16 @@ import '../../utils.dart';
 import '../../widgets/labeled_image_box.dart';
 import '../../widgets/slider_control.dart';
 
-/// Replicates vb_reference/Ch6/SubEdge.frm — demonstrates diagonal subtractive
-/// edge detection. For each pixel (x, y), the result is the absolute per-channel
-/// difference between that pixel and its diagonal neighbor at (x+1, y+1). An
-/// amplification slider makes faint edges more visible.
+/// Replicates vb_reference/Ch6/SubEdge.frm and SubEdge2.frm — compares
+/// diagonal and omnidirectional subtractive edge detection side by side.
+/// The diagonal method compares each pixel to its (x+1, y+1) neighbor only;
+/// the omnidirectional method sums differences against all 8 neighbors.
 class SubEdgeDemo extends StatefulWidget {
-  static const _sourceImageSize = 200.0;
+  static const _imageSize = 200.0;
   static const _shapeCount = 12;
   static const _minShapeRadius = 15.0;
   static const _maxShapeRadius = 45.0;
-  static const _labelFontSize = 13.0;
+  static const _descriptionFontSize = 12.0;
   static const _defaultAmplify = 1.0;
   static const _maxAmplify = 10.0;
   static const _amplifyDivisions = 90;
@@ -30,8 +30,10 @@ class SubEdgeDemo extends StatefulWidget {
 
 class _SubEdgeDemoState extends State<SubEdgeDemo> {
   ui.Image? _sourceImage;
-  ui.Image? _resultImage;
-  Uint8List? _edgePixels;
+  ui.Image? _diagonalResult;
+  ui.Image? _neighborhoodResult;
+  Uint8List? _diagonalPixels;
+  Uint8List? _neighborhoodPixels;
   double _amplify = SubEdgeDemo._defaultAmplify;
 
   @override
@@ -43,7 +45,8 @@ class _SubEdgeDemoState extends State<SubEdgeDemo> {
   @override
   void dispose() {
     _sourceImage?.dispose();
-    _resultImage?.dispose();
+    _diagonalResult?.dispose();
+    _neighborhoodResult?.dispose();
     super.dispose();
   }
 
@@ -67,30 +70,59 @@ class _SubEdgeDemoState extends State<SubEdgeDemo> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildImagesRow(),
+        _buildPanelsRow(),
         const SizedBox(height: 16),
         _buildAmplifySlider(),
-        const SizedBox(height: 16),
-        _buildExplanation(),
       ],
     ),
   );
 
-  Widget _buildImagesRow() => Row(
+  Widget _buildPanelsRow() => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      LabeledImageBox(
+      _buildPanel(
         label: 'Original',
         image: _sourceImage,
-        size: SubEdgeDemo._sourceImageSize,
+        description: 'Source image used as input to both edge detectors.',
       ),
       const SizedBox(width: 16),
-      LabeledImageBox(
-        label: 'Subtractive Edge',
-        image: _resultImage,
-        size: SubEdgeDemo._sourceImageSize,
+      _buildPanel(
+        label: 'Diagonal',
+        image: _diagonalResult,
+        description:
+            'Each pixel = |pixel(x,y) − pixel(x+1, y+1)| per channel. '
+            'Compares against one diagonal neighbor only — detects edges '
+            'in the 45° direction.',
+      ),
+      const SizedBox(width: 16),
+      _buildPanel(
+        label: 'Omnidirectional',
+        image: _neighborhoodResult,
+        description:
+            'Each pixel = sum of |pixel(x,y) − neighbor| per channel '
+            'across all 8 neighbors. Detects edges in every direction '
+            'with stronger responses at boundaries.',
       ),
     ],
+  );
+
+  Widget _buildPanel({
+    required String label,
+    required ui.Image? image,
+    required String description,
+  }) => SizedBox(
+    width: SubEdgeDemo._imageSize,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LabeledImageBox(label: label, image: image, size: SubEdgeDemo._imageSize),
+        const SizedBox(height: 8),
+        Text(
+          description,
+          style: const TextStyle(fontSize: SubEdgeDemo._descriptionFontSize),
+        ),
+      ],
+    ),
   );
 
   Widget _buildAmplifySlider() => SliderControl(
@@ -106,26 +138,22 @@ class _SubEdgeDemoState extends State<SubEdgeDemo> {
     },
   );
 
-  Widget _buildExplanation() => const Text(
-    'Each output pixel = |pixel(x,y) − pixel(x+1, y+1)| per channel.\n'
-    'Bright areas show where neighboring pixels differ (edges);\n'
-    'dark areas show uniformity.',
-    style: TextStyle(fontSize: SubEdgeDemo._labelFontSize),
-  );
-
   void _regenerate() {
     _sourceImage?.dispose();
-    _resultImage?.dispose();
+    _diagonalResult?.dispose();
+    _neighborhoodResult?.dispose();
     _sourceImage = null;
-    _resultImage = null;
-    _edgePixels = null;
+    _diagonalResult = null;
+    _neighborhoodResult = null;
+    _diagonalPixels = null;
+    _neighborhoodPixels = null;
     _amplify = SubEdgeDemo._defaultAmplify;
     _generateSourceImage();
   }
 
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(
-      size: SubEdgeDemo._sourceImageSize,
+      size: SubEdgeDemo._imageSize,
       shapeCount: SubEdgeDemo._shapeCount,
       minRadius: SubEdgeDemo._minShapeRadius,
       maxRadius: SubEdgeDemo._maxShapeRadius,
@@ -141,26 +169,41 @@ class _SubEdgeDemoState extends State<SubEdgeDemo> {
 
     setState(() {
       _sourceImage = image;
-      _edgePixels = subtractiveEdge(pixels, width, height);
+      _diagonalPixels = subtractiveEdge(pixels, width, height);
+      _neighborhoodPixels = neighborhoodEdge(pixels, width, height);
     });
 
     await _applyAmplify();
   }
 
   Future<void> _applyAmplify() async {
-    if (_edgePixels == null || _sourceImage == null) return;
+    if (_diagonalPixels == null || _neighborhoodPixels == null ||
+        _sourceImage == null) {
+      return;
+    }
 
-    final amplified = amplifyEdges(_edgePixels!, _amplify);
-    final image = await imageFromBytes(
-      amplified,
+    final diagAmplified = amplifyEdges(_diagonalPixels!, _amplify);
+    final neighAmplified = amplifyEdges(_neighborhoodPixels!, _amplify);
+
+    final diagImage = await imageFromBytes(
+      diagAmplified,
+      _sourceImage!.width,
+      _sourceImage!.height,
+    );
+    if (!mounted) return;
+
+    final neighImage = await imageFromBytes(
+      neighAmplified,
       _sourceImage!.width,
       _sourceImage!.height,
     );
     if (!mounted) return;
 
     setState(() {
-      _resultImage?.dispose();
-      _resultImage = image;
+      _diagonalResult?.dispose();
+      _neighborhoodResult?.dispose();
+      _diagonalResult = diagImage;
+      _neighborhoodResult = neighImage;
     });
   }
 }
