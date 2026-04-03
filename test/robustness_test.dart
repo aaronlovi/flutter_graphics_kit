@@ -388,6 +388,20 @@ void main() {
       expect(p.dy.isNaN, isTrue);
     });
 
+    test('regularPolygonPath with sides < 3 throws', () {
+      expect(
+        () => regularPolygonPath(Offset.zero, 50, 2),
+        throwsArgumentError,
+      );
+    });
+
+    test('regularPolygonPath with infinity radius throws', () {
+      expect(
+        () => regularPolygonPath(Offset.zero, double.infinity, 4),
+        throwsArgumentError,
+      );
+    });
+
     test('arcPath with negative radius produces valid path', () {
       // radius = -10 flips direction but produces a path
       final path = arcPath(50, 50, -10,

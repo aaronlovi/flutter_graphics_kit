@@ -127,6 +127,105 @@ void main() {
     });
   });
 
+  group('regularPolygonPath', () {
+    test('triangle has 3 vertices and correct perimeter', () {
+      final path = regularPolygonPath(const Offset(0, 0), 100, 3);
+      final metrics = path.computeMetrics().toList();
+      expect(metrics.length, 1);
+      // Equilateral triangle side = 2 * r * sin(pi/3) = 100 * sqrt(3)
+      // Perimeter = 3 * 100 * sqrt(3) ≈ 519.6
+      expect(metrics.first.length, closeTo(3 * 100 * sqrt(3), 1.0));
+    });
+
+    test('square has correct perimeter', () {
+      final path = regularPolygonPath(const Offset(0, 0), 100, 4);
+      final metrics = path.computeMetrics().toList();
+      // Square side = 2 * r * sin(pi/4) = 100 * sqrt(2)
+      // Perimeter = 4 * 100 * sqrt(2) ≈ 565.7
+      expect(metrics.first.length, closeTo(4 * 100 * sqrt(2), 1.0));
+    });
+
+    test('hexagon is centered and bounded by radius', () {
+      const center = Offset(50, 50);
+      const radius = 30.0;
+      final path = regularPolygonPath(center, radius, 6);
+      final bounds = path.getBounds();
+      // Pointy-side-right hexagon: width = 2*r, height = r*sqrt(3)
+      expect(bounds.width, closeTo(2 * radius, 1.0));
+      expect(bounds.height, closeTo(radius * sqrt(3), 1.0));
+      expect(bounds.center.dx, closeTo(center.dx, 1.0));
+      expect(bounds.center.dy, closeTo(center.dy, 1.0));
+    });
+
+    test('startAngle rotates the polygon', () {
+      const center = Offset(0, 0);
+      final defaultPath = regularPolygonPath(center, 50, 4);
+      final rotatedPath =
+          regularPolygonPath(center, 50, 4, startAngle: pi / 4);
+      // Both should have the same perimeter
+      final defaultLen = defaultPath.computeMetrics().first.length;
+      final rotatedLen = rotatedPath.computeMetrics().first.length;
+      expect(rotatedLen, closeTo(defaultLen, 0.1));
+      // But different bounding boxes (rotated 45° square is wider)
+      expect(rotatedPath.getBounds().width,
+          isNot(closeTo(defaultPath.getBounds().width, 0.5)));
+    });
+
+    test('radius 0 produces degenerate path at center', () {
+      final path = regularPolygonPath(const Offset(25, 25), 0, 5);
+      final bounds = path.getBounds();
+      expect(bounds.width, closeTo(0, 0.01));
+      expect(bounds.height, closeTo(0, 0.01));
+    });
+
+    test('negative radius produces mirrored polygon', () {
+      final positive = regularPolygonPath(const Offset(0, 0), 50, 6);
+      final negative = regularPolygonPath(const Offset(0, 0), -50, 6);
+      // Same perimeter
+      expect(
+        negative.computeMetrics().first.length,
+        closeTo(positive.computeMetrics().first.length, 0.1),
+      );
+    });
+
+    test('sides < 3 throws ArgumentError', () {
+      expect(
+        () => regularPolygonPath(Offset.zero, 50, 2),
+        throwsArgumentError,
+      );
+      expect(
+        () => regularPolygonPath(Offset.zero, 50, 0),
+        throwsArgumentError,
+      );
+      expect(
+        () => regularPolygonPath(Offset.zero, 50, -1),
+        throwsArgumentError,
+      );
+    });
+
+    test('NaN radius throws ArgumentError', () {
+      expect(
+        () => regularPolygonPath(Offset.zero, double.nan, 4),
+        throwsArgumentError,
+      );
+    });
+
+    test('NaN startAngle throws ArgumentError', () {
+      expect(
+        () => regularPolygonPath(Offset.zero, 50, 4, startAngle: double.nan),
+        throwsArgumentError,
+      );
+    });
+
+    test('large side count approximates circle', () {
+      const radius = 100.0;
+      final path = regularPolygonPath(const Offset(0, 0), radius, 360);
+      final perimeter = path.computeMetrics().first.length;
+      // Circle circumference = 2 * pi * r ≈ 628.3
+      expect(perimeter, closeTo(2 * pi * radius, 1.0));
+    });
+  });
+
   group('arcPath', () {
     test('creates a non-empty path', () {
       final path = arcPath(100, 100, 50,

@@ -62,6 +62,16 @@ Path regularPolygonPath(
   int sides, {
   double startAngle = 0,
 }) {
+  if (sides < 3) {
+    throw ArgumentError('sides must be >= 3, got $sides');
+  }
+  if (!radius.isFinite) {
+    throw ArgumentError('radius must be finite, got $radius');
+  }
+  if (!startAngle.isFinite) {
+    throw ArgumentError('startAngle must be finite, got $startAngle');
+  }
+
   final path = Path();
   for (var i = 0; i < sides; i++) {
     final angle = startAngle + i * 2 * pi / sides;
