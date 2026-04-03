@@ -24,7 +24,6 @@ import 'ch4/random_styles_demo.dart';
 import 'ch4/rich_text_demo.dart';
 import 'ch4/spiral_text_demo.dart';
 import 'ch6/binary_contrast_demo.dart';
-import 'ch6/brightness_demo.dart';
 import 'ch6/channel_contrast_demo.dart';
 import 'ch6/color_balance_demo.dart';
 import 'ch6/complement_demo.dart';
@@ -199,11 +198,6 @@ final List<DemoChapter> chapters = [
         builder: (_) => const BinaryContrastDemo(),
       ),
       Demo(
-        title: 'Brightness',
-        subtitle: 'Adjust brightness darker or brighter via ColorFilter matrix',
-        builder: (_) => const BrightnessDemo(),
-      ),
-      Demo(
         title: 'Channel Contrast',
         subtitle:
             'Per-channel R/G/B binary threshold with clickable histograms',
@@ -211,7 +205,7 @@ final List<DemoChapter> chapters = [
       ),
       Demo(
         title: 'Color Balance',
-        subtitle: 'Per-channel R/G/B brightness adjustment via ColorFilter matrix',
+        subtitle: 'Per-channel R/G/B brightness; equal values = uniform brightness',
         builder: (_) => const ColorBalanceDemo(),
       ),
       Demo(

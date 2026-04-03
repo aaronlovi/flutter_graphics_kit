@@ -5,14 +5,17 @@ import 'package:flutter/material.dart';
 import '../../utils.dart';
 import '../../widgets/slider_control.dart';
 
-/// Replicates vb_reference/Ch6/ColorBal.frm — per-channel brightness adjustment
-/// using independent Red, Green, and Blue sliders with a ColorFilter matrix.
+/// Replicates vb_reference/Ch6/Bright.frm and ColorBal.frm — per-channel
+/// brightness adjustment using independent Red, Green, and Blue sliders with
+/// a ColorFilter matrix. Setting all three channels equally is equivalent to
+/// a uniform brightness adjustment.
 class ColorBalanceDemo extends StatefulWidget {
   static const _sourceImageSize = 200.0;
   static const _shapeCount = 12;
   static const _minShapeRadius = 15.0;
   static const _maxShapeRadius = 45.0;
   static const _labelFontSize = 13.0;
+  static const _hintFontSize = 12.0;
   static const _maxChannelValue = 255.0;
   static const _sliderMin = -1.0;
   static const _sliderMax = 1.0;
@@ -31,7 +34,7 @@ class _ColorBalanceDemoState extends State<ColorBalanceDemo> {
   double _blueFactor = 0.0;
   ui.Image? _sourceImage;
 
-  /// Computes per-channel scale and offset, then builds a ColorFilter matrix.
+  /// Builds a ColorFilter matrix for the current per-channel factors.
   ///
   /// For each channel independently:
   ///   factor < 0: scale = (1 + factor), offset = 0 — darkens that channel
@@ -74,10 +77,7 @@ class _ColorBalanceDemoState extends State<ColorBalanceDemo> {
       ),
       TextButton(
         onPressed: _regenerate,
-        child: const Text(
-          'Regenerate',
-          style: TextStyle(color: Colors.black),
-        ),
+        child: const Text('Regenerate', style: TextStyle(color: Colors.black)),
       ),
     ],
   );
@@ -90,18 +90,11 @@ class _ColorBalanceDemoState extends State<ColorBalanceDemo> {
         _buildImagesRow(),
         const SizedBox(height: 24),
         _buildChannelSlider('Red', Colors.red, _redFactor, _onRedChanged),
-        _buildChannelSlider(
-          'Green',
-          Colors.green,
-          _greenFactor,
-          _onGreenChanged,
-        ),
-        _buildChannelSlider(
-          'Blue',
-          Colors.blue,
-          _blueFactor,
-          _onBlueChanged,
-        ),
+        _buildChannelSlider('Green', Colors.green, _greenFactor, _onGreenChanged),
+        _buildChannelSlider('Blue', Colors.blue, _blueFactor, _onBlueChanged),
+        _buildSliderRangeHint(),
+        const SizedBox(height: 8),
+        _buildHint(),
       ],
     ),
   );
@@ -117,10 +110,7 @@ class _ColorBalanceDemoState extends State<ColorBalanceDemo> {
 
   Widget _buildLabeledImage(String label, ColorFilter? filter) => Column(
     children: [
-      Text(
-        label,
-        style: const TextStyle(fontSize: ColorBalanceDemo._labelFontSize),
-      ),
+      Text(label, style: const TextStyle(fontSize: ColorBalanceDemo._labelFontSize)),
       const SizedBox(height: 4),
       _buildImageBox(filter),
     ],
@@ -130,14 +120,11 @@ class _ColorBalanceDemoState extends State<ColorBalanceDemo> {
     final imageWidget = SizedBox(
       width: ColorBalanceDemo._sourceImageSize,
       height: ColorBalanceDemo._sourceImageSize,
-      child:
-          _sourceImage != null
-              ? RawImage(image: _sourceImage, fit: BoxFit.contain)
-              : const SizedBox.shrink(),
+      child: _sourceImage != null
+          ? RawImage(image: _sourceImage, fit: BoxFit.contain)
+          : const SizedBox.shrink(),
     );
-
     if (filter == null) return imageWidget;
-
     return ColorFiltered(colorFilter: filter, child: imageWidget);
   }
 
@@ -157,19 +144,31 @@ class _ColorBalanceDemoState extends State<ColorBalanceDemo> {
     labelColor: color,
   );
 
+  Widget _buildSliderRangeHint() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: const [
+        Text('Darker', style: TextStyle(fontSize: ColorBalanceDemo._labelFontSize)),
+        Text('Brighter', style: TextStyle(fontSize: ColorBalanceDemo._labelFontSize)),
+      ],
+    ),
+  );
+
+  Widget _buildHint() => const Text(
+    'Tip: equal R, G, B values adjust overall brightness without shifting color.',
+    style: TextStyle(fontSize: ColorBalanceDemo._hintFontSize),
+  );
+
   void _onRedChanged(double value) => setState(() => _redFactor = value);
-
   void _onGreenChanged(double value) => setState(() => _greenFactor = value);
-
   void _onBlueChanged(double value) => setState(() => _blueFactor = value);
 
-  void _resetSliders() {
-    setState(() {
-      _redFactor = 0.0;
-      _greenFactor = 0.0;
-      _blueFactor = 0.0;
-    });
-  }
+  void _resetSliders() => setState(() {
+    _redFactor = 0.0;
+    _greenFactor = 0.0;
+    _blueFactor = 0.0;
+  });
 
   void _regenerate() {
     _sourceImage?.dispose();
@@ -184,9 +183,7 @@ class _ColorBalanceDemoState extends State<ColorBalanceDemo> {
       minRadius: ColorBalanceDemo._minShapeRadius,
       maxRadius: ColorBalanceDemo._maxShapeRadius,
     );
-    if (mounted) {
-      setState(() => _sourceImage = image);
-    }
+    if (mounted) setState(() => _sourceImage = image);
   }
 
   (double, double) _scaleAndOffset(double factor) {
