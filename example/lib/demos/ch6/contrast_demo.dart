@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 import '../../utils.dart';
 import '../../widgets/compact_radio_group.dart';
 import '../../widgets/histogram_chart.dart';
+import '../../widgets/labeled_image_box.dart';
 import '../../widgets/slider_control.dart';
 
 enum _ContrastMode { simple, histogram }
@@ -16,9 +16,6 @@ enum _ContrastMode { simple, histogram }
 /// source image pixel distribution.
 class ContrastDemo extends StatefulWidget {
   static const _sourceImageSize = 200.0;
-  static const _shapeCount = 12;
-  static const _minShapeRadius = 15.0;
-  static const _maxShapeRadius = 45.0;
   static const _labelFontSize = 13.0;
   static const _contrastMidpoint = 127.5;
   static const _sliderMin = -1.0;
@@ -28,9 +25,9 @@ class ContrastDemo extends StatefulWidget {
   static const _histogramRedColor = Color(0xFFE53935);
   static const _histogramGreenColor = Color(0xFF43A047);
   static const _histogramBlueColor = Color(0xFF1E88E5);
-  static const _channelCount = 3;
-  static const _brightnessLevels = 256;
-  static const _rgbaStride = 4;
+  static const _maxChannelValue = 255.0;
+  static const _histogramSliderMin = 0.0;
+  static const _sliderLabelInset = 24.0;
   static const _lowContrastMin = 80;
   static const _lowContrastRange = 100;
 
@@ -47,48 +44,35 @@ class _ContrastDemoState extends State<ContrastDemo> {
   ui.Image? _sourceImage;
   List<List<int>>? _histograms;
 
-  ColorFilter get _contrastFilter {
-    switch (_mode) {
-      case _ContrastMode.simple:
-        return _simpleContrastFilter;
-      case _ContrastMode.histogram:
-        return _histogramContrastFilter;
+  /// Per-channel (scales, offsets) for the current mode and factor.
+  ///
+  /// Simple mode: all channels share one linear scale around the midpoint.
+  /// Histogram mode: each channel is independently stretched so its non-zero
+  /// bin range maps toward [0, 255]. Falls back to simple if histograms are
+  /// not yet available.
+  ({List<double> scales, List<double> offsets}) get _scalesAndOffsets {
+    if (_mode == _ContrastMode.simple || _histograms == null) {
+      final scale = 1.0 + _factor;
+      final offset = (1.0 - scale) * ContrastDemo._contrastMidpoint;
+      return (scales: [scale, scale, scale], offsets: [offset, offset, offset]);
     }
-  }
-
-  ColorFilter get _simpleContrastFilter {
-    final scale = 1.0 + _factor;
-    final offset = (1.0 - scale) * ContrastDemo._contrastMidpoint;
-    return ColorFilter.matrix(<double>[
-      scale, 0, 0, 0, offset, //
-      0, scale, 0, 0, offset, //
-      0, 0, scale, 0, offset, //
-      0, 0, 0, 1, 0, //
-    ]);
-  }
-
-  /// Histogram-based contrast: stretches each channel's [min, max] range
-  /// toward [0, 255]. The slider controls how much stretching to apply.
-  ColorFilter get _histogramContrastFilter {
-    if (_histograms == null) return _simpleContrastFilter;
 
     final scales = <double>[];
     final offsets = <double>[];
-
-    for (var ch = 0; ch < ContrastDemo._channelCount; ch++) {
+    for (var ch = 0; ch < rgbChannelCount; ch++) {
       final hist = _histograms![ch];
       var minVal = 0;
-      var maxVal = 255;
+      var maxVal = channelValueMax;
 
       // Find the first non-zero bin.
-      for (var i = 0; i < ContrastDemo._brightnessLevels; i++) {
+      for (var i = 0; i < channelValueCount; i++) {
         if (hist[i] > 0) {
           minVal = i;
           break;
         }
       }
       // Find the last non-zero bin.
-      for (var i = ContrastDemo._brightnessLevels - 1; i >= 0; i--) {
+      for (var i = channelValueCount - 1; i >= 0; i--) {
         if (hist[i] > 0) {
           maxVal = i;
           break;
@@ -102,19 +86,17 @@ class _ContrastDemoState extends State<ContrastDemo> {
         continue;
       }
 
-      // Interpolate between identity and full stretch based on _factor.
-      // _factor goes from -1 to +1; use abs(_factor) for stretch amount,
-      // sign for direction (negative = compress, positive = stretch).
+      // Interpolate between identity (t=0) and full stretch (t=1).
       final t = _factor.clamp(0.0, 1.0);
-      final fullScale = 255.0 / range;
-      final scale = 1.0 + t * (fullScale - 1.0);
-      final fullOffset = -minVal * fullScale;
-      final offset = t * fullOffset;
-
-      scales.add(scale);
-      offsets.add(offset);
+      final fullScale = ContrastDemo._maxChannelValue / range;
+      scales.add(1.0 + t * (fullScale - 1.0));
+      offsets.add(t * (-minVal * fullScale));
     }
+    return (scales: scales, offsets: offsets);
+  }
 
+  ColorFilter get _contrastFilter {
+    final (:scales, :offsets) = _scalesAndOffsets;
     return ColorFilter.matrix(<double>[
       scales[0], 0, 0, 0, offsets[0], //
       0, scales[1], 0, 0, offsets[1], //
@@ -171,9 +153,26 @@ class _ContrastDemoState extends State<ContrastDemo> {
   Widget _buildImagesRow() => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _buildLabeledImage('Original', null),
+      LabeledImageBox(
+        label: 'Original',
+        image: _sourceImage,
+        size: ContrastDemo._sourceImageSize,
+      ),
       const SizedBox(width: 16),
-      _buildLabeledImage('Adjusted', _contrastFilter),
+      LabeledImageBox(
+        label: 'Adjusted',
+        size: ContrastDemo._sourceImageSize,
+        child: ColorFiltered(
+          colorFilter: _contrastFilter,
+          child: SizedBox(
+            width: ContrastDemo._sourceImageSize,
+            height: ContrastDemo._sourceImageSize,
+            child: _sourceImage != null
+                ? RawImage(image: _sourceImage, fit: BoxFit.contain)
+                : const SizedBox.shrink(),
+          ),
+        ),
+      ),
     ],
   );
 
@@ -209,31 +208,9 @@ class _ContrastDemoState extends State<ContrastDemo> {
     }),
   );
 
-  Widget _buildLabeledImage(String label, ColorFilter? filter) => Column(
-    children: [
-      _buildLabel(label),
-      const SizedBox(height: 4),
-      _buildImageBox(filter),
-    ],
-  );
-
-  Widget _buildImageBox(ColorFilter? filter) {
-    final imageWidget = SizedBox(
-      width: ContrastDemo._sourceImageSize,
-      height: ContrastDemo._sourceImageSize,
-      child: _sourceImage != null
-          ? RawImage(image: _sourceImage, fit: BoxFit.contain)
-          : const SizedBox.shrink(),
-    );
-
-    if (filter == null) return imageWidget;
-
-    return ColorFiltered(colorFilter: filter, child: imageWidget);
-  }
-
   Widget _buildSlider() {
     final isHistogram = _mode == _ContrastMode.histogram;
-    final min = isHistogram ? 0.0 : ContrastDemo._sliderMin;
+    final min = isHistogram ? ContrastDemo._histogramSliderMin : ContrastDemo._sliderMin;
     final max = ContrastDemo._sliderMax;
     final value = _factor.clamp(min, max);
 
@@ -261,7 +238,7 @@ class _ContrastDemoState extends State<ContrastDemo> {
   );
 
   Widget _buildSliderLabels() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 24),
+    padding: const EdgeInsets.symmetric(horizontal: ContrastDemo._sliderLabelInset),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [_buildLabel('Less'), _buildLabel('More')],
@@ -316,70 +293,10 @@ class _ContrastDemoState extends State<ContrastDemo> {
         ],
       );
 
-  /// Computes adjusted histograms by applying the current contrast
-  /// transform to each bin index mathematically.
   List<List<int>> _computeAdjustedHistograms() {
     if (_histograms == null) return [];
-
-    // Extract per-channel scale and offset from the current filter's matrix.
-    // This works for both simple and histogram modes.
-    final List<double> scales;
-    final List<double> offsets;
-
-    if (_mode == _ContrastMode.simple) {
-      final scale = 1.0 + _factor;
-      final offset = (1.0 - scale) * ContrastDemo._contrastMidpoint;
-      scales = [scale, scale, scale];
-      offsets = [offset, offset, offset];
-    } else {
-      // Recompute the histogram filter's per-channel values.
-      scales = [];
-      offsets = [];
-      for (var ch = 0; ch < ContrastDemo._channelCount; ch++) {
-        final hist = _histograms![ch];
-        var minVal = 0;
-        var maxVal = 255;
-        for (var i = 0; i < ContrastDemo._brightnessLevels; i++) {
-          if (hist[i] > 0) {
-            minVal = i;
-            break;
-          }
-        }
-        for (var i = ContrastDemo._brightnessLevels - 1; i >= 0; i--) {
-          if (hist[i] > 0) {
-            maxVal = i;
-            break;
-          }
-        }
-        final range = maxVal - minVal;
-        if (range == 0) {
-          scales.add(1.0);
-          offsets.add(0.0);
-          continue;
-        }
-        final t = _factor.clamp(0.0, 1.0);
-        final fullScale = 255.0 / range;
-        final scale = 1.0 + t * (fullScale - 1.0);
-        final fullOffset = -minVal * fullScale;
-        offsets.add(t * fullOffset);
-        scales.add(scale);
-      }
-    }
-
-    final adjusted = List.generate(
-      ContrastDemo._channelCount,
-      (_) => List.filled(ContrastDemo._brightnessLevels, 0),
-    );
-
-    for (var ch = 0; ch < ContrastDemo._channelCount; ch++) {
-      for (var i = 0; i < ContrastDemo._brightnessLevels; i++) {
-        if (_histograms![ch][i] == 0) continue;
-        final newBin = (scales[ch] * i + offsets[ch]).round().clamp(0, 255);
-        adjusted[ch][newBin] += _histograms![ch][i];
-      }
-    }
-
-    return adjusted;
+    final (:scales, :offsets) = _scalesAndOffsets;
+    return transformHistograms(_histograms!, scales, offsets);
   }
 
   Widget _buildHistogram(List<int> counts, Color barColor, String label) =>
@@ -401,9 +318,6 @@ class _ContrastDemoState extends State<ContrastDemo> {
   Future<void> _generateSourceImage() async {
     final fullImage = await generateRandomShapesImage(
       size: ContrastDemo._sourceImageSize,
-      shapeCount: ContrastDemo._shapeCount,
-      minRadius: ContrastDemo._minShapeRadius,
-      maxRadius: ContrastDemo._maxShapeRadius,
     );
     if (!mounted) return;
 
@@ -426,23 +340,13 @@ class _ContrastDemoState extends State<ContrastDemo> {
 
   /// Compresses pixel values to a narrow range to simulate a low-contrast image.
   Future<ui.Image> _compressRange(ui.Image source) async {
-    final byteData = await source.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    );
+    final byteData = await source.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (byteData == null) return source;
-
-    final bytes = byteData.buffer.asUint8List();
-    final result = Uint8List.fromList(bytes);
-
-    for (var i = 0; i < result.length; i += ContrastDemo._rgbaStride) {
-      for (var ch = 0; ch < ContrastDemo._channelCount; ch++) {
-        result[i + ch] =
-            ContrastDemo._lowContrastMin +
-            (result[i + ch] * ContrastDemo._lowContrastRange ~/ 255);
-      }
-      // Alpha unchanged.
-    }
-
+    final result = remapChannelRange(
+      byteData.buffer.asUint8List(),
+      ContrastDemo._lowContrastMin,
+      ContrastDemo._lowContrastRange,
+    );
     return imageFromBytes(result, source.width, source.height);
   }
 }

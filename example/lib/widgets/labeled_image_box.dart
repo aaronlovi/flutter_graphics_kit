@@ -2,10 +2,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-/// A fixed-size image box with a label above it.
+/// A fixed-size box with a label above it.
 ///
-/// Displays a [ui.Image] inside a square [SizedBox] of [size] × [size].
-/// While [image] is null the box is empty (useful during async load).
+/// Displays [child] (if provided) or a [ui.Image] inside a square [SizedBox]
+/// of [size] × [size]. When neither is provided the box is empty (useful
+/// during async load).
 class LabeledImageBox extends StatelessWidget {
   static const _defaultLabelFontSize = 13.0;
 
@@ -13,13 +14,15 @@ class LabeledImageBox extends StatelessWidget {
   final ui.Image? image;
   final double size;
   final double labelFontSize;
+  final Widget? child;
 
   const LabeledImageBox({
     super.key,
     required this.label,
-    required this.image,
     required this.size,
+    this.image,
     this.labelFontSize = _defaultLabelFontSize,
+    this.child,
   });
 
   @override
@@ -31,9 +34,10 @@ class LabeledImageBox extends StatelessWidget {
       SizedBox(
         width: size,
         height: size,
-        child: image != null
-            ? RawImage(image: image, fit: BoxFit.contain)
-            : const SizedBox.shrink(),
+        child: child ??
+            (image != null
+                ? RawImage(image: image, fit: BoxFit.contain)
+                : const SizedBox.shrink()),
       ),
     ],
   );
