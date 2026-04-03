@@ -128,6 +128,7 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 - `LabeledImageBox` (supports optional `child` override) from `example/lib/widgets/`
 - `HistogramChart` from `example/lib/widgets/`
 - `FilterDropdown` and `KernelDisplay` from `example/lib/widgets/` (for convolution demos)
+- `CrosshairPainter` from `example/lib/widgets/` — fractional-position crosshair overlay for tap-to-apply demos; params: `fractionX`, `fractionY`, optional `radius`, `strokeWidth`, `color`
 - `fontFamilies`, `drawStyles`, `colorChoices`, `rubberBandDash` from `example/lib/constants.dart`
 
 **IMPORTANT:** If a shared widget (e.g. `SliderControl`, `CompactRadioGroup`) almost fits your needs but is missing a small feature (like a color parameter), **enhance the shared widget** rather than building a custom replacement. Add the parameter with a default value so existing callers are unaffected.

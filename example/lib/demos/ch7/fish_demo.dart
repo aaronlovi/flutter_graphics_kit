@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../utils.dart';
+import '../../widgets/crosshair_painter.dart';
 import '../../widgets/labeled_image_box.dart';
 
 /// Replicates vb_reference/Ch7/Fish.frm — applies a radial fisheye warp
@@ -16,9 +17,6 @@ class FishDemo extends StatefulWidget {
   static const _shapeCount = 14;
   static const _minRadius = 10.0;
   static const _maxRadius = 38.0;
-  static const _crosshairRadius = 8.0;
-  static const _crosshairStrokeWidth = 1.5;
-  static const _crosshairColor = Color(0xFFFF0000);
   static const _defaultHitFraction = 0.5;
 
   const FishDemo({super.key});
@@ -108,7 +106,7 @@ class _FishDemoState extends State<FishDemo> {
               ? RawImage(image: _sourceImage, fit: BoxFit.contain)
               : const SizedBox.shrink(),
         ),
-        Positioned.fill(child: CustomPaint(painter: _CrosshairPainter(
+        Positioned.fill(child: CustomPaint(painter: CrosshairPainter(
           fractionX: _hitFractionX,
           fractionY: _hitFractionY,
         ))),
@@ -202,30 +200,4 @@ class _FishDemoState extends State<FishDemo> {
     final warped = applyFisheyeWarp(pixels, width, height, hitX, hitY, rMax);
     return imageFromBytes(warped, width, height);
   }
-}
-
-/// Paints a small red crosshair at the fractional position ([fractionX], [fractionY]).
-class _CrosshairPainter extends CustomPainter {
-  final double fractionX;
-  final double fractionY;
-
-  const _CrosshairPainter({required this.fractionX, required this.fractionY});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = fractionX * size.width;
-    final cy = fractionY * size.height;
-    final r = FishDemo._crosshairRadius;
-    final paint = Paint()
-      ..color = FishDemo._crosshairColor
-      ..strokeWidth = FishDemo._crosshairStrokeWidth
-      ..style = PaintingStyle.stroke;
-    canvas.drawLine(Offset(cx - r, cy), Offset(cx + r, cy), paint);
-    canvas.drawLine(Offset(cx, cy - r), Offset(cx, cy + r), paint);
-    canvas.drawCircle(Offset(cx, cy), r, paint);
-  }
-
-  @override
-  bool shouldRepaint(_CrosshairPainter old) =>
-      old.fractionX != fractionX || old.fractionY != fractionY;
 }
