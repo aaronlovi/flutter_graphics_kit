@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../constants.dart';
 import '../../utils.dart';
 import '../../widgets/slider_control.dart';
 
@@ -25,10 +26,9 @@ class Bounce1bDemo extends StatefulWidget {
   static const _backgroundRectCount = 10;
   static const _minBackgroundRectSize = 10.0;
   static const _backgroundRectSizeFraction = 1.0 / 3.0;
-  static const _grayColorIndex = 7;
-  static const _qbColorCount = 15;
   static const _fpsDisplayFontSize = 13.0;
   static const _fpsDecimalPlaces = 1;
+  static const _backgroundColor = Color(0xFFFFFFFF);
 
   const Bounce1bDemo({super.key});
 
@@ -50,26 +50,6 @@ class _Bounce1bDemoState extends State<Bounce1bDemo> {
 
   /// Pre-rendered background image (the VB6 "saved bitmap bytes").
   ui.Image? _backgroundImage;
-
-  /// QBColor palette (VB6 standard 16 colors).
-  static const _qbColors = [
-    Color(0xFF000000), // 0 - black
-    Color(0xFF000080), // 1 - dark blue
-    Color(0xFF008000), // 2 - dark green
-    Color(0xFF008080), // 3 - dark cyan
-    Color(0xFF800000), // 4 - dark red
-    Color(0xFF800080), // 5 - dark magenta
-    Color(0xFF808000), // 6 - dark yellow / olive
-    Color(0xFFC0C0C0), // 7 - light gray (skipped for ball colors)
-    Color(0xFF808080), // 8 - dark gray
-    Color(0xFF0000FF), // 9 - blue
-    Color(0xFF00FF00), // 10 - green
-    Color(0xFF00FFFF), // 11 - cyan
-    Color(0xFFFF0000), // 12 - red
-    Color(0xFFFF00FF), // 13 - magenta
-    Color(0xFFFFFF00), // 14 - yellow
-    Color(0xFFFFFFFF), // 15 - white
-  ];
 
   @override
   void dispose() {
@@ -210,7 +190,7 @@ class _Bounce1bDemoState extends State<Bounce1bDemo> {
     // White background.
     canvas.drawRect(
       Rect.fromLTWH(0, 0, width, height),
-      Paint()..color = const Color(0xFFFFFFFF),
+      Paint()..color = Bounce1bDemo._backgroundColor,
     );
 
     // Random rectangles matching VB6 DrawBackground().
@@ -226,8 +206,8 @@ class _Bounce1bDemoState extends State<Bounce1bDemo> {
               Bounce1bDemo._backgroundRectSizeFraction;
       final x = rng.nextDouble() * width;
       final y = rng.nextDouble() * height;
-      final colorIndex = rng.nextInt(_qbColors.length);
-      rectPaint.color = _qbColors[colorIndex];
+      final colorIndex = rng.nextInt(qbColors.length);
+      rectPaint.color = qbColors[colorIndex];
       canvas.drawRect(Rect.fromLTWH(x, y, rectWidth, rectHeight), rectPaint);
     }
 
@@ -255,17 +235,13 @@ class _Bounce1bDemoState extends State<Bounce1bDemo> {
                   Bounce1bDemo._maxVelocity)
               .toDouble();
 
-      // Pick a color, skipping index 7 (gray) like the VB6 code.
-      var colorIndex = rng.nextInt(Bounce1bDemo._qbColorCount);
-      if (colorIndex >= Bounce1bDemo._grayColorIndex) colorIndex++;
-
       return _Ball(
         x: x,
         y: y,
         dx: dx,
         dy: dy,
         radius: r,
-        color: _qbColors[colorIndex],
+        color: qbColors[rng.nextInt(qbColors.length)],
       );
     });
   }
@@ -335,7 +311,7 @@ class _BounceBitmapPainter extends CustomPainter {
     } else {
       canvas.drawRect(
         Offset.zero & size,
-        Paint()..color = const Color(0xFFFFFFFF),
+        Paint()..color = Bounce1bDemo._backgroundColor,
       );
     }
 

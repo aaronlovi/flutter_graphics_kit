@@ -52,6 +52,33 @@ Offset pointOnEllipse(Rect bounds, double angle) {
   return Offset(cx + rx * cos(angle), cy + ry * sin(angle));
 }
 
+/// Builds a closed [Path] tracing a regular polygon with [sides] vertices,
+/// centered at [center] with the given [radius]. The first vertex is placed
+/// at [startAngle] radians (default 0, pointing right) and subsequent
+/// vertices are equally spaced around the circle.
+Path regularPolygonPath(
+  Offset center,
+  double radius,
+  int sides, {
+  double startAngle = 0,
+}) {
+  final path = Path();
+  for (var i = 0; i < sides; i++) {
+    final angle = startAngle + i * 2 * pi / sides;
+    final point = Offset(
+      center.dx + radius * cos(angle),
+      center.dy + radius * sin(angle),
+    );
+    if (i == 0) {
+      path.moveTo(point.dx, point.dy);
+    } else {
+      path.lineTo(point.dx, point.dy);
+    }
+  }
+  path.close();
+  return path;
+}
+
 /// Builds a [Path] tracing a circular arc from [startAngle] to [endAngle]
 /// (in radians) around center ([cx], [cy]) with the given [radius].
 ///

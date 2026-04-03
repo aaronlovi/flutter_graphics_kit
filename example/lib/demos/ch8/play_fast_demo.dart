@@ -3,12 +3,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../constants.dart';
 import '../../utils.dart';
 import '../../widgets/compact_radio_group.dart';
 import '../../widgets/slider_control.dart';
-
-/// Playback mode for the frame animation.
-enum _PlayMode { oneTime, reversing, looping }
 
 /// Replicates vb_reference/Ch8/PlayFast.frm — pre-renders animation frames
 /// into memory, then plays them back as fast as possible using a Ticker,
@@ -34,6 +32,8 @@ class PlayFastDemo extends StatefulWidget {
   static const _xBounceMultiplier = 3.0;
   static const _yBounceMultiplier = 2.0;
   static const _yieldInterval = 5;
+  static const _secondsPrecision = 2;
+  static const _fpsPrecision = 1;
 
   const PlayFastDemo({super.key});
 
@@ -44,7 +44,7 @@ class PlayFastDemo extends StatefulWidget {
 class _PlayFastDemoState extends State<PlayFastDemo>
     with SingleTickerProviderStateMixin {
   int _frameCount = PlayFastDemo._defaultFrameCount;
-  var _playMode = _PlayMode.oneTime;
+  var _playMode = PlaybackMode.oneTime;
   List<ui.Image>? _frames;
   int _currentFrame = 0;
   bool _playing = false;
@@ -121,11 +121,11 @@ class _PlayFastDemoState extends State<PlayFastDemo>
         : (v) => setState(() => _frameCount = v.round()),
   );
 
-  Widget _buildPlayModeRadio() => CompactRadioGroup<_PlayMode>(
+  Widget _buildPlayModeRadio() => CompactRadioGroup<PlaybackMode>(
     label: 'Playback Mode',
     value: _playMode,
-    items: _PlayMode.values,
-    nameOf: _playModeName,
+    items: PlaybackMode.values,
+    nameOf: (m) => m.label,
     onChanged: _playing
         ? (_) {}
         : (v) => setState(() => _playMode = v),
@@ -174,12 +174,6 @@ class _PlayFastDemoState extends State<PlayFastDemo>
           )
         : const SizedBox.shrink(),
   );
-
-  String _playModeName(_PlayMode mode) => switch (mode) {
-    _PlayMode.oneTime => 'One time',
-    _PlayMode.reversing => 'Reversing',
-    _PlayMode.looping => 'Looping',
-  };
 
   void _disposeFrames() {
     if (_frames == null) return;
@@ -342,14 +336,14 @@ class _PlayFastDemoState extends State<PlayFastDemo>
     _framesPlayed++;
 
     switch (_playMode) {
-      case _PlayMode.oneTime:
+      case PlaybackMode.oneTime:
         _currentFrame++;
         if (_currentFrame >= totalFrames) {
           _finishPlayback();
           return;
         }
 
-      case _PlayMode.reversing:
+      case PlaybackMode.reversing:
         _currentFrame += _direction;
         if (_currentFrame >= totalFrames) {
           _direction = -1;
@@ -359,7 +353,7 @@ class _PlayFastDemoState extends State<PlayFastDemo>
           _currentFrame = 1;
         }
 
-      case _PlayMode.looping:
+      case PlaybackMode.looping:
         _currentFrame = (_currentFrame + 1) % totalFrames;
     }
 
@@ -375,14 +369,7 @@ class _PlayFastDemoState extends State<PlayFastDemo>
     setState(() => _playing = false);
   }
 
-  void _finishPlayback() {
-    _ticker?.stop();
-    _ticker?.dispose();
-    _ticker = null;
-
-    _showResults();
-    setState(() => _playing = false);
-  }
+  void _finishPlayback() => _stop();
 
   void _showResults() {
     if (_playStartTime == null || _framesPlayed == 0) return;
@@ -394,8 +381,8 @@ class _PlayFastDemoState extends State<PlayFastDemo>
     final fps = _framesPlayed / seconds;
     setState(() {
       _resultText = '$_framesPlayed frames / '
-          '${seconds.toStringAsFixed(2)} sec\n'
-          '${fps.toStringAsFixed(1)} frames/sec';
+          '${seconds.toStringAsFixed(PlayFastDemo._secondsPrecision)} sec\n'
+          '${fps.toStringAsFixed(PlayFastDemo._fpsPrecision)} frames/sec';
     });
   }
 }

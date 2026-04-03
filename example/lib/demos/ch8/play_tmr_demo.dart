@@ -14,11 +14,11 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+import '../../constants.dart';
 import '../../widgets/compact_radio_group.dart';
 import '../../widgets/slider_control.dart';
-
-enum _PlaybackMode { oneTime, reversing, looping }
 
 /// Timer-driven frame animation demo with live-adjustable speed.
 class PlayTmrDemo extends StatefulWidget {
@@ -48,7 +48,7 @@ class PlayTmrDemo extends StatefulWidget {
   static const _overlayBorderRadius = 4.0;
   static const _statsFontSize = 13.0;
   static const _controlPanelWidth = 210.0;
-  static const _millisPerSecond = 1000;
+  static const _statsPrecision = 2;
 
   const PlayTmrDemo({super.key});
 
@@ -61,7 +61,7 @@ class _PlayTmrDemoState extends State<PlayTmrDemo> {
   int _currentFrame = 0;
   int _frameCount = PlayTmrDemo._defaultFrameCount;
   int _fps = PlayTmrDemo._defaultFps;
-  _PlaybackMode _mode = _PlaybackMode.oneTime;
+  PlaybackMode _mode = PlaybackMode.oneTime;
   bool _isPlaying = false;
   bool _isGenerating = false;
   bool _runForward = true;
@@ -141,11 +141,11 @@ class _PlayTmrDemoState extends State<PlayTmrDemo> {
     onChanged: _onFpsChanged,
   );
 
-  Widget _buildModeSelector() => CompactRadioGroup<_PlaybackMode>(
+  Widget _buildModeSelector() => CompactRadioGroup<PlaybackMode>(
     label: 'Playback Mode',
     value: _mode,
-    items: _PlaybackMode.values,
-    nameOf: _playbackModeName,
+    items: PlaybackMode.values,
+    nameOf: (m) => m.label,
     onChanged: (v) => setState(() => _mode = v),
   );
 
@@ -223,13 +223,7 @@ class _PlayTmrDemoState extends State<PlayTmrDemo> {
   );
 
   int get _frameDurationMs =>
-      (PlayTmrDemo._millisPerSecond / _fps).round();
-
-  String _playbackModeName(_PlaybackMode mode) => switch (mode) {
-    _PlaybackMode.oneTime => 'One time',
-    _PlaybackMode.reversing => 'Reversing',
-    _PlaybackMode.looping => 'Looping',
-  };
+      (Duration.millisecondsPerSecond / _fps).round();
 
   void _onFrameCountChanged(double value) {
     if (_isPlaying) return;
@@ -278,13 +272,13 @@ class _PlayTmrDemoState extends State<PlayTmrDemo> {
     _timer = null;
     final elapsed = DateTime.now().difference(_startTime!);
     final seconds =
-        elapsed.inMilliseconds / PlayTmrDemo._millisPerSecond;
+        elapsed.inMilliseconds / Duration.millisecondsPerSecond;
     final actualFps = seconds > 0 ? _framesPlayed / seconds : 0.0;
     setState(() {
       _isPlaying = false;
       _statsText = '$_framesPlayed frames / '
-          '${seconds.toStringAsFixed(2)} sec\n'
-          '${actualFps.toStringAsFixed(2)} frames/sec';
+          '${seconds.toStringAsFixed(PlayTmrDemo._statsPrecision)} sec\n'
+          '${actualFps.toStringAsFixed(PlayTmrDemo._statsPrecision)} frames/sec';
     });
   }
 
@@ -296,14 +290,14 @@ class _PlayTmrDemoState extends State<PlayTmrDemo> {
         _currentFrame++;
         if (_currentFrame >= _frames.length) {
           switch (_mode) {
-            case _PlaybackMode.oneTime:
+            case PlaybackMode.oneTime:
               _currentFrame = _frames.length - 1;
               _stopAnimation();
               return;
-            case _PlaybackMode.reversing:
+            case PlaybackMode.reversing:
               _runForward = false;
               _currentFrame = _frames.length - 2;
-            case _PlaybackMode.looping:
+            case PlaybackMode.looping:
               _currentFrame = 0;
           }
         }
@@ -407,21 +401,7 @@ class _PlayTmrDemoState extends State<PlayTmrDemo> {
     double angle,
     Color color,
   ) {
-    final path = Path();
-    for (var i = 0; i < sides; i++) {
-      final a = angle + i * 2 * pi / sides;
-      final point = Offset(
-        center.dx + radius * cos(a),
-        center.dy + radius * sin(a),
-      );
-      if (i == 0) {
-        path.moveTo(point.dx, point.dy);
-      } else {
-        path.lineTo(point.dx, point.dy);
-      }
-    }
-    path.close();
-
+    final path = regularPolygonPath(center, radius, sides, startAngle: angle);
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke

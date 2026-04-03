@@ -303,6 +303,8 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
     );
 
     final picture = recorder.endRecording();
-    return picture.toImage(size.toInt(), size.toInt());
+    final image = await picture.toImage(size.toInt(), size.toInt());
+    picture.dispose();
+    return image;
   }
 }

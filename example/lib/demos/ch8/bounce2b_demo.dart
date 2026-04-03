@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../constants.dart';
 import '../../utils.dart';
 import '../../widgets/slider_control.dart';
 
@@ -29,29 +30,10 @@ class Bounce2bDemo extends StatefulWidget {
   static const _controlPanelWidth = 220.0;
   static const _fpsDisplayFontSize = 12.0;
   static const _ballStrokeWidth = 1.5;
+  static const _fpsDecimalPlaces = 1;
   static const _fpsUpdateInterval = Duration(seconds: 1);
   static const _microsecondsPerSecond = 1000000;
-
-  /// VB6 QBColor palette (0-15), excluding index 7 (light gray, used as
-  /// background in VB6) to ensure ball visibility.
-  static const _qbColors = [
-    Color(0xFF000000), // 0 - black
-    Color(0xFF000080), // 1 - dark blue
-    Color(0xFF008000), // 2 - dark green
-    Color(0xFF008080), // 3 - dark cyan
-    Color(0xFF800000), // 4 - dark red
-    Color(0xFF800080), // 5 - dark magenta
-    Color(0xFF808000), // 6 - dark yellow
-    // index 7 skipped (light gray)
-    Color(0xFF808080), // 8 - dark gray
-    Color(0xFF0000FF), // 9 - blue
-    Color(0xFF00FF00), // 10 - green
-    Color(0xFF00FFFF), // 11 - cyan
-    Color(0xFFFF0000), // 12 - red
-    Color(0xFFFF00FF), // 13 - magenta
-    Color(0xFFFFFF00), // 14 - yellow
-    Color(0xFFFFFFFF), // 15 - white
-  ];
+  static const _backgroundColor = Color(0xFFFFFFFF);
 
   const Bounce2bDemo({super.key});
 
@@ -171,7 +153,7 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
         ),
         const SizedBox(height: 16),
         Text(
-          'Actual FPS: ${_actualFps.toStringAsFixed(1)}',
+          'Actual FPS: ${_actualFps.toStringAsFixed(Bounce2bDemo._fpsDecimalPlaces)}',
           style: const TextStyle(fontSize: Bounce2bDemo._fpsDisplayFontSize),
         ),
         Text(
@@ -217,7 +199,7 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
         dy: (rng.nextDouble() * 2 - 1) * Bounce2bDemo._maxInitialSpeed,
         radius: radius,
         color:
-            Bounce2bDemo._qbColors[rng.nextInt(Bounce2bDemo._qbColors.length)],
+            qbColors[rng.nextInt(qbColors.length)],
       );
     });
   }
@@ -236,7 +218,7 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
     // White base.
     canvas.drawRect(
       Offset.zero & _courtSize,
-      Paint()..color = const Color(0xFFFFFFFF),
+      Paint()..color = Bounce2bDemo._backgroundColor,
     );
 
     // Random rectangles.
@@ -249,7 +231,7 @@ class _Bounce2bDemoState extends State<Bounce2bDemo>
       final x = rng.nextDouble() * w;
       final y = rng.nextDouble() * h;
       paint.color =
-          Bounce2bDemo._qbColors[rng.nextInt(Bounce2bDemo._qbColors.length)];
+          qbColors[rng.nextInt(qbColors.length)];
       canvas.drawRect(Rect.fromLTWH(x, y, rectW, rectH), paint);
     }
 
@@ -348,7 +330,7 @@ class _BouncePainter extends CustomPainter {
     } else {
       canvas.drawRect(
         Offset.zero & size,
-        Paint()..color = const Color(0xFFFFFFFF),
+        Paint()..color = Bounce2bDemo._backgroundColor,
       );
     }
 

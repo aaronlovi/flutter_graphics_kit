@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+import '../../constants.dart';
 import '../../utils.dart';
 import '../../widgets/slider_control.dart';
 
@@ -28,31 +30,8 @@ class Bounce1Demo extends StatefulWidget {
   static const _controlPanelWidth = 220.0;
   static const _fpsDisplayFontSize = 12.0;
   static const _fpsDecimalPlaces = 1;
-  static const _grayColorIndex = 7;
-  static const _qbColorCountExcludingGray = 15;
   static const _fpsUpdateIntervalMs = 1000;
   static const _backgroundColor = Color(0xFFFFFFFF);
-
-  /// VB6 QBColor palette (0-15), excluding index 7 (light gray) to ensure
-  /// ball visibility against the white background.
-  static const _qbColors = [
-    Color(0xFF000000), // 0 - black
-    Color(0xFF000080), // 1 - dark blue
-    Color(0xFF008000), // 2 - dark green
-    Color(0xFF008080), // 3 - dark cyan
-    Color(0xFF800000), // 4 - dark red
-    Color(0xFF800080), // 5 - dark magenta
-    Color(0xFF808000), // 6 - dark yellow
-    // index 7 skipped (light gray)
-    Color(0xFF808080), // 8 - dark gray
-    Color(0xFF0000FF), // 9 - blue
-    Color(0xFF00FF00), // 10 - green
-    Color(0xFF00FFFF), // 11 - cyan
-    Color(0xFFFF0000), // 12 - red
-    Color(0xFFFF00FF), // 13 - magenta
-    Color(0xFFFFFF00), // 14 - yellow
-    Color(0xFFFFFFFF), // 15 - white
-  ];
 
   const Bounce1Demo({super.key});
 
@@ -78,18 +57,11 @@ class _Ball {
   });
 }
 
-class _BackgroundRect {
-  final Rect rect;
-  final Color color;
-
-  const _BackgroundRect(this.rect, this.color);
-}
-
 class _Bounce1DemoState extends State<Bounce1Demo> {
   int _numBalls = Bounce1Demo._defaultNumBalls;
   int _targetFps = Bounce1Demo._defaultFps;
   List<_Ball> _balls = [];
-  List<_BackgroundRect> _backgroundRects = [];
+  List<ColoredRect> _backgroundRects = [];
   Timer? _timer;
   bool _playing = false;
   int _frameCount = 0;
@@ -121,7 +93,7 @@ class _Bounce1DemoState extends State<Bounce1Demo> {
 
   Widget _buildCourt() => LayoutBuilder(
     builder: (context, constraints) {
-      final newSize = Size(constraints.maxWidth, constraints.maxHeight);
+      final newSize = constraints.biggest;
       if (!_playing) _courtSize = newSize;
       return ClipRect(
         child: CustomPaint(
@@ -255,18 +227,13 @@ class _Bounce1DemoState extends State<Bounce1Demo> {
                   Bounce1Demo._maxInitialSpeed)
               .toDouble();
 
-      // Pick a color, skipping index 7 (gray) like the VB6 code.
-      var colorIndex =
-          rng.nextInt(Bounce1Demo._qbColorCountExcludingGray);
-      if (colorIndex >= Bounce1Demo._grayColorIndex) colorIndex++;
-
       return _Ball(
         x: x,
         y: y,
         dx: dx,
         dy: dy,
         radius: radius,
-        color: Bounce1Demo._qbColors[colorIndex],
+        color: qbColors[rng.nextInt(qbColors.length)],
       );
     });
   }
@@ -283,9 +250,9 @@ class _Bounce1DemoState extends State<Bounce1Demo> {
             rng.nextDouble() * h * Bounce1Demo._backgroundDimensionFraction;
         final x = rng.nextDouble() * w;
         final y = rng.nextDouble() * h;
-        return _BackgroundRect(
-          Rect.fromLTWH(x, y, rectW, rectH),
-          Bounce1Demo._qbColors[rng.nextInt(Bounce1Demo._qbColors.length)],
+        return ColoredRect(
+          rect: Rect.fromLTWH(x, y, rectW, rectH),
+          color: qbColors[rng.nextInt(qbColors.length)],
         );
       },
     );
@@ -319,7 +286,7 @@ class _Bounce1DemoState extends State<Bounce1Demo> {
 
 class _BouncePainter extends CustomPainter {
   final List<_Ball> balls;
-  final List<_BackgroundRect> backgroundRects;
+  final List<ColoredRect> backgroundRects;
 
   const _BouncePainter({
     required this.balls,

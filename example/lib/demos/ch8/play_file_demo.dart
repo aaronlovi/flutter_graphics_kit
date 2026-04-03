@@ -28,6 +28,7 @@ class PlayFileDemo extends StatefulWidget {
   static const controlsPanelWidth = 220.0;
   static const frameCounterFontSize = 13.0;
   static const degreesPerRevolution = 360.0;
+  static const statsPrecision = 2;
 
   const PlayFileDemo({super.key});
 
@@ -285,8 +286,8 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
       _playing = false;
       if (elapsed > 0) {
         _statusText =
-            '$_totalPlayed frames / ${elapsed.toStringAsFixed(2)} sec\n'
-            '${(_totalPlayed / elapsed).toStringAsFixed(2)} frames/sec';
+            '$_totalPlayed frames / ${elapsed.toStringAsFixed(PlayFileDemo.statsPrecision)} sec\n'
+            '${(_totalPlayed / elapsed).toStringAsFixed(PlayFileDemo.statsPrecision)} frames/sec';
       }
     });
   }

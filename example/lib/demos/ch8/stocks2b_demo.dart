@@ -30,7 +30,6 @@ class Stocks2bDemo extends StatefulWidget {
   static const _stockStrokeWidth = 2.0;
   static const _fallbackHeight = 400.0;
   static const _controlPanelHeight = 200.0;
-  static const _msPerSecond = 1000;
 
   /// Colors for stock lines, cycling through for each stock index.
   static const _stockColors = [
@@ -195,7 +194,7 @@ class _Stocks2bDemoState extends State<Stocks2bDemo>
     if (!_playing) return;
 
     final frameDuration = Duration(
-      milliseconds: (Stocks2bDemo._msPerSecond / _fps).round(),
+      milliseconds: (Duration.millisecondsPerSecond / _fps).round(),
     );
     if (elapsed - _lastFrameTime < frameDuration) return;
     _lastFrameTime = elapsed;
