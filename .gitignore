@@ -33,8 +33,9 @@ migrate_working_dir/
 # Integration test screenshots (generated, not part of the package)
 example/integration_test/screenshots/
 
-# Golden test output (generated, not part of the package)
-test/golden/*.png
+# Golden test output (manual renders, not part of the package)
+test/golden/curve_text_output.png
+# Golden reference files (stretch_*.png) are tracked — needed by matchesGoldenFile tests
 
 # VB6 reference code (not part of the package)
 /vb_reference/

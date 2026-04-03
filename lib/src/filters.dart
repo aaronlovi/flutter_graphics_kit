@@ -554,6 +554,12 @@ Uint8List bilinearEnlarge(
   const colorChannels = 3; // R, G, B — alpha handled separately
   const maxValue = 255;
 
+  // A 1×N or N×1 source has no second pixel along that axis to interpolate
+  // with, so fill the output with the single source pixel's colour.
+  if (inWidth <= 1 || inHeight <= 1) {
+    return _fillFromSinglePixel(pixels, outWidth, outHeight);
+  }
+
   final xScale = outWidth / (inWidth - 1);
   final yScale = outHeight / (inHeight - 1);
 
@@ -642,6 +648,10 @@ Uint8List areaAverageReduce(
 ) {
   const rgbaStride = 4;
   const maxValue = 255;
+
+  if (inWidth <= 1 || inHeight <= 1) {
+    return _fillFromSinglePixel(pixels, outWidth, outHeight);
+  }
 
   final xScale = outWidth / (inWidth - 1);
   final yScale = outHeight / (inHeight - 1);
@@ -977,4 +987,25 @@ Uint8List cropPixels(
     }
   }
   return crop;
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+/// Fills an output buffer of [outWidth] × [outHeight] with the colour of the
+/// first pixel in [pixels]. Used by [bilinearEnlarge] and [areaAverageReduce]
+/// when the source has a degenerate dimension (1×N or N×1).
+Uint8List _fillFromSinglePixel(Uint8List pixels, int outWidth, int outHeight) {
+  const rgbaStride = 4;
+  final result = Uint8List(outWidth * outHeight * rgbaStride);
+  final r = pixels[0];
+  final g = pixels[1];
+  final b = pixels[2];
+  final a = pixels[3];
+  for (var i = 0; i < result.length; i += rgbaStride) {
+    result[i] = r;
+    result[i + 1] = g;
+    result[i + 2] = b;
+    result[i + 3] = a;
+  }
+  return result;
 }

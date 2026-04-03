@@ -153,6 +153,78 @@ void main() {
       expect(_getPixel(pixels, 5, 2, 2), [50, 50, 50, 255]);
     });
 
+    test('does not fill diagonally connected regions', () {
+      // 5x5 black buffer with two white pixels connected only diagonally
+      final pixels = _makeBuffer(5, 5, 0, 0, 0, 255);
+      // Set (1,1) and (2,2) to white
+      final i1 = (1 * 5 + 1) * 4;
+      pixels[i1] = 255;
+      pixels[i1 + 1] = 255;
+      pixels[i1 + 2] = 255;
+      final i2 = (2 * 5 + 2) * 4;
+      pixels[i2] = 255;
+      pixels[i2 + 1] = 255;
+      pixels[i2 + 2] = 255;
+
+      // Fill starting at (1,1)
+      floodFill(pixels,
+          width: 5, height: 5, startX: 1, startY: 1,
+          fillColor: 0xFFFF0000);
+
+      // (1,1) should be filled red
+      expect(_getPixel(pixels, 5, 1, 1), [255, 0, 0, 255]);
+      // (2,2) should remain white — not 4-connected to (1,1)
+      expect(_getPixel(pixels, 5, 2, 2), [255, 255, 255, 255]);
+    });
+
+    test('fills through 1-pixel-wide horizontal corridor', () {
+      // 10x5 buffer with walls leaving a 1-pixel corridor at y=2
+      final pixels = _makeBuffer(10, 5, 255, 255, 255, 255);
+      // Draw walls: black at y=1 and y=3 (except a gap at x=5 for the corridor)
+      for (var x = 0; x < 10; x++) {
+        _drawHLine(pixels, 10, 1, 0, 9, 0, 0, 0, 255); // wall at y=1
+        _drawHLine(pixels, 10, 3, 0, 9, 0, 0, 0, 255); // wall at y=3
+      }
+      // Open corridors at the walls: clear x=5 at y=1 and y=3
+      final gap1 = (1 * 10 + 5) * 4;
+      pixels[gap1] = 255; pixels[gap1 + 1] = 255; pixels[gap1 + 2] = 255;
+      final gap3 = (3 * 10 + 5) * 4;
+      pixels[gap3] = 255; pixels[gap3 + 1] = 255; pixels[gap3 + 2] = 255;
+
+      // Fill from top (0,0) — should reach through gaps to y=2 and y=4
+      floodFill(pixels,
+          width: 10, height: 5, startX: 0, startY: 0,
+          fillColor: 0xFFFF0000);
+
+      // Top row should be filled
+      expect(_getPixel(pixels, 10, 0, 0), [255, 0, 0, 255]);
+      // Gap at (5,1) should be filled
+      expect(_getPixel(pixels, 10, 5, 1), [255, 0, 0, 255]);
+      // Middle corridor should be filled
+      expect(_getPixel(pixels, 10, 5, 2), [255, 0, 0, 255]);
+    });
+
+    test('tolerance applies per-channel including alpha', () {
+      final pixels = _makeBuffer(3, 1, 100, 100, 100, 255);
+      // Set pixel 1 to same RGB but different alpha
+      pixels[4 + 3] = 200; // alpha = 200
+
+      // Low tolerance (5) should stop at the alpha difference (|255-200| = 55)
+      final low = Uint8List.fromList(pixels);
+      floodFill(low,
+          width: 3, height: 1, startX: 0, startY: 0,
+          fillColor: 0xFFFF0000, tolerance: 5);
+      expect(_getPixel(low, 3, 0, 0), [255, 0, 0, 255]); // filled
+      expect(_getPixel(low, 3, 1, 0)[0], 100); // NOT filled
+
+      // High tolerance (60) should fill through
+      final high = Uint8List.fromList(pixels);
+      floodFill(high,
+          width: 3, height: 1, startX: 0, startY: 0,
+          fillColor: 0xFFFF0000, tolerance: 60);
+      expect(_getPixel(high, 3, 1, 0), [255, 0, 0, 255]); // filled
+    });
+
     test('fills single pixel', () {
       final pixels = _makeBuffer(1, 1, 255, 255, 255, 255);
       floodFill(pixels,
