@@ -132,6 +132,37 @@ void main() {
       }
     });
 
+    test('fractional screen-coordinate range (stocks pattern)', () {
+      // Mimics stocks demo: map data 0-100 to screen with padding fractions
+      final mapper = RangeMapper(
+        inputMin: 0,
+        inputMax: 100,
+        outputMin: 400 * 0.95, // bottom (high y = low data)
+        outputMax: 400 * 0.05, // top (low y = high data)
+      );
+      // Midpoint data (50) should map to screen midpoint
+      expect(mapper.map(50), closeTo(200, 1));
+      // Min data (0) should map to bottom
+      expect(mapper.map(0), closeTo(380, 1));
+      // Max data (100) should map to top
+      expect(mapper.map(100), closeTo(20, 1));
+    });
+
+    test('sequential mapping produces consistent results', () {
+      final mapper = RangeMapper(
+        inputMin: 0,
+        inputMax: 100,
+        outputMin: 0,
+        outputMax: 500,
+      );
+      // Map many values in sequence (animation pattern)
+      for (var i = 0; i <= 100; i++) {
+        final value = i.toDouble();
+        final mapped = mapper.map(value);
+        expect(mapped, closeTo(value * 5, 1e-10));
+      }
+    });
+
     test('round-trip with flipped range', () {
       final mapper = RangeMapper(
         inputMin: 0,

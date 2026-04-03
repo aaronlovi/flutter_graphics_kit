@@ -188,6 +188,20 @@ void main() {
       );
     });
 
+    test('varying startAngle produces valid paths across full rotation', () {
+      const sides = 5;
+      const radius = 50.0;
+      const center = Offset(100, 100);
+      const steps = 60;
+      for (var i = 0; i < steps; i++) {
+        final angle = 2 * pi * i / steps;
+        final path = regularPolygonPath(center, radius, sides, startAngle: angle);
+        final metrics = path.computeMetrics().toList();
+        expect(metrics.length, 1, reason: 'angle=$angle');
+        expect(metrics.first.length, greaterThan(0), reason: 'angle=$angle');
+      }
+    });
+
     test('large side count approximates circle', () {
       const radius = 100.0;
       final path = regularPolygonPath(const Offset(0, 0), radius, 360);
