@@ -11,6 +11,7 @@ import '../../widgets/filter_dropdown.dart';
 import '../../widgets/kernel_display.dart';
 import '../../widgets/labeled_image_box.dart';
 import 'filter_entries.dart';
+import 'filter_demo_support.dart';
 
 enum _MaskType { circle, invertedCircle, horizontal, vertical, halfAndHalf }
 
@@ -18,7 +19,7 @@ enum _MaskType { circle, invertedCircle, horizontal, vertical, halfAndHalf }
 /// selectively using a greyscale mask. Black mask pixels apply the filter
 /// fully; white pixels keep the original; grey values blend proportionally.
 class MaskedFilterDemo extends StatefulWidget {
-  static const _imageSize = 150.0;
+  static const _imageSize = 225.0;
 
   const MaskedFilterDemo({super.key});
 
@@ -35,6 +36,7 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
   int _selectedFilterIdx = 0;
   List<List<double>>? _customKernel;
   _MaskType _maskType = _MaskType.circle;
+  FilterDemoSourceKind _customSourceKind = FilterDemoSourceKind.defaultSource;
 
   @override
   void initState() {
@@ -74,10 +76,14 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
           selectedIndex: _selectedFilterIdx,
           onChanged: _onFilterChanged,
         ),
+        if (filterEntries[_selectedFilterIdx].isCustom) ...[
+          const SizedBox(height: 12),
+          _buildCustomSourcePicker(),
+        ],
         const SizedBox(height: 12),
         _buildMaskSelector(),
         const SizedBox(height: 12),
-        _buildImagesRow(),
+        _buildContentRow(),
       ],
     ),
   );
@@ -90,6 +96,14 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
     onChanged: _onMaskTypeChanged,
   );
 
+  Widget _buildCustomSourcePicker() => CompactRadioGroup<FilterDemoSourceKind>(
+    label: 'Source Image',
+    value: _customSourceKind,
+    items: FilterDemoSourceKind.values,
+    nameOf: filterDemoSourceKindLabel,
+    onChanged: _onCustomSourceChanged,
+  );
+
   String _maskTypeName(_MaskType m) => switch (m) {
     _MaskType.circle => 'Circle',
     _MaskType.invertedCircle => 'Inv. Circle',
@@ -98,7 +112,22 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
     _MaskType.halfAndHalf => 'Half & Half',
   };
 
+  Widget _buildContentRow() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildImagesRow(),
+        if (shouldShowKernelDisplay(filterEntries[_selectedFilterIdx])) ...[
+          const SizedBox(width: 16),
+          _buildKernelDisplay(),
+        ],
+      ],
+    ),
+  );
+
   Widget _buildImagesRow() => Row(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       LabeledImageBox(
@@ -118,27 +147,40 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
         image: _resultImage,
         size: MaskedFilterDemo._imageSize,
       ),
-      const SizedBox(width: 24),
-      KernelDisplay(
-        entry: filterEntries[_selectedFilterIdx],
-        customKernel: _customKernel,
-        onKernelChanged: (kernel) {
-          setState(() => _customKernel = kernel);
-          _applyFilter();
-        },
-      ),
     ],
+  );
+
+  Widget _buildKernelDisplay() => KernelDisplay(
+    entry: filterEntries[_selectedFilterIdx],
+    customKernel: _customKernel,
+    onKernelChanged: (kernel) {
+      setState(() => _customKernel = kernel);
+      _applyFilter();
+    },
   );
 
   void _onFilterChanged(int? idx) {
     if (idx == null) return;
+    final shouldRegenerate =
+        _sourceKindFor(filterEntries[idx]) !=
+        _sourceKindFor(filterEntries[_selectedFilterIdx]);
     setState(() => _selectedFilterIdx = idx);
+    if (shouldRegenerate) {
+      _regenerate();
+      return;
+    }
     _applyFilter();
   }
 
   void _onMaskTypeChanged(_MaskType m) {
     setState(() => _maskType = m);
     _regenerateMask();
+  }
+
+  void _onCustomSourceChanged(FilterDemoSourceKind sourceKind) {
+    if (sourceKind == _customSourceKind) return;
+    setState(() => _customSourceKind = sourceKind);
+    _regenerate();
   }
 
   void _regenerate() {
@@ -156,7 +198,10 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
   }
 
   Future<void> _generateSourceImage() async {
-    final image = await generateRandomShapesImage(size: MaskedFilterDemo._imageSize);
+    final image = await generateFilterDemoSourceImage(
+      _sourceKindFor(filterEntries[_selectedFilterIdx]),
+      size: MaskedFilterDemo._imageSize,
+    );
     if (!mounted) {
       image.dispose();
       return;
@@ -169,6 +214,7 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
     }
 
     setState(() {
+      _sourceImage?.dispose();
       _sourceImage = image;
       _sourcePixels = byteData!.buffer.asUint8List();
     });
@@ -197,8 +243,12 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
     _applyFilter();
   }
 
+  FilterDemoSourceKind _sourceKindFor(FilterEntry entry) =>
+      filterDemoSourceKindForEntry(entry, customSourceKind: _customSourceKind);
+
   Future<void> _applyFilter() async {
-    if (_sourcePixels == null || _maskPixels == null || _sourceImage == null) return;
+    if (_sourcePixels == null || _maskPixels == null || _sourceImage == null)
+      return;
     final entry = filterEntries[_selectedFilterIdx];
     if (entry.isHeader) return;
 
@@ -256,12 +306,16 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
     _MaskType type,
   ) => switch (type) {
     _MaskType.circle =>
-      (sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / maxDist * channelValueMax)
+      (sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) /
+              maxDist *
+              channelValueMax)
           .clamp(0, channelValueMax)
           .round(),
     _MaskType.invertedCircle =>
       (channelValueMax -
-              sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / maxDist * channelValueMax)
+              sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) /
+                  maxDist *
+                  channelValueMax)
           .clamp(0, channelValueMax)
           .round(),
     _MaskType.horizontal => (x / (w - 1) * channelValueMax).round(),

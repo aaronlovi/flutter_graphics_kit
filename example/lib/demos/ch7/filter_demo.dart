@@ -11,6 +11,7 @@ import '../../widgets/filter_dropdown.dart';
 import '../../widgets/kernel_display.dart';
 import '../../widgets/labeled_image_box.dart';
 import 'filter_entries.dart';
+import 'filter_demo_support.dart';
 
 /// Replicates vb_reference/Ch7/Filter.frm — demonstrates convolution kernel
 /// filtering, rank filters, and morphological operations on a generated image.
@@ -29,7 +30,7 @@ class _FilterDemoState extends State<FilterDemo> {
   Uint8List? _sourcePixels;
   int _selectedIdx = 0;
   List<List<double>>? _customKernel;
-  _FilterSourceKind _customSourceKind = _FilterSourceKind.defaultSource;
+  FilterDemoSourceKind _customSourceKind = FilterDemoSourceKind.defaultSource;
 
   @override
   void initState() {
@@ -84,7 +85,7 @@ class _FilterDemoState extends State<FilterDemo> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildImagesRow(),
-        if (!_usesRankSource(filterEntries[_selectedIdx])) ...[
+        if (shouldShowKernelDisplay(filterEntries[_selectedIdx])) ...[
           const SizedBox(width: 16),
           _buildKernelDisplay(),
         ],
@@ -119,11 +120,11 @@ class _FilterDemoState extends State<FilterDemo> {
     },
   );
 
-  Widget _buildCustomSourcePicker() => CompactRadioGroup<_FilterSourceKind>(
+  Widget _buildCustomSourcePicker() => CompactRadioGroup<FilterDemoSourceKind>(
     label: 'Source Image',
     value: _customSourceKind,
-    items: _FilterSourceKind.values,
-    nameOf: _sourceKindLabel,
+    items: FilterDemoSourceKind.values,
+    nameOf: filterDemoSourceKindLabel,
     onChanged: _onCustomSourceChanged,
   );
 
@@ -140,7 +141,7 @@ class _FilterDemoState extends State<FilterDemo> {
     _applyFilter();
   }
 
-  void _onCustomSourceChanged(_FilterSourceKind sourceKind) {
+  void _onCustomSourceChanged(FilterDemoSourceKind sourceKind) {
     if (sourceKind == _customSourceKind) return;
     setState(() => _customSourceKind = sourceKind);
     _regenerate();
@@ -158,17 +159,10 @@ class _FilterDemoState extends State<FilterDemo> {
   }
 
   Future<void> _generateSourceImage() async {
-    final image = switch (_sourceKindFor(filterEntries[_selectedIdx])) {
-      _FilterSourceKind.rank => await generateRankFilterSourceImage(
-        size: FilterDemo._imageSize,
-      ),
-      _FilterSourceKind.morphology => await generateMorphologySourceImage(
-        size: FilterDemo._imageSize,
-      ),
-      _FilterSourceKind.defaultSource => await generateRandomShapesImage(
-        size: FilterDemo._imageSize,
-      ),
-    };
+    final image = await generateFilterDemoSourceImage(
+      _sourceKindFor(filterEntries[_selectedIdx]),
+      size: FilterDemo._imageSize,
+    );
     if (!mounted) {
       image.dispose();
       return;
@@ -198,10 +192,14 @@ class _FilterDemoState extends State<FilterDemo> {
     final h = _sourceImage!.height;
     final result = entry.isCustom
         ? (_customKernel != null
-            ? applyKernel(_sourcePixels!, w, h, _customKernel!)
-            : _sourcePixels!)
+              ? applyKernel(_sourcePixels!, w, h, _customKernel!)
+              : _sourcePixels!)
         : entry.apply!(_sourcePixels!, w, h);
-    final image = await imageFromBytes(result, _sourceImage!.width, _sourceImage!.height);
+    final image = await imageFromBytes(
+      result,
+      _sourceImage!.width,
+      _sourceImage!.height,
+    );
     if (!mounted) {
       image.dispose();
       return;
@@ -213,26 +211,6 @@ class _FilterDemoState extends State<FilterDemo> {
     });
   }
 
-  bool _usesRankSource(FilterEntry entry) => entry.rank != null;
-
-  _FilterSourceKind _sourceKindFor(FilterEntry entry) {
-    if (entry.isCustom) return _customSourceKind;
-    if (entry.rank != null) return _FilterSourceKind.rank;
-    if (entry.label == 'Erosion' || entry.label == 'Dilation') {
-      return _FilterSourceKind.morphology;
-    }
-    return _FilterSourceKind.defaultSource;
-  }
-
-  String _sourceKindLabel(_FilterSourceKind sourceKind) => switch (sourceKind) {
-    _FilterSourceKind.defaultSource => 'Shapes',
-    _FilterSourceKind.rank => 'Rank',
-    _FilterSourceKind.morphology => 'Morphology',
-  };
-}
-
-enum _FilterSourceKind {
-  defaultSource,
-  rank,
-  morphology,
+  FilterDemoSourceKind _sourceKindFor(FilterEntry entry) =>
+      filterDemoSourceKindForEntry(entry, customSourceKind: _customSourceKind);
 }
