@@ -180,14 +180,17 @@ class _PlayFileDemoState extends State<PlayFileDemo> {
   }
 
   Future<void> _generateFrames() async {
-    setState(() => _generating = true);
+    final oldFrames = _frames;
 
-    // Dispose old frames.
-    for (final frame in _frames) {
+    setState(() {
+      _generating = true;
+      _frames = [];
+      _currentFrame = 0;
+    });
+
+    for (final frame in oldFrames) {
       frame.dispose();
     }
-    _frames = [];
-    _currentFrame = 0;
 
     final size = PlayFileDemo._canvasSize.toInt();
     final newFrames = <ui.Image>[];

@@ -234,14 +234,17 @@ class _PlayBitsDemoState extends State<PlayBitsDemo> {
   }
 
   Future<void> _generateFrames() async {
-    setState(() => _isGenerating = true);
+    final oldFrames = _frames;
 
-    // Dispose old frames.
-    for (final frame in _frames) {
+    setState(() {
+      _isGenerating = true;
+      _frames = [];
+      _currentFrame = 0;
+    });
+
+    for (final frame in oldFrames) {
       frame.dispose();
     }
-    _frames = [];
-    _currentFrame = 0;
 
     final newFrames = <ui.Image>[];
     var x = PlayBitsDemo._ballStartX;

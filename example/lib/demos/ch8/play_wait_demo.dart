@@ -216,7 +216,7 @@ class _PlayWaitDemoState extends State<PlayWaitDemo> {
   }
 
   void _onTimerTick(Timer timer) {
-    if (!_playing) {
+    if (!mounted || !_playing) {
       timer.cancel();
       return;
     }
@@ -288,13 +288,18 @@ class _PlayWaitDemoState extends State<PlayWaitDemo> {
   }
 
   Future<void> _generateFrames() async {
+    // Capture old frames before clearing state, so the widget tree
+    // doesn't try to render disposed images.
+    final oldFrames = _frames;
+
     setState(() {
       _generating = true;
       _stats = '';
+      _frames = [];
+      _currentFrameIndex = 0;
     });
 
-    // Dispose old frames.
-    for (final frame in _frames) {
+    for (final frame in oldFrames) {
       frame.dispose();
     }
 

@@ -186,12 +186,21 @@ class _PlayFastDemoState extends State<PlayFastDemo>
   }
 
   Future<void> _generateFrames() async {
+    final oldFrames = _frames;
+
     setState(() {
       _generating = true;
       _generatedCount = 0;
       _resultText = '';
+      _frames = null;
+      _currentFrame = 0;
     });
-    _disposeFrames();
+
+    if (oldFrames != null) {
+      for (final frame in oldFrames) {
+        frame.dispose();
+      }
+    }
 
     final frames = <ui.Image>[];
     final size = PlayFastDemo._canvasSize.toInt();
