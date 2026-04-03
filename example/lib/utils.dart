@@ -21,13 +21,14 @@ Future<ui.Image> generateRandomShapesImage({
   int shapeCount = 12,
   double minRadius = 15.0,
   double maxRadius = 45.0,
+  Color backgroundColor = const Color(0xFFFFFFFF),
 }) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
 
   canvas.drawRect(
     Rect.fromLTWH(0, 0, size, size),
-    Paint()..color = const Color(0xFFFFFFFF),
+    Paint()..color = backgroundColor,
   );
 
   for (var i = 0; i < shapeCount; i++) {

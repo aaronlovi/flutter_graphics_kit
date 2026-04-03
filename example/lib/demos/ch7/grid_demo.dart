@@ -45,6 +45,7 @@ class GridDemo extends StatefulWidget {
 
   /// Background color shown in the grid overlay before the source image loads.
   static const Color loadingPlaceholderColor = Color(0xFFE0E0E0);
+  static const Color sourceBackgroundColor = Color(0xFFD9D9D9);
 
   /// Sentinel value for [_dragIdx] meaning no point is being dragged.
   static const int noDrag = -1;
@@ -134,9 +135,10 @@ class _GridDemoState extends State<GridDemo> {
   );
 
   Widget _buildGridOverlay() => GestureDetector(
-    onPanStart: _onPanStart,
+    onPanDown: _onPanDown,
     onPanUpdate: _onPanUpdate,
     onPanEnd: _onPanEnd,
+    onPanCancel: _onPanCancel,
     child: CustomPaint(
       size: const Size(GridDemo.imageSize, GridDemo.imageSize),
       painter: _GridPainter(
@@ -171,7 +173,7 @@ class _GridDemoState extends State<GridDemo> {
     return r == 0 || r == last || c == 0 || c == last;
   }
 
-  void _onPanStart(DragStartDetails details) {
+  void _onPanDown(DragDownDetails details) {
     final pos = details.localPosition;
     final n = GridDemo.gridPoints;
     for (var i = 0; i < n * n; i++) {
@@ -199,9 +201,12 @@ class _GridDemoState extends State<GridDemo> {
 
   void _onPanEnd(DragEndDetails details) => _dragIdx = GridDemo.noDrag;
 
+  void _onPanCancel() => _dragIdx = GridDemo.noDrag;
+
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(
       size: GridDemo.imageSize,
+      backgroundColor: GridDemo.sourceBackgroundColor,
     );
     if (!mounted) {
       image.dispose();
@@ -352,6 +357,15 @@ class _GridPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _GridPainter old) =>
       old.sourceImage != sourceImage ||
-      old.cpX != cpX ||
-      old.cpY != cpY;
+      !_samePoints(old.cpX, cpX) ||
+      !_samePoints(old.cpY, cpY);
+
+  bool _samePoints(List<double> a, List<double> b) {
+    if (identical(a, b)) return false;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
