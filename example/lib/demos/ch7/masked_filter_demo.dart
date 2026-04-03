@@ -247,8 +247,9 @@ class _MaskedFilterDemoState extends State<MaskedFilterDemo> {
       filterDemoSourceKindForEntry(entry, customSourceKind: _customSourceKind);
 
   Future<void> _applyFilter() async {
-    if (_sourcePixels == null || _maskPixels == null || _sourceImage == null)
+    if (_sourcePixels == null || _maskPixels == null || _sourceImage == null) {
       return;
+    }
     final entry = filterEntries[_selectedFilterIdx];
     if (entry.isHeader) return;
 

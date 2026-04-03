@@ -105,7 +105,7 @@ class _HomePageState extends State<HomePage> {
   Widget _buildCompactChapterSelector() => Padding(
     padding: const EdgeInsets.all(12),
     child: DropdownButtonFormField<int>(
-      value: _selectedChapterIndex,
+      initialValue: _selectedChapterIndex,
       isExpanded: true,
       decoration: const InputDecoration(
         labelText: 'Chapter',
