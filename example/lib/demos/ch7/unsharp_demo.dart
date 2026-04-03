@@ -5,8 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../utils.dart';
+import '../../widgets/compact_radio_group.dart';
 import '../../widgets/labeled_image_box.dart';
 import '../../widgets/slider_control.dart';
+
+enum _SourceKind {
+  softDetail('Soft Detail'),
+  shapes('Shapes'),
+  gradient('Gradient'),
+  morphology('Morphology');
+
+  const _SourceKind(this.label);
+  final String label;
+}
 
 /// Replicates vb_reference/Ch7/Unsharp.frm — demonstrates unsharp masking,
 /// which sharpens an image by subtracting a blurred copy from the original.
@@ -29,6 +40,7 @@ class _UnsharpDemoState extends State<UnsharpDemo> {
   ui.Image? _resultImage;
   Uint8List? _sourcePixels;
   double _amount = UnsharpDemo._amountDefault;
+  _SourceKind _sourceKind = _SourceKind.softDetail;
 
   @override
   void initState() {
@@ -63,11 +75,20 @@ class _UnsharpDemoState extends State<UnsharpDemo> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildAmountSlider(),
+        _buildControls(),
         const SizedBox(height: 12),
         _buildImagesRow(),
       ],
     ),
+  );
+
+  Widget _buildControls() => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(child: _buildAmountSlider()),
+      const SizedBox(width: 24),
+      _buildSourcePicker(),
+    ],
   );
 
   Widget _buildAmountSlider() => SliderControl(
@@ -80,11 +101,19 @@ class _UnsharpDemoState extends State<UnsharpDemo> {
     onChanged: _onAmountChanged,
   );
 
+  Widget _buildSourcePicker() => CompactRadioGroup<_SourceKind>(
+    label: 'Source Image',
+    value: _sourceKind,
+    items: _SourceKind.values,
+    nameOf: (k) => k.label,
+    onChanged: _onSourceKindChanged,
+  );
+
   Widget _buildImagesRow() => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       LabeledImageBox(
-        label: 'Original',
+        label: 'Original (${_sourceKind.label})',
         image: _sourceImage,
         size: UnsharpDemo._imageSize,
       ),
@@ -102,6 +131,11 @@ class _UnsharpDemoState extends State<UnsharpDemo> {
     _applyFilter();
   }
 
+  void _onSourceKindChanged(_SourceKind value) {
+    setState(() => _sourceKind = value);
+    _regenerate();
+  }
+
   void _regenerate() {
     _sourceImage?.dispose();
     _resultImage?.dispose();
@@ -114,8 +148,11 @@ class _UnsharpDemoState extends State<UnsharpDemo> {
   }
 
   Future<void> _generateSourceImage() async {
-    final image = await generateRandomShapesImage(size: UnsharpDemo._imageSize);
-    if (!mounted) return;
+    final image = await _generateForKind(_sourceKind);
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
 
     final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (!mounted) {
@@ -130,6 +167,13 @@ class _UnsharpDemoState extends State<UnsharpDemo> {
 
     _applyFilter();
   }
+
+  Future<ui.Image> _generateForKind(_SourceKind kind) => switch (kind) {
+    _SourceKind.softDetail => generateSoftDetailImage(size: UnsharpDemo._imageSize),
+    _SourceKind.shapes => generateRandomShapesImage(size: UnsharpDemo._imageSize),
+    _SourceKind.gradient => generateRankFilterSourceImage(size: UnsharpDemo._imageSize),
+    _SourceKind.morphology => generateMorphologySourceImage(size: UnsharpDemo._imageSize),
+  };
 
   Future<void> _applyFilter() async {
     if (_sourcePixels == null || _sourceImage == null) return;

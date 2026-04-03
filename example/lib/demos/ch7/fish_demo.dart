@@ -9,11 +9,12 @@ import '../../utils.dart';
 import '../../widgets/crosshair_painter.dart';
 import '../../widgets/labeled_image_box.dart';
 
-/// Replicates vb_reference/Ch7/Fish.frm — applies a radial fisheye warp
-/// centred at a user-selected point. Pixels near the tapped location are
-/// magnified; pixels far away are compressed.
+/// Replicates vb_reference/Ch7/Fish.frm and Pinch.frm — applies a radial
+/// fisheye/pinch warp centred at a user-selected point. Both demos use the
+/// same squared-distance radial mapping with bilinear interpolation; pixels
+/// near the tapped point are magnified, pixels far away are compressed.
 class FishDemo extends StatefulWidget {
-  static const _imageSize = 200.0;
+  static const _imageSize = 220.0;
   static const _shapeCount = 14;
   static const _minRadius = 10.0;
   static const _maxRadius = 38.0;
@@ -52,7 +53,7 @@ class _FishDemoState extends State<FishDemo> {
       Scaffold(appBar: _buildAppBar(context), body: _buildBody());
 
   AppBar _buildAppBar(BuildContext context) => AppBar(
-    title: const Text('Chapter 7: Image Processing - Fish Eye'),
+    title: const Text('Chapter 7: Image Processing - Fish Eye / Pinch'),
     backgroundColor: Theme.of(context).colorScheme.inversePrimary,
     actions: [
       TextButton(
@@ -69,11 +70,14 @@ class _FishDemoState extends State<FishDemo> {
       children: [
         const Text(
           'Tap anywhere on the original image to set the distortion centre. '
-          'Pixels near the tapped point are magnified; pixels far away are '
-          'compressed toward the edges.',
+          'Pixels near the tapped point are magnified (fish eye); pixels far '
+          'away are compressed toward the edges (pinch). Both effects use the '
+          'same radial squared-distance mapping with bilinear interpolation.',
         ),
         const SizedBox(height: 16),
         _buildImagesRow(),
+        const SizedBox(height: 8),
+        _buildHitPointLabel(),
       ],
     ),
   );
@@ -88,12 +92,22 @@ class _FishDemoState extends State<FishDemo> {
       ),
       const SizedBox(width: 24),
       LabeledImageBox(
-        label: 'Fish Eye',
+        label: 'Fish Eye / Pinch',
         size: FishDemo._imageSize,
         image: _resultImage,
       ),
     ],
   );
+
+  Widget _buildHitPointLabel() {
+    final imgSize = _sourceImage?.width ?? FishDemo._imageSize.toInt();
+    final hitX = _hitFractionX * (imgSize - 1);
+    final hitY = _hitFractionY * (imgSize - 1);
+    return Text(
+      'Centre: (${hitX.toStringAsFixed(1)}, ${hitY.toStringAsFixed(1)})',
+      style: const TextStyle(fontSize: 13),
+    );
+  }
 
   Widget _buildTappableOriginal() => GestureDetector(
     onTapDown: _onTapDown,

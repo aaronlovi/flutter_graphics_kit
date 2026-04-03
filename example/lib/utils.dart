@@ -161,6 +161,133 @@ Future<ui.Image> generateMorphologySourceImage({
   return imageFromBytes(pixels, dimension, dimension);
 }
 
+/// Generates a slightly soft image designed for unsharp-mask demos.
+///
+/// Draws colored shapes with anti-aliased edges, fine crosshatch lines, and
+/// small text-like detail, then applies a light 3×3 box blur to the whole
+/// image. The result has the kind of subtle softness that unsharp masking
+/// is designed to recover — much more effective than hard-edged shapes or
+/// pure noise.
+Future<ui.Image> generateSoftDetailImage({
+  required double size,
+  int shapeCount = 10,
+  int crosshatchCount = 20,
+  int detailDotCount = 60,
+}) async {
+  final dim = size.toInt();
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+
+  // Warm-toned background gradient
+  canvas.drawRect(
+    Rect.fromLTWH(0, 0, size, size),
+    Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFF5F0E8), Color(0xFFE0D8CC)],
+      ).createShader(Rect.fromLTWH(0, 0, size, size)),
+  );
+
+  // Soft-edged colored shapes (anti-aliased, semi-transparent)
+  const minRadius = 15.0;
+  const maxRadius = 50.0;
+  const shapeAlphaMin = 120;
+  const shapeAlphaRange = 136;
+  for (var i = 0; i < shapeCount; i++) {
+    final x = rng.nextDouble() * size;
+    final y = rng.nextDouble() * size;
+    final r = minRadius + rng.nextDouble() * (maxRadius - minRadius);
+    final paint = Paint()
+      ..color = Color.fromARGB(
+        shapeAlphaMin + rng.nextInt(shapeAlphaRange),
+        rng.nextInt(256),
+        rng.nextInt(256),
+        rng.nextInt(256),
+      )
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+
+    if (rng.nextBool()) {
+      canvas.drawOval(Rect.fromCenter(center: Offset(x, y), width: r * 2, height: r * 1.4), paint);
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(x, y), width: r * 1.8, height: r * 1.6),
+          Radius.circular(r * 0.3),
+        ),
+        paint,
+      );
+    }
+  }
+
+  // Fine crosshatch lines (thin, subtle, provide detail for sharpening)
+  const lineAlpha = 80;
+  const lineStrokeWidth = 0.8;
+  for (var i = 0; i < crosshatchCount; i++) {
+    final paint = Paint()
+      ..color = Color.fromARGB(
+        lineAlpha,
+        rng.nextInt(128),
+        rng.nextInt(128),
+        rng.nextInt(128),
+      )
+      ..strokeWidth = lineStrokeWidth
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      Offset(rng.nextDouble() * size, rng.nextDouble() * size),
+      Offset(rng.nextDouble() * size, rng.nextDouble() * size),
+      paint,
+    );
+  }
+
+  // Small detail dots (simulate fine texture)
+  const dotMinRadius = 1.0;
+  const dotMaxRadius = 3.0;
+  for (var i = 0; i < detailDotCount; i++) {
+    final x = rng.nextDouble() * size;
+    final y = rng.nextDouble() * size;
+    final r = dotMinRadius + rng.nextDouble() * (dotMaxRadius - dotMinRadius);
+    canvas.drawCircle(
+      Offset(x, y),
+      r,
+      Paint()..color = Color.fromARGB(
+        100 + rng.nextInt(100),
+        rng.nextInt(200),
+        rng.nextInt(200),
+        rng.nextInt(200),
+      ),
+    );
+  }
+
+  // Rasterize, then apply a light blur via pixel processing
+  final sharpPicture = recorder.endRecording();
+  final sharpImage = await sharpPicture.toImage(dim, dim);
+  final byteData = await sharpImage.toByteData(format: ui.ImageByteFormat.rawRgba);
+  sharpImage.dispose();
+  final sharpPixels = byteData!.buffer.asUint8List();
+
+  // Apply a 3×3 uniform blur to soften everything slightly
+  final blurKernel = List.generate(3, (_) => List.filled(3, 1.0 / 9.0));
+  final softPixels = Uint8List.fromList(sharpPixels);
+  const stride = 4;
+  for (var y = 1; y < dim - 1; y++) {
+    for (var x = 1; x < dim - 1; x++) {
+      for (var ch = 0; ch < 3; ch++) {
+        var sum = 0.0;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            sum += sharpPixels[((y + dy) * dim + (x + dx)) * stride + ch] *
+                blurKernel[dy + 1][dx + 1];
+          }
+        }
+        softPixels[(y * dim + x) * stride + ch] = sum.round().clamp(0, 255);
+      }
+    }
+  }
+
+  return imageFromBytes(softPixels, dim, dim);
+}
+
 /// Loads an asset image and returns it together with its raw RGBA8888 pixels.
 ///
 /// The returned [ui.Image] must be disposed by the caller when no longer needed.

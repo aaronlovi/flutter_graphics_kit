@@ -12,8 +12,7 @@ import '../../widgets/slider_control.dart';
 /// bilinear, and Lanczos) at a user-controlled scale factor, contrasting with
 /// the pixel-level software algorithms in Resize.bas.
 class Resize2Demo extends StatefulWidget {
-  static const _sourceSize = 160.0;
-  static const _displaySize = 240.0;
+  static const _sourceSize = 240.0;
   static const _shapeCount = 14;
   static const _minRadius = 8.0;
   static const _maxRadius = 30.0;
@@ -118,7 +117,7 @@ class _Resize2DemoState extends State<Resize2Demo> {
         label: 'Original (${Resize2Demo._sourceSize.toInt()}'
             '×${Resize2Demo._sourceSize.toInt()})',
         image: _source,
-        size: Resize2Demo._displaySize,
+        size: Resize2Demo._sourceSize,
       ),
       _buildResizedPanel(),
     ],
@@ -131,26 +130,19 @@ class _Resize2DemoState extends State<Resize2Demo> {
         '(${scaledSize.toInt()}×${scaledSize.toInt()})';
     return LabeledImageBox(
       label: label,
-      size: Resize2Demo._displaySize,
+      size: scaledSize,
       child: _buildResizedImage(scaledSize),
     );
   }
 
   Widget _buildResizedImage(double scaledSize) {
     if (_source == null) return const SizedBox.shrink();
-    return ClipRect(
-      child: OverflowBox(
-        alignment: Alignment.topLeft,
-        maxWidth: double.infinity,
-        maxHeight: double.infinity,
-        child: RawImage(
-          image: _source,
-          width: scaledSize,
-          height: scaledSize,
-          filterQuality: _quality,
-          fit: BoxFit.fill,
-        ),
-      ),
+    return RawImage(
+      image: _source,
+      width: scaledSize,
+      height: scaledSize,
+      filterQuality: _quality,
+      fit: BoxFit.fill,
     );
   }
 

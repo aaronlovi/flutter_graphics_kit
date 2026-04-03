@@ -37,7 +37,6 @@ import 'ch7/filter_demo.dart';
 import 'ch7/fish_demo.dart';
 import 'ch7/grid_demo.dart';
 import 'ch7/masked_filter_demo.dart';
-import 'ch7/pinch_demo.dart';
 import 'ch7/reduce_demo.dart';
 import 'ch7/reflect_demo.dart';
 import 'ch7/resize_demo.dart';
@@ -45,7 +44,6 @@ import 'ch7/resize2_demo.dart';
 import 'ch7/rotate_demo.dart';
 import 'ch7/shrink_demo.dart';
 import 'ch7/stretch_demo.dart';
-import 'ch7/stretch2_demo.dart';
 import 'ch7/trans_demo.dart';
 import 'ch7/unsharp_demo.dart';
 import 'ch7/warp_demo.dart';
@@ -285,8 +283,8 @@ final List<DemoChapter> chapters = [
         builder: (_) => const FilterDemo(),
       ),
       Demo(
-        title: 'Fish Eye',
-        subtitle: 'Radial fisheye warp centred at a tapped point with bilinear interpolation',
+        title: 'Fish Eye / Pinch',
+        subtitle: 'Radial fisheye/pinch warp centred at a tapped point with bilinear interpolation',
         builder: (_) => const FishDemo(),
       ),
       Demo(
@@ -298,11 +296,6 @@ final List<DemoChapter> chapters = [
         title: 'Masked Filter',
         subtitle: 'Applies a filter selectively via a greyscale mask blending original and filtered',
         builder: (_) => const MaskedFilterDemo(),
-      ),
-      Demo(
-        title: 'Pinch',
-        subtitle: 'Radial pinch warp toward a tapped point using squared-distance mapping',
-        builder: (_) => const PinchDemo(),
       ),
       Demo(
         title: 'Reduce',
@@ -336,13 +329,8 @@ final List<DemoChapter> chapters = [
       ),
       Demo(
         title: 'Stretch',
-        subtitle: 'Upscales progressively smaller centre crops to show magnification pixelation',
+        subtitle: 'Upscales centre crops with nearest-neighbour vs bilinear interpolation toggle',
         builder: (_) => const StretchDemo(),
-      ),
-      Demo(
-        title: 'Stretch (Bilinear)',
-        subtitle: 'Upscales progressively smaller centre crops using per-pixel bilinear interpolation',
-        builder: (_) => const Stretch2Demo(),
       ),
       Demo(
         title: 'Trans (Rotation)',
