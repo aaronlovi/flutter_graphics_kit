@@ -8,7 +8,7 @@ import '../../utils.dart';
 import '../../widgets/labeled_image_box.dart';
 import '../../widgets/slider_control.dart';
 
-/// Replicates vb_reference/Ch7/Resize.frm — demonstrates arbitrary image
+/// Replicates vb_reference/Ch7/Resize.frm - demonstrates arbitrary image
 /// rescaling: area-averaging when shrinking and bilinear interpolation when
 /// enlarging, applied to a randomly generated source image.
 class ResizeDemo extends StatefulWidget {
@@ -74,10 +74,10 @@ class _ResizeDemoState extends State<ResizeDemo> {
     ),
   );
 
-  Widget _buildDescription() => Text(
+  Widget _buildDescription() => const Text(
     'The source image is rescaled by the chosen factor. '
     'Scale < 1 uses area-averaging (each output pixel averages the input '
-    'block that maps to it). Scale ≥ 1 uses bilinear interpolation '
+    'block that maps to it). Scale >= 1 uses bilinear interpolation '
     '(fractional weighted blend of four nearest neighbours).',
   );
 
@@ -91,32 +91,53 @@ class _ResizeDemoState extends State<ResizeDemo> {
     onChanged: _onScaleChanged,
   );
 
-  Widget _buildImagesRow() => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      LabeledImageBox(
-        label: 'Original '
-            '(${ResizeDemo._sourceSize.toInt()}×'
-            '${ResizeDemo._sourceSize.toInt()})',
-        image: _source,
-        size: ResizeDemo._displaySize,
-      ),
-      const SizedBox(width: 24),
-      LabeledImageBox(
-        label: _resultLabel,
-        image: _result,
-        size: ResizeDemo._displaySize,
-      ),
-    ],
-  );
+  Widget _buildImagesRow() {
+    final scaledSize = (ResizeDemo._sourceSize * _scale)
+        .round()
+        .clamp(
+          ResizeDemo._minOutputPixels,
+          ResizeDemo._sourceSize.toInt() * ResizeDemo._maxOutputMultiplier,
+        );
+
+    return Wrap(
+      spacing: 24,
+      runSpacing: 16,
+      crossAxisAlignment: WrapCrossAlignment.start,
+      children: [
+        LabeledImageBox(
+          label: 'Original '
+              '(${ResizeDemo._sourceSize.toInt()}x'
+              '${ResizeDemo._sourceSize.toInt()})',
+          image: _source,
+          size: ResizeDemo._displaySize,
+        ),
+        LabeledImageBox(
+          label: _resultLabel,
+          image: _result,
+          size: scaledSize.toDouble(),
+        ),
+      ],
+    );
+  }
 
   String get _resultLabel {
     final srcSize = ResizeDemo._sourceSize.toInt();
-    final dstW = (srcSize * _scale).round();
-    final dstH = (srcSize * _scale).round();
+    final dstW = (srcSize * _scale)
+        .round()
+        .clamp(
+          ResizeDemo._minOutputPixels,
+          srcSize * ResizeDemo._maxOutputMultiplier,
+        );
+    final dstH = (srcSize * _scale)
+        .round()
+        .clamp(
+          ResizeDemo._minOutputPixels,
+          srcSize * ResizeDemo._maxOutputMultiplier,
+        );
     final method =
         _scale < ResizeDemo._scaleDefault ? 'area-avg' : 'bilinear';
-    return 'Scaled ×${_scale.toStringAsFixed(ResizeDemo._scaleDisplayDecimals)} ($dstW×$dstH, $method)';
+    return 'Scaled x${_scale.toStringAsFixed(ResizeDemo._scaleDisplayDecimals)} '
+        '($dstW x $dstH, $method)';
   }
 
   void _onScaleChanged(double value) {
@@ -163,10 +184,16 @@ class _ResizeDemoState extends State<ResizeDemo> {
     final srcH = ResizeDemo._sourceSize.toInt();
     final dstW = (srcW * _scale)
         .round()
-        .clamp(ResizeDemo._minOutputPixels, srcW * ResizeDemo._maxOutputMultiplier);
+        .clamp(
+          ResizeDemo._minOutputPixels,
+          srcW * ResizeDemo._maxOutputMultiplier,
+        );
     final dstH = (srcH * _scale)
         .round()
-        .clamp(ResizeDemo._minOutputPixels, srcH * ResizeDemo._maxOutputMultiplier);
+        .clamp(
+          ResizeDemo._minOutputPixels,
+          srcH * ResizeDemo._maxOutputMultiplier,
+        );
 
     final resized = resizePixels(pixels, srcW, srcH, dstW, dstH);
     final image = await imageFromBytes(resized, dstW, dstH);
