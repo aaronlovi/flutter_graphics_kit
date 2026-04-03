@@ -188,35 +188,6 @@ void main() {
       );
     });
 
-    test('sides < 3 throws ArgumentError', () {
-      expect(
-        () => regularPolygonPath(Offset.zero, 50, 2),
-        throwsArgumentError,
-      );
-      expect(
-        () => regularPolygonPath(Offset.zero, 50, 0),
-        throwsArgumentError,
-      );
-      expect(
-        () => regularPolygonPath(Offset.zero, 50, -1),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN radius throws ArgumentError', () {
-      expect(
-        () => regularPolygonPath(Offset.zero, double.nan, 4),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN startAngle throws ArgumentError', () {
-      expect(
-        () => regularPolygonPath(Offset.zero, 50, 4, startAngle: double.nan),
-        throwsArgumentError,
-      );
-    });
-
     test('large side count approximates circle', () {
       const radius = 100.0;
       final path = regularPolygonPath(const Offset(0, 0), radius, 360);

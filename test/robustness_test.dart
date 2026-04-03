@@ -402,6 +402,31 @@ void main() {
       );
     });
 
+    test('regularPolygonPath with NaN radius throws', () {
+      expect(
+        () => regularPolygonPath(Offset.zero, double.nan, 4),
+        throwsArgumentError,
+      );
+    });
+
+    test('regularPolygonPath with NaN startAngle throws', () {
+      expect(
+        () => regularPolygonPath(Offset.zero, 50, 4, startAngle: double.nan),
+        throwsArgumentError,
+      );
+    });
+
+    test('regularPolygonPath with sides 0 and -1 throws', () {
+      expect(
+        () => regularPolygonPath(Offset.zero, 50, 0),
+        throwsArgumentError,
+      );
+      expect(
+        () => regularPolygonPath(Offset.zero, 50, -1),
+        throwsArgumentError,
+      );
+    });
+
     test('arcPath with negative radius produces valid path', () {
       // radius = -10 flips direction but produces a path
       final path = arcPath(50, 50, -10,
@@ -448,31 +473,24 @@ void main() {
   // ── fill_pattern ───────────────────────────────────────────────────────────
 
   group('FillPattern — degenerate inputs', () {
-    late PictureRecorder recorder;
-    late Canvas canvas;
-    late Paint paint;
+    late TestCanvas tc;
 
-    setUp(() {
-      recorder = PictureRecorder();
-      canvas = Canvas(recorder);
-      paint = Paint()..color = const Color(0xFF000000);
-    });
-
-    tearDown(() {
-      recorder.endRecording();
-    });
+    setUp(() => tc = TestCanvas());
+    tearDown(() => tc.dispose());
 
     test('very large spacing on small rect draws at most one line', () {
-      const rect = Rect.fromLTWH(10, 10, 20, 20);
-      // spacing = 100 > rect dimensions → at most one line
-      canvas.drawFillPattern(rect, FillPattern.horizontalLines,
-          paint: paint, spacing: 100);
+      tc.canvas.drawFillPattern(
+        const Rect.fromLTWH(10, 10, 20, 20),
+        FillPattern.horizontalLines,
+        paint: tc.paint,
+        spacing: 100,
+      );
     });
 
     test('negative-dimension rect draws nothing without error', () {
       const rect = Rect.fromLTWH(100, 100, -50, -50);
       for (final pattern in FillPattern.values) {
-        canvas.drawFillPattern(rect, pattern, paint: paint);
+        tc.canvas.drawFillPattern(rect, pattern, paint: tc.paint);
       }
     });
   });
@@ -480,36 +498,27 @@ void main() {
   // ── canvas_text ────────────────────────────────────────────────────────────
 
   group('CanvasTextExtension — degenerate inputs', () {
-    late PictureRecorder recorder;
-    late Canvas canvas;
+    late TestCanvas tc;
 
-    setUp(() {
-      recorder = PictureRecorder();
-      canvas = Canvas(recorder);
-    });
-
-    tearDown(() {
-      recorder.endRecording();
-    });
+    setUp(() => tc = TestCanvas());
+    tearDown(() => tc.dispose());
 
     test('negative width does not crash', () {
-      canvas.drawText('Hello', offset: Offset.zero, width: -10);
+      tc.canvas.drawText('Hello', offset: Offset.zero, width: -10);
     });
 
     test('very large fontSize does not crash', () {
-      canvas.drawText('A', offset: Offset.zero, width: 1000, fontSize: 10000);
+      tc.canvas.drawText('A', offset: Offset.zero, width: 1000, fontSize: 10000);
     });
 
     test('drawTextOnPath with single-point path handles gracefully', () {
       final path = Path()..moveTo(50, 50);
-      // No lineTo → path has no metrics → returns immediately
-      canvas.drawTextOnPath('Hello', path);
+      tc.canvas.drawTextOnPath('Hello', path);
     });
 
     test('drawTextOnPath with very long text on short path clips', () {
       final path = Path()..moveTo(0, 0)..lineTo(10, 0);
-      // 100 characters on a 10px path
-      canvas.drawTextOnPath('A' * 100, path, fontSize: 14);
+      tc.canvas.drawTextOnPath('A' * 100, path, fontSize: 14);
     });
   });
 }

@@ -101,6 +101,53 @@ void main() {
       final result = applyUnsharpMask(pixels, 5, 5);
       expect(result[0], 42);
     });
+
+    test('amount 0.0 returns original values', () {
+      final pixels = makeBuffer(5, 5, 100, 100, 100, 255);
+      // Set center to different value to create an edge
+      pixels[(2 * 5 + 2) * 4] = 200;
+      final result = applyUnsharpMask(pixels, 5, 5, amount: 0.0);
+      // With amount=0: output = orig + 0*(orig-blurred) = orig
+      expect(getPixelAt(result, 5, 2, 2)[0], 200);
+    });
+
+    test('higher amount increases sharpening effect', () {
+      final pixels = makeBuffer(5, 5, 100, 100, 100, 255);
+      // Create a bright center pixel surrounded by dark
+      pixels[(2 * 5 + 2) * 4] = 200;
+
+      final amount1 = applyUnsharpMask(pixels, 5, 5, amount: 1.0);
+      final amount2 = applyUnsharpMask(pixels, 5, 5, amount: 2.0);
+
+      // Higher amount should push the bright pixel further from the blur
+      final val1 = getPixelAt(amount1, 5, 2, 2)[0];
+      final val2 = getPixelAt(amount2, 5, 2, 2)[0];
+      expect(val2, greaterThanOrEqualTo(val1));
+    });
+
+    test('sharpening brightens bright spots and darkens dark spots', () {
+      // 5x5 with dark left half, bright right half
+      final pixels = makeBuffer(5, 5, 50, 50, 50, 255);
+      for (var y = 0; y < 5; y++) {
+        for (var x = 3; x < 5; x++) {
+          final i = (y * 5 + x) * 4;
+          pixels[i] = 200;
+          pixels[i + 1] = 200;
+          pixels[i + 2] = 200;
+        }
+      }
+      final result = applyUnsharpMask(pixels, 5, 5);
+      // Interior bright pixel should be >= original
+      expect(getPixelAt(result, 5, 3, 2)[0], greaterThanOrEqualTo(200));
+      // Interior dark pixel should be <= original
+      expect(getPixelAt(result, 5, 1, 2)[0], lessThanOrEqualTo(50));
+    });
+
+    test('preserves alpha channel', () {
+      final pixels = makeBuffer(5, 5, 100, 100, 100, 128);
+      final result = applyUnsharpMask(pixels, 5, 5);
+      expect(getPixelAt(result, 5, 2, 2)[3], 128);
+    });
   });
 
   // ── applyRankFilter ──────────────────────────────────────────────────────────
@@ -140,22 +187,40 @@ void main() {
   // ── applyErosion / applyDilation ─────────────────────────────────────────────
 
   group('applyErosion', () {
-    final kernel = List.generate(3, (_) => List.filled(3, 100.0));
-
     test('all-white with low threshold stays white', () {
+      final kernel = List.generate(3, (_) => List.filled(3, 100.0));
       final pixels = makeBuffer(3, 3, 255, 255, 255, 255);
       final result = applyErosion(pixels, 3, 3, kernel);
       expect(getPixelAt(result, 3, 1, 1)[0], 255);
     });
 
     test('black neighbor causes erosion', () {
+      final kernel = List.generate(3, (_) => List.filled(3, 100.0));
       final pixels = makeBuffer(3, 3, 255, 255, 255, 255);
       pixels[0] = 0; pixels[1] = 0; pixels[2] = 0;
       final result = applyErosion(pixels, 3, 3, kernel);
       expect(getPixelAt(result, 3, 1, 1)[0], 0);
     });
 
+    test('high threshold erodes even bright pixels', () {
+      // threshold = 800 → brightness must be >= 800 (max is 765)
+      final kernel = List.generate(3, (_) => List.filled(3, 800.0));
+      final pixels = makeBuffer(3, 3, 255, 255, 255, 255);
+      final result = applyErosion(pixels, 3, 3, kernel);
+      // All neighbors fail threshold → eroded to black
+      expect(getPixelAt(result, 3, 1, 1)[0], 0);
+    });
+
+    test('zero threshold never erodes', () {
+      final kernel = List.generate(3, (_) => List.filled(3, 0.0));
+      final pixels = makeBuffer(3, 3, 0, 0, 0, 255);
+      final result = applyErosion(pixels, 3, 3, kernel);
+      // brightness 0 is not < 0 → not eroded → white
+      expect(getPixelAt(result, 3, 1, 1)[0], 255);
+    });
+
     test('edge pixels are unchanged', () {
+      final kernel = List.generate(3, (_) => List.filled(3, 100.0));
       final pixels = makeBuffer(3, 3, 100, 100, 100, 255);
       final result = applyErosion(pixels, 3, 3, kernel);
       expect(getPixelAt(result, 3, 0, 0)[0], 100);
@@ -163,19 +228,35 @@ void main() {
   });
 
   group('applyDilation', () {
-    final kernel = List.generate(3, (_) => List.filled(3, 100.0));
-
     test('all-black with high threshold stays black', () {
+      final kernel = List.generate(3, (_) => List.filled(3, 100.0));
       final pixels = makeBuffer(3, 3, 0, 0, 0, 255);
       final result = applyDilation(pixels, 3, 3, kernel);
       expect(getPixelAt(result, 3, 1, 1)[0], 0);
     });
 
     test('bright neighbor causes dilation', () {
+      final kernel = List.generate(3, (_) => List.filled(3, 100.0));
       final pixels = makeBuffer(3, 3, 0, 0, 0, 255);
       pixels[0] = 255; pixels[1] = 255; pixels[2] = 255;
       final result = applyDilation(pixels, 3, 3, kernel);
       expect(getPixelAt(result, 3, 1, 1)[0], 255);
+    });
+
+    test('zero threshold dilates everything', () {
+      final kernel = List.generate(3, (_) => List.filled(3, 0.0));
+      final pixels = makeBuffer(3, 3, 0, 0, 0, 255);
+      final result = applyDilation(pixels, 3, 3, kernel);
+      // brightness 0 >= 0 → dilated → white
+      expect(getPixelAt(result, 3, 1, 1)[0], 255);
+    });
+
+    test('very high threshold dilates nothing', () {
+      final kernel = List.generate(3, (_) => List.filled(3, 800.0));
+      final pixels = makeBuffer(3, 3, 255, 255, 255, 255);
+      final result = applyDilation(pixels, 3, 3, kernel);
+      // brightness 765 < 800 → not dilated → black
+      expect(getPixelAt(result, 3, 1, 1)[0], 0);
     });
   });
 
@@ -335,6 +416,38 @@ void main() {
     test('output has same size as input', () {
       final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
       expect(reflectImage(pixels, 4, 4, 1.0, 0.0).length, pixels.length);
+    });
+
+    test('horizontal reflection across y=height/2 flips vertically', () {
+      // 4x4 image: top row red, bottom row blue
+      final pixels = makeBuffer(4, 4, 0, 0, 255, 255); // all blue
+      for (var x = 0; x < 4; x++) {
+        final i = (0 * 4 + x) * 4; // row 0
+        pixels[i] = 255; pixels[i + 1] = 0; pixels[i + 2] = 0; // red
+      }
+      // Reflect across y = 0*x + 2 (horizontal line at y=2)
+      final result = reflectImage(pixels, 4, 4, 0.0, 2.0);
+      // Row 0 (red) should map to row 4 (out of bounds → white)
+      // Row 3 (blue) should map to row 1 → should be blue
+      final row1 = getPixelAt(result, 4, 2, 1);
+      expect(row1[2], closeTo(255, 20)); // blue channel
+    });
+
+    test('uniform image reflects to itself', () {
+      final pixels = makeBuffer(5, 5, 120, 120, 120, 255);
+      final result = reflectImage(pixels, 5, 5, 1.0, 0.0);
+      // Interior pixel should be close to original
+      final p = getPixelAt(result, 5, 2, 2);
+      expect(p[0], closeTo(120, 10));
+    });
+
+    test('out-of-bounds reflection fills with white', () {
+      // Small image, reflect far off → most pixels map OOB
+      final pixels = makeBuffer(3, 3, 100, 100, 100, 255);
+      final result = reflectImage(pixels, 3, 3, 0.0, 100.0);
+      // With intercept=100, reflection maps pixels far from image → white
+      final p = getPixelAt(result, 3, 1, 1);
+      expect(p[0], 255);
     });
   });
 

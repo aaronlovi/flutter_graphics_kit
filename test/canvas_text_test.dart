@@ -3,22 +3,17 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+import 'test_helpers.dart';
+
 void main() {
   group('CanvasTextExtension', () {
-    late PictureRecorder recorder;
-    late Canvas canvas;
+    late TestCanvas tc;
 
-    setUp(() {
-      recorder = PictureRecorder();
-      canvas = Canvas(recorder);
-    });
-
-    tearDown(() {
-      recorder.endRecording();
-    });
+    setUp(() => tc = TestCanvas());
+    tearDown(() => tc.dispose());
 
     test('draws text without error', () {
-      canvas.drawText(
+      tc.canvas.drawText(
         'Hello',
         offset: const Offset(10, 10),
         width: 200,
@@ -26,7 +21,7 @@ void main() {
     });
 
     test('returns a laid-out Paragraph', () {
-      final paragraph = canvas.drawText(
+      final paragraph = tc.canvas.drawText(
         'Test',
         offset: Offset.zero,
         width: 100,
@@ -36,13 +31,13 @@ void main() {
     });
 
     test('respects custom fontSize', () {
-      final small = canvas.drawText(
+      final small = tc.canvas.drawText(
         'A',
         offset: Offset.zero,
         width: 100,
         fontSize: 10,
       );
-      final large = canvas.drawText(
+      final large = tc.canvas.drawText(
         'A',
         offset: Offset.zero,
         width: 100,
@@ -52,7 +47,7 @@ void main() {
     });
 
     test('respects textAlign parameter', () {
-      canvas.drawText(
+      tc.canvas.drawText(
         'Centered',
         offset: Offset.zero,
         width: 200,
@@ -61,7 +56,7 @@ void main() {
     });
 
     test('respects color parameter', () {
-      canvas.drawText(
+      tc.canvas.drawText(
         'Red text',
         offset: Offset.zero,
         width: 200,
@@ -70,7 +65,7 @@ void main() {
     });
 
     test('handles empty string', () {
-      final paragraph = canvas.drawText(
+      final paragraph = tc.canvas.drawText(
         '',
         offset: Offset.zero,
         width: 100,
@@ -79,90 +74,73 @@ void main() {
     });
 
     test('handles zero width', () {
-      canvas.drawText(
+      tc.canvas.drawText(
         'Wrapped',
         offset: Offset.zero,
         width: 0,
       );
     });
 
-    test('respects fontFamily parameter', () {
-      canvas.drawText(
-        'Serif',
-        offset: Offset.zero,
-        width: 200,
-        fontFamily: 'Times New Roman',
-      );
-    });
-
-    test('respects fontWeight parameter', () {
-      canvas.drawText(
-        'Bold',
-        offset: Offset.zero,
-        width: 200,
-        fontWeight: FontWeight.bold,
-      );
-    });
-
-    test('respects fontStyle parameter', () {
-      canvas.drawText(
-        'Italic',
-        offset: Offset.zero,
-        width: 200,
-        fontStyle: FontStyle.italic,
-      );
-    });
+    for (final (desc, kwargs) in [
+      ('fontFamily', {'fontFamily': 'Times New Roman'}),
+      ('fontWeight', {'fontWeight': FontWeight.bold}),
+      ('fontStyle', {'fontStyle': FontStyle.italic}),
+    ]) {
+      test('respects $desc parameter', () {
+        tc.canvas.drawText(
+          'Styled',
+          offset: Offset.zero,
+          width: 200,
+          fontFamily: kwargs['fontFamily'] as String?,
+          fontWeight: kwargs['fontWeight'] as FontWeight?,
+          fontStyle: kwargs['fontStyle'] as FontStyle?,
+        );
+      });
+    }
   });
 
   group('drawTextOnPath', () {
-    late PictureRecorder recorder;
-    late Canvas canvas;
+    late TestCanvas tc;
 
-    setUp(() {
-      recorder = PictureRecorder();
-      canvas = Canvas(recorder);
-    });
-
-    tearDown(() {
-      recorder.endRecording();
-    });
+    setUp(() => tc = TestCanvas());
+    tearDown(() => tc.dispose());
 
     test('draws text along a straight path', () {
       final path = Path()
         ..moveTo(0, 100)
         ..lineTo(500, 100);
-      canvas.drawTextOnPath('Hello World', path);
+      tc.canvas.drawTextOnPath('Hello World', path);
     });
 
     test('draws text along a curved path', () {
       final path = Path()
         ..addOval(const Rect.fromLTWH(0, 0, 200, 200));
-      canvas.drawTextOnPath('Around the circle', path);
+      tc.canvas.drawTextOnPath('Around the circle', path);
     });
 
     test('handles empty text', () {
       final path = Path()
         ..moveTo(0, 0)
         ..lineTo(100, 0);
-      canvas.drawTextOnPath('', path);
+      tc.canvas.drawTextOnPath('', path);
     });
 
     test('handles empty path', () {
-      canvas.drawTextOnPath('Hello', Path());
+      tc.canvas.drawTextOnPath('Hello', Path());
     });
 
     test('respects above parameter', () {
       final path = Path()
         ..moveTo(0, 100)
         ..lineTo(500, 100);
-      canvas.drawTextOnPath('Below', path, above: false);
+      tc.canvas.drawTextOnPath('Below', path, above: false);
     });
 
     test('respects font parameters', () {
       final path = Path()
         ..moveTo(0, 100)
         ..lineTo(500, 100);
-      canvas.drawTextOnPath(
+      tc.canvas.drawTextOnPath(
         'Styled',
         path,
         fontSize: 24,
@@ -175,8 +153,7 @@ void main() {
       final path = Path()
         ..moveTo(0, 0)
         ..lineTo(50, 0);
-      // Long text on short path — should not crash.
-      canvas.drawTextOnPath(
+      tc.canvas.drawTextOnPath(
         'This text is much longer than the path can hold',
         path,
         fontSize: 20,

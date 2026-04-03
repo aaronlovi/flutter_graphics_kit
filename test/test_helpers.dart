@@ -70,3 +70,26 @@ Future<Uint8List> readPixels(ui.Image image) async {
   final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
   return byteData!.buffer.asUint8List();
 }
+
+/// A test Canvas backed by a [PictureRecorder].
+///
+/// Use in setUp/tearDown to avoid duplicating PictureRecorder boilerplate:
+/// ```dart
+/// late TestCanvas tc;
+/// setUp(() => tc = TestCanvas());
+/// tearDown(() => tc.dispose());
+/// ```
+class TestCanvas {
+  final ui.PictureRecorder recorder = ui.PictureRecorder();
+  late final ui.Canvas canvas;
+  late final ui.Paint paint;
+
+  TestCanvas() {
+    canvas = ui.Canvas(recorder);
+    paint = ui.Paint()..color = const ui.Color(0xFF000000);
+  }
+
+  void dispose() {
+    recorder.endRecording();
+  }
+}

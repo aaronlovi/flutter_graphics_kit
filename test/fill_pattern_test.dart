@@ -3,34 +3,30 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+import 'test_helpers.dart';
+
 void main() {
   group('FillPattern', () {
-    late PictureRecorder recorder;
-    late Canvas canvas;
-    late Paint paint;
-    const rect = Rect.fromLTWH(10, 10, 100, 80);
+    late TestCanvas tc;
 
-    setUp(() {
-      recorder = PictureRecorder();
-      canvas = Canvas(recorder);
-      paint = Paint()..color = const Color(0xFF000000);
-    });
-
-    tearDown(() {
-      recorder.endRecording();
-    });
+    setUp(() => tc = TestCanvas());
+    tearDown(() => tc.dispose());
 
     for (final pattern in FillPattern.values) {
       test('draws ${pattern.name} without error', () {
-        canvas.drawFillPattern(rect, pattern, paint: paint);
+        tc.canvas.drawFillPattern(
+          const Rect.fromLTWH(10, 10, 100, 80),
+          pattern,
+          paint: tc.paint,
+        );
       });
     }
 
     test('respects custom spacing', () {
-      canvas.drawFillPattern(
-        rect,
+      tc.canvas.drawFillPattern(
+        const Rect.fromLTWH(10, 10, 100, 80),
         FillPattern.horizontalLines,
-        paint: paint,
+        paint: tc.paint,
         spacing: 12.0,
       );
     });
@@ -38,14 +34,14 @@ void main() {
     test('handles zero-size rect without error', () {
       const zeroRect = Rect.fromLTWH(10, 10, 0, 0);
       for (final pattern in FillPattern.values) {
-        canvas.drawFillPattern(zeroRect, pattern, paint: paint);
+        tc.canvas.drawFillPattern(zeroRect, pattern, paint: tc.paint);
       }
     });
 
     test('handles very small rect without error', () {
       const tinyRect = Rect.fromLTWH(10, 10, 1, 1);
       for (final pattern in FillPattern.values) {
-        canvas.drawFillPattern(tinyRect, pattern, paint: paint);
+        tc.canvas.drawFillPattern(tinyRect, pattern, paint: tc.paint);
       }
     });
 
@@ -55,10 +51,10 @@ void main() {
 
     test('throws on zero spacing', () {
       expect(
-        () => canvas.drawFillPattern(
-          rect,
+        () => tc.canvas.drawFillPattern(
+          const Rect.fromLTWH(10, 10, 100, 80),
           FillPattern.horizontalLines,
-          paint: paint,
+          paint: tc.paint,
           spacing: 0,
         ),
         throwsArgumentError,
@@ -67,10 +63,10 @@ void main() {
 
     test('throws on negative spacing', () {
       expect(
-        () => canvas.drawFillPattern(
-          rect,
+        () => tc.canvas.drawFillPattern(
+          const Rect.fromLTWH(10, 10, 100, 80),
           FillPattern.horizontalLines,
-          paint: paint,
+          paint: tc.paint,
           spacing: -5.0,
         ),
         throwsArgumentError,
@@ -78,45 +74,38 @@ void main() {
     });
 
     test('draws with opaque background color', () {
-      canvas.drawFillPattern(
-        rect,
+      tc.canvas.drawFillPattern(
+        const Rect.fromLTWH(10, 10, 100, 80),
         FillPattern.diagonalCross,
-        paint: paint,
+        paint: tc.paint,
         backgroundColor: const Color(0xFFFFFFFF),
       );
     });
 
     test('draws without background color (transparent mode)', () {
-      canvas.drawFillPattern(
-        rect,
+      tc.canvas.drawFillPattern(
+        const Rect.fromLTWH(10, 10, 100, 80),
         FillPattern.diagonalCross,
-        paint: paint,
+        paint: tc.paint,
       );
     });
   });
 
   group('drawCheckerboard', () {
-    late PictureRecorder recorder;
-    late Canvas canvas;
+    late TestCanvas tc;
 
-    setUp(() {
-      recorder = PictureRecorder();
-      canvas = Canvas(recorder);
-    });
-
-    tearDown(() {
-      recorder.endRecording();
-    });
+    setUp(() => tc = TestCanvas());
+    tearDown(() => tc.dispose());
 
     test('draws checkerboard without error', () {
-      canvas.drawCheckerboard(
+      tc.canvas.drawCheckerboard(
         const Rect.fromLTWH(0, 0, 100, 100),
         cellSize: 10,
       );
     });
 
     test('respects custom color', () {
-      canvas.drawCheckerboard(
+      tc.canvas.drawCheckerboard(
         const Rect.fromLTWH(0, 0, 100, 100),
         cellSize: 20,
         color: const Color(0xFFFF0000),
@@ -125,14 +114,14 @@ void main() {
 
     test('throws on non-positive cellSize', () {
       expect(
-        () => canvas.drawCheckerboard(
+        () => tc.canvas.drawCheckerboard(
           const Rect.fromLTWH(0, 0, 100, 100),
           cellSize: 0,
         ),
         throwsArgumentError,
       );
       expect(
-        () => canvas.drawCheckerboard(
+        () => tc.canvas.drawCheckerboard(
           const Rect.fromLTWH(0, 0, 100, 100),
           cellSize: -5,
         ),
@@ -141,14 +130,14 @@ void main() {
     });
 
     test('handles offset rect', () {
-      canvas.drawCheckerboard(
+      tc.canvas.drawCheckerboard(
         const Rect.fromLTWH(50, 50, 100, 100),
         cellSize: 10,
       );
     });
 
     test('handles cellSize larger than rect', () {
-      canvas.drawCheckerboard(
+      tc.canvas.drawCheckerboard(
         const Rect.fromLTWH(0, 0, 5, 5),
         cellSize: 20,
       );
@@ -156,40 +145,33 @@ void main() {
   });
 
   group('drawFilledPath', () {
-    late PictureRecorder recorder;
-    late Canvas canvas;
-    late Paint fillPaint;
+    late TestCanvas tc;
     late Paint strokePaint;
 
     setUp(() {
-      recorder = PictureRecorder();
-      canvas = Canvas(recorder);
-      fillPaint = Paint()..color = const Color(0xFF000000);
+      tc = TestCanvas();
       strokePaint = Paint()
         ..color = const Color(0xFF000000)
         ..style = PaintingStyle.stroke;
     });
-
-    tearDown(() {
-      recorder.endRecording();
-    });
+    tearDown(() => tc.dispose());
 
     test('draws filled path without error', () {
       final path = Path()..addOval(const Rect.fromLTWH(10, 10, 80, 60));
-      canvas.drawFilledPath(
+      tc.canvas.drawFilledPath(
         path,
         pattern: FillPattern.diagonalCross,
-        fillPaint: fillPaint,
+        fillPaint: tc.paint,
         strokePaint: strokePaint,
       );
     });
 
     test('supports backgroundColor', () {
       final path = Path()..addRect(const Rect.fromLTWH(10, 10, 80, 60));
-      canvas.drawFilledPath(
+      tc.canvas.drawFilledPath(
         path,
         pattern: FillPattern.horizontalLines,
-        fillPaint: fillPaint,
+        fillPaint: tc.paint,
         strokePaint: strokePaint,
         backgroundColor: const Color(0xFFFFFFFF),
       );
@@ -202,29 +184,29 @@ void main() {
         ..lineTo(50, 100)
         ..lineTo(0, 50)
         ..close();
-      canvas.drawFilledPath(
+      tc.canvas.drawFilledPath(
         path,
         pattern: FillPattern.cross,
-        fillPaint: fillPaint,
+        fillPaint: tc.paint,
         strokePaint: strokePaint,
       );
     });
 
     test('draws stroke with transparent fill pattern', () {
       final path = Path()..addRect(const Rect.fromLTWH(10, 10, 80, 60));
-      canvas.drawFilledPath(
+      tc.canvas.drawFilledPath(
         path,
         pattern: FillPattern.transparent,
-        fillPaint: fillPaint,
+        fillPaint: tc.paint,
         strokePaint: strokePaint,
       );
     });
 
     test('handles empty path without error', () {
-      canvas.drawFilledPath(
+      tc.canvas.drawFilledPath(
         Path(),
         pattern: FillPattern.diagonalCross,
-        fillPaint: fillPaint,
+        fillPaint: tc.paint,
         strokePaint: strokePaint,
       );
     });
