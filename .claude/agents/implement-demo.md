@@ -12,7 +12,7 @@ You are implementing a demo for a Flutter graphics kit example app. The user wil
 2. Create the Flutter demo
 3. Register it
 4. Validate with `flutter analyze`
-5. Self-review for quality
+5. Self-review for quality (loop until idempotent, max 5 iterations)
 
 ## Context
 
@@ -62,20 +62,48 @@ Infer the chapter number from the VB6 path (e.g. `vb_reference/Ch4/Foo.frm` → 
 **Doc comment:** First line should reference which VB6 file it replicates: `/// Replicates vb_reference/ChN/Foo.frm — ...`
 
 ### Use existing library code where applicable:
-- `RangeMapper` for coordinate system mapping
-- `FillPattern` / `Canvas.drawFillPattern()` / `Canvas.drawFilledPath()` for hatch fills
-- `Canvas.drawCheckerboard()` for transparency backgrounds
-- `DashPattern` / `Path.dashed()` for dashed lines
-- `Canvas.drawText()` for text on canvas (supports fontFamily, fontWeight, fontStyle)
-- `Canvas.drawTextOnPath()` for text along paths
-- `ColoredRect` for rect+color pairs
-- `pointOnEllipse()` for points on ellipses
-- `floodFill()` for pixel-level flood fill
-- `arcPath()` for building segmented arc paths from center, radius, and angle range
+
+**Geometry / drawing:**
+- `RangeMapper` — linear mapping between numeric ranges with invert support
+- `FillPattern` / `Canvas.drawFillPattern()` / `Canvas.drawFilledPath()` — hatch fills (solid, lines, diagonals, cross) with optional opaque background
+- `Canvas.drawCheckerboard()` — checkerboard for transparency backgrounds
+- `DashPattern` / `Path.dashed()` — dash/dot line patterns for any Path
+- `Canvas.drawText()` — text on canvas (supports fontFamily, fontWeight, fontStyle)
+- `Canvas.drawTextOnPath()` — text along paths, characters rotated to follow tangent
+- `ColoredRect` — rect+color pair (primitives.dart)
+- `pointOnEllipse(bounds, angle)` — point on ellipse at given angle
+- `arcPath(center, radius, startAngle, endAngle)` — segmented arc Path
+
+**Pixel / image processing:**
+- `floodFill(pixels, width, height, x, y, color, tolerance)` — span-based flood fill on RGBA buffers
+- `applyKernel(pixels, width, height, kernel, {offset})` — convolution kernel filter
+- `applyRankFilter(pixels, width, height, rank)` — rank/median filter (3×3 neighbourhood)
+- `applyErosion(pixels, width, height, kernel)` — morphological erosion
+- `applyDilation(pixels, width, height, kernel)` — morphological dilation
+- `blendWithMask(source, filtered, mask)` — blend two buffers using a greyscale mask (black=full filter, white=original)
+- `remapChannelRange(pixels, outputMin, outputRange)` — stretch/compress per-channel value range
+- `uniformBlurKernel(size)`, `peakedBlurKernel(size)`, `stronglyPeakedBlurKernel()` — blur kernel builders
+- `binaryThreshold(pixels, cutoff)` — convert to black/white at brightness cutoff
+- `channelThreshold(pixels, channel, cutoff)` — convert to black/white on a single R/G/B channel
+- `subtractiveEdge(pixels, width, height)` — subtractive edge detection
+- `neighborhoodEdge(pixels, width, height)` — neighbourhood-based edge detection
+- `chromaKeyMask(pixels)` — generate B&W mask from top-left chroma key color
+- `chromaKeyCompose(background, foreground)` — composite foreground over background via chroma key
+- `averageImages(buffers)` — pixel-average a list of same-size RGBA buffers
+- `amplifyEdges(pixels, factor)` — sharpen by amplifying edge contribution
+- `ColorChannel` — enum for R, G, B channel selection
+
+**Histograms:**
+- `computeRgbHistograms(pixels)` — R, G, B histograms from RGBA buffer
+- `computeBrightnessHistogram(pixels)` — brightness histogram from RGBA buffer
+- `transformHistograms(histograms, scales, offsets)` — redistribute histogram bin counts via per-channel linear transform
 
 ### Use existing example shared code where applicable:
-- `rng`, `randomColor()`, `imageFromBytes()`, `generateRandomShapesImage()` from `example/lib/utils.dart`
+- `rng`, `randomColor()`, `imageFromBytes()`, `generateRandomShapesImage()`, `imageFromAsset()` from `example/lib/utils.dart`
 - `CompactRadioGroup` and `SliderControl` (supports `labelColor`) from `example/lib/widgets/`
+- `LabeledImageBox` (supports optional `child` override) from `example/lib/widgets/`
+- `HistogramChart` from `example/lib/widgets/`
+- `FilterDropdown` and `KernelDisplay` from `example/lib/widgets/` (for convolution demos)
 - `fontFamilies`, `drawStyles`, `colorChoices`, `rubberBandDash` from `example/lib/constants.dart`
 
 **IMPORTANT:** If a shared widget (e.g. `SliderControl`, `CompactRadioGroup`) almost fits your needs but is missing a small feature (like a color parameter), **enhance the shared widget** rather than building a custom replacement. Add the parameter with a default value so existing callers are unaffected.
@@ -89,25 +117,31 @@ Add an import and a `Demo` entry to `example/lib/demos/demo_registry.dart`:
 
 ## Step 4: Validate
 
-Run `flutter analyze` and fix any issues. Repeat until clean.
+Run `flutter analyze` from the repo root and fix any issues. Repeat until clean.
 
-## Step 5: Self-review
+## Step 5: Self-review loop
 
-Scan the demo file you created and check:
+Run the following review checks, fix any issues found, then re-run the checks. Repeat until a full pass finds nothing to fix, or until you have completed 5 iterations — whichever comes first.
 
-1. **Library extraction**: Any general-purpose graphics algorithm that should be in lib/src/?
-2. **Primitive extraction**: Any general-purpose data class for lib/src/primitives.dart?
+**Checks:**
+
+1. **Library extraction**: Any general-purpose graphics algorithm that should be in `lib/src/`? If you add something to the library, also export it from `lib/flutter_graphics_kit.dart`.
+2. **Primitive extraction**: Any general-purpose data class for `lib/src/primitives.dart`?
 3. **Existing code reuse**: Any duplication of library or shared example code?
-4. **Magic numbers**: Scan EVERY numeric literal. Is it an EdgeInsets/SizedBox spacing, data value, or something that needs a named constant?
-5. **Example utilities**: Any widget pattern or constant that should be shared?
+4. **Magic numbers**: Scan EVERY numeric literal. Is it an EdgeInsets/SizedBox spacing, data value, or a named constant? Fix any violations.
+5. **Example utilities**: Any widget pattern or constant that should be shared in `example/lib/widgets/` or `example/lib/constants.dart`?
 
-Fix any issues found.
+After each iteration, note what was fixed. If an iteration finds nothing to fix, the loop is done.
+
+**If you add new library code** (functions/classes in `lib/src/`), update this agent file (`example/.claude/agents/implement-demo.md` or `.claude/agents/implement-demo.md`) to add the new item to the appropriate bullet list in the "Use existing library code" section.
+
+**If you add new example utility code** (functions in `example/lib/utils.dart` or new widgets in `example/lib/widgets/`), update this agent file to add the new item to the "Use existing example shared code" section.
 
 ## Output
 
 Return a summary to the user:
 - What the demo does
 - What library code it uses
-- Any new library code that was created
-- Any issues found and fixed during self-review
+- Any new library or shared code that was created (and that the agent file was updated)
+- Number of self-review iterations and what was fixed in each
 - Confirmation that `flutter analyze` passes
