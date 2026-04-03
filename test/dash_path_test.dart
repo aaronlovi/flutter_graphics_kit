@@ -64,27 +64,22 @@ void main() {
       expect(dashed.computeMetrics().isNotEmpty, isTrue);
     });
 
-    test('works with DashPattern.dash', () {
-      final path = Path()..moveTo(0, 0)..lineTo(100, 0);
-      final dashed = path.dashed(DashPattern.dash);
-      expect(dashed.computeMetrics().isNotEmpty, isTrue);
-    });
+    for (final (name, pattern) in [
+      ('dash', DashPattern.dash),
+      ('dot', DashPattern.dot),
+      ('dashDot', DashPattern.dashDot),
+      ('dashDotDot', DashPattern.dashDotDot),
+    ]) {
+      test('works with DashPattern.$name', () {
+        final path = Path()..moveTo(0, 0)..lineTo(100, 0);
+        final dashed = path.dashed(pattern);
+        expect(dashed.computeMetrics().isNotEmpty, isTrue);
+      });
+    }
 
-    test('works with DashPattern.dot', () {
+    test('works with single-element pattern', () {
       final path = Path()..moveTo(0, 0)..lineTo(100, 0);
-      final dashed = path.dashed(DashPattern.dot);
-      expect(dashed.computeMetrics().isNotEmpty, isTrue);
-    });
-
-    test('works with DashPattern.dashDot', () {
-      final path = Path()..moveTo(0, 0)..lineTo(100, 0);
-      final dashed = path.dashed(DashPattern.dashDot);
-      expect(dashed.computeMetrics().isNotEmpty, isTrue);
-    });
-
-    test('works with DashPattern.dashDotDot', () {
-      final path = Path()..moveTo(0, 0)..lineTo(100, 0);
-      final dashed = path.dashed(DashPattern.dashDotDot);
+      final dashed = path.dashed([10]);
       expect(dashed.computeMetrics().isNotEmpty, isTrue);
     });
   });

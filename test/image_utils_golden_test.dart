@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -6,18 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
-/// Creates a [ui.Image] from raw RGBA8888 pixel data.
-Future<ui.Image> _createImage(int width, int height, Uint8List pixels) {
-  final completer = Completer<ui.Image>();
-  ui.decodeImageFromPixels(
-    pixels,
-    width,
-    height,
-    ui.PixelFormat.rgba8888,
-    completer.complete,
-  );
-  return completer.future;
-}
+import 'test_helpers.dart';
 
 /// Builds a test image with four coloured quadrants:
 ///   top-left: red, top-right: green,
@@ -126,7 +114,7 @@ void main() {
     testWidgets('quadrant pattern at scaleFactor 2.0', (tester) async {
       final images = await tester.runAsync(() async {
         final inputPixels = _buildQuadrantPattern(size, size);
-        final source = await _createImage(size, size, inputPixels);
+        final source = await createImage(size, size, inputPixels);
         final result = await stretchCentreCrop(source, 2.0);
         return (source: source, result: result);
       });
@@ -144,7 +132,7 @@ void main() {
     testWidgets('quadrant pattern at scaleFactor 4.0', (tester) async {
       final images = await tester.runAsync(() async {
         final inputPixels = _buildQuadrantPattern(size, size);
-        final source = await _createImage(size, size, inputPixels);
+        final source = await createImage(size, size, inputPixels);
         final result = await stretchCentreCrop(source, 4.0);
         return (source: source, result: result);
       });
@@ -162,7 +150,7 @@ void main() {
     testWidgets('gradient pattern at scaleFactor 2.0', (tester) async {
       final images = await tester.runAsync(() async {
         final inputPixels = _buildGradientPattern(size, size);
-        final source = await _createImage(size, size, inputPixels);
+        final source = await createImage(size, size, inputPixels);
         final result = await stretchCentreCrop(source, 2.0);
         return (source: source, result: result);
       });
@@ -180,7 +168,7 @@ void main() {
     testWidgets('ring pattern at scaleFactor 2.0', (tester) async {
       final images = await tester.runAsync(() async {
         final inputPixels = _buildRingPattern(size, size);
-        final source = await _createImage(size, size, inputPixels);
+        final source = await createImage(size, size, inputPixels);
         final result = await stretchCentreCrop(source, 2.0);
         return (source: source, result: result);
       });
@@ -198,7 +186,7 @@ void main() {
     testWidgets('scaleFactor 1.0 is identity', (tester) async {
       final images = await tester.runAsync(() async {
         final inputPixels = _buildQuadrantPattern(size, size);
-        final source = await _createImage(size, size, inputPixels);
+        final source = await createImage(size, size, inputPixels);
         final result = await stretchCentreCrop(source, 1.0);
         return (source: source, result: result);
       });

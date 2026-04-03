@@ -171,6 +171,14 @@ void main() {
       expect(path.computeMetrics().isEmpty || path.computeMetrics().first.length < 0.01, isTrue);
     });
 
+    test('zero radius produces single-point path', () {
+      final path = arcPath(50, 50, 0,
+          startAngle: 0, endAngle: pi, segments: 10);
+      // All points at (50, 50) — path should be degenerate
+      expect(path.computeMetrics().isEmpty ||
+          path.computeMetrics().first.length < 0.01, isTrue);
+    });
+
     test('default segments produces smooth arc', () {
       final path = arcPath(0, 0, 100, startAngle: 0, endAngle: pi);
       final length = path.computeMetrics().first.length;
