@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../utils.dart';
+import '../../widgets/compact_radio_group.dart';
 import '../../widgets/filter_dropdown.dart';
 import '../../widgets/kernel_display.dart';
 import '../../widgets/labeled_image_box.dart';
@@ -28,6 +29,7 @@ class _FilterDemoState extends State<FilterDemo> {
   Uint8List? _sourcePixels;
   int _selectedIdx = 0;
   List<List<double>>? _customKernel;
+  _FilterSourceKind _customSourceKind = _FilterSourceKind.defaultSource;
 
   @override
   void initState() {
@@ -66,6 +68,10 @@ class _FilterDemoState extends State<FilterDemo> {
           selectedIndex: _selectedIdx,
           onChanged: _onFilterChanged,
         ),
+        if (filterEntries[_selectedIdx].isCustom) ...[
+          const SizedBox(height: 12),
+          _buildCustomSourcePicker(),
+        ],
         const SizedBox(height: 12),
         _buildContentRow(),
       ],
@@ -113,16 +119,31 @@ class _FilterDemoState extends State<FilterDemo> {
     },
   );
 
+  Widget _buildCustomSourcePicker() => CompactRadioGroup<_FilterSourceKind>(
+    label: 'Source Image',
+    value: _customSourceKind,
+    items: _FilterSourceKind.values,
+    nameOf: _sourceKindLabel,
+    onChanged: _onCustomSourceChanged,
+  );
+
   void _onFilterChanged(int? idx) {
     if (idx == null) return;
-    final shouldRegenerate = _usesRankSource(filterEntries[idx]) !=
-        _usesRankSource(filterEntries[_selectedIdx]);
+    final shouldRegenerate =
+        _sourceKindFor(filterEntries[idx]) !=
+        _sourceKindFor(filterEntries[_selectedIdx]);
     setState(() => _selectedIdx = idx);
     if (shouldRegenerate) {
       _regenerate();
       return;
     }
     _applyFilter();
+  }
+
+  void _onCustomSourceChanged(_FilterSourceKind sourceKind) {
+    if (sourceKind == _customSourceKind) return;
+    setState(() => _customSourceKind = sourceKind);
+    _regenerate();
   }
 
   void _regenerate() {
@@ -137,9 +158,17 @@ class _FilterDemoState extends State<FilterDemo> {
   }
 
   Future<void> _generateSourceImage() async {
-    final image = _usesRankSource(filterEntries[_selectedIdx])
-        ? await generateRankFilterSourceImage(size: FilterDemo._imageSize)
-        : await generateRandomShapesImage(size: FilterDemo._imageSize);
+    final image = switch (_sourceKindFor(filterEntries[_selectedIdx])) {
+      _FilterSourceKind.rank => await generateRankFilterSourceImage(
+        size: FilterDemo._imageSize,
+      ),
+      _FilterSourceKind.morphology => await generateMorphologySourceImage(
+        size: FilterDemo._imageSize,
+      ),
+      _FilterSourceKind.defaultSource => await generateRandomShapesImage(
+        size: FilterDemo._imageSize,
+      ),
+    };
     if (!mounted) {
       image.dispose();
       return;
@@ -185,4 +214,25 @@ class _FilterDemoState extends State<FilterDemo> {
   }
 
   bool _usesRankSource(FilterEntry entry) => entry.rank != null;
+
+  _FilterSourceKind _sourceKindFor(FilterEntry entry) {
+    if (entry.isCustom) return _customSourceKind;
+    if (entry.rank != null) return _FilterSourceKind.rank;
+    if (entry.label == 'Erosion' || entry.label == 'Dilation') {
+      return _FilterSourceKind.morphology;
+    }
+    return _FilterSourceKind.defaultSource;
+  }
+
+  String _sourceKindLabel(_FilterSourceKind sourceKind) => switch (sourceKind) {
+    _FilterSourceKind.defaultSource => 'Shapes',
+    _FilterSourceKind.rank => 'Rank',
+    _FilterSourceKind.morphology => 'Morphology',
+  };
+}
+
+enum _FilterSourceKind {
+  defaultSource,
+  rank,
+  morphology,
 }

@@ -108,6 +108,58 @@ Future<ui.Image> generateRankFilterSourceImage({
   return imageFromBytes(pixels, dimension, dimension);
 }
 
+/// Generates a high-contrast black/white source image for morphology demos.
+///
+/// The image contains white blobs, thin bridges, holes, and speckle noise so
+/// erosion and dilation clearly show shrinking, growth, removal, and gap
+/// filling.
+Future<ui.Image> generateMorphologySourceImage({
+  required double size,
+  int blobCount = 8,
+  int lineCount = 10,
+  int whiteSpeckCount = 120,
+  int blackHoleCount = 80,
+}) async {
+  final dimension = size.toInt();
+  final pixels = Uint8List(dimension * dimension * 4);
+
+  for (var y = 0; y < dimension; y++) {
+    for (var x = 0; x < dimension; x++) {
+      _setPixel(pixels, dimension, x, y, 0);
+    }
+  }
+
+  for (var i = 0; i < blobCount; i++) {
+    final cx = rng.nextInt(dimension);
+    final cy = rng.nextInt(dimension);
+    final radius = max(8, dimension ~/ 12) + rng.nextInt(max(1, dimension ~/ 10));
+    _drawSpot(pixels, dimension, cx, cy, radius, 255);
+  }
+
+  for (var i = 0; i < lineCount; i++) {
+    final x0 = rng.nextInt(dimension);
+    final y0 = rng.nextInt(dimension);
+    final x1 = rng.nextInt(dimension);
+    final y1 = rng.nextInt(dimension);
+    _drawThickLine(pixels, dimension, x0, y0, x1, y1, 255, 1 + rng.nextInt(2));
+  }
+
+  for (var i = 0; i < blackHoleCount; i++) {
+    final cx = rng.nextInt(dimension);
+    final cy = rng.nextInt(dimension);
+    final radius = 1 + rng.nextInt(3);
+    _drawSpot(pixels, dimension, cx, cy, radius, 0);
+  }
+
+  for (var i = 0; i < whiteSpeckCount; i++) {
+    final x = rng.nextInt(dimension);
+    final y = rng.nextInt(dimension);
+    _setPixel(pixels, dimension, x, y, 255);
+  }
+
+  return imageFromBytes(pixels, dimension, dimension);
+}
+
 /// Loads an asset image and returns it together with its raw RGBA8888 pixels.
 ///
 /// The returned [ui.Image] must be disposed by the caller when no longer needed.
@@ -175,6 +227,39 @@ void _drawSpot(
     for (var dx = -radius; dx <= radius; dx++) {
       if (dx * dx + dy * dy > radius * radius) continue;
       _setPixel(pixels, dimension, cx + dx, cy + dy, shade);
+    }
+  }
+}
+
+void _drawThickLine(
+  Uint8List pixels,
+  int dimension,
+  int x0,
+  int y0,
+  int x1,
+  int y1,
+  int shade,
+  int radius,
+) {
+  final dx = (x1 - x0).abs();
+  final dy = -(y1 - y0).abs();
+  final sx = x0 < x1 ? 1 : -1;
+  final sy = y0 < y1 ? 1 : -1;
+  var error = dx + dy;
+  var x = x0;
+  var y = y0;
+
+  while (true) {
+    _drawSpot(pixels, dimension, x, y, radius, shade);
+    if (x == x1 && y == y1) return;
+    final twiceError = 2 * error;
+    if (twiceError >= dy) {
+      error += dy;
+      x += sx;
+    }
+    if (twiceError <= dx) {
+      error += dx;
+      y += sy;
     }
   }
 }

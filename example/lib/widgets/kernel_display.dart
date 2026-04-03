@@ -121,6 +121,24 @@ class _KernelDisplayState extends State<KernelDisplay> {
     widget.onKernelChanged?.call(kernel);
   }
 
+  void _onResetToIdentity() {
+    _disposeControllers();
+    setState(() {
+      _customSize = 3;
+      _initControllers(const [
+        [0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0],
+      ]);
+      _error = null;
+    });
+    widget.onKernelChanged?.call(const [
+      [0.0, 0.0, 0.0],
+      [0.0, 1.0, 0.0],
+      [0.0, 0.0, 0.0],
+    ]);
+  }
+
   List<List<double>>? _parseKernel() {
     final controllers = _controllers;
     if (controllers == null) return null;
@@ -293,7 +311,17 @@ class _KernelDisplayState extends State<KernelDisplay> {
         ),
       ],
       const SizedBox(height: 8),
-      FilledButton(onPressed: _onApply, child: const Text('Apply')),
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilledButton(onPressed: _onApply, child: const Text('Apply')),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            onPressed: _onResetToIdentity,
+            child: const Text('Reset to Identity'),
+          ),
+        ],
+      ),
     ],
   );
 
