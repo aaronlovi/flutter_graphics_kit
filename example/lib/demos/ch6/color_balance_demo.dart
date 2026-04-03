@@ -11,9 +11,6 @@ import '../../widgets/slider_control.dart';
 /// a uniform brightness adjustment.
 class ColorBalanceDemo extends StatefulWidget {
   static const _sourceImageSize = 200.0;
-  static const _shapeCount = 12;
-  static const _minShapeRadius = 15.0;
-  static const _maxShapeRadius = 45.0;
   static const _labelFontSize = 13.0;
   static const _hintFontSize = 12.0;
   static const _maxChannelValue = 255.0;
@@ -179,9 +176,6 @@ class _ColorBalanceDemoState extends State<ColorBalanceDemo> {
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(
       size: ColorBalanceDemo._sourceImageSize,
-      shapeCount: ColorBalanceDemo._shapeCount,
-      minRadius: ColorBalanceDemo._minShapeRadius,
-      maxRadius: ColorBalanceDemo._maxShapeRadius,
     );
     if (mounted) setState(() => _sourceImage = image);
   }

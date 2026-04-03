@@ -10,9 +10,6 @@ import '../../widgets/slider_control.dart';
 /// its value, with a slider to blend between original and inverted.
 class ComplementDemo extends StatefulWidget {
   static const _sourceImageSize = 200.0;
-  static const _shapeCount = 12;
-  static const _minShapeRadius = 15.0;
-  static const _maxShapeRadius = 45.0;
   static const _labelFontSize = 13.0;
   static const _headerFontSize = 16.0;
   static const _maxChannelValue = 255.0;
@@ -185,9 +182,6 @@ class _ComplementDemoState extends State<ComplementDemo> {
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(
       size: ComplementDemo._sourceImageSize,
-      shapeCount: ComplementDemo._shapeCount,
-      minRadius: ComplementDemo._minShapeRadius,
-      maxRadius: ComplementDemo._maxShapeRadius,
     );
     if (mounted) {
       setState(() => _sourceImage = image);

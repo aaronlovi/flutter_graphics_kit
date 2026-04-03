@@ -59,6 +59,8 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/compose_background.png
+    - assets/compose_foreground.png
     - assets/average_0.png
     - assets/average_1.png
     - assets/average_2.png

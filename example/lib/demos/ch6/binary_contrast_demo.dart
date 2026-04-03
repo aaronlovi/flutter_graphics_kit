@@ -14,9 +14,6 @@ import '../../widgets/labeled_image_box.dart';
 /// pixels below become black.
 class BinaryContrastDemo extends StatefulWidget {
   static const _sourceImageSize = 200.0;
-  static const _shapeCount = 12;
-  static const _minShapeRadius = 15.0;
-  static const _maxShapeRadius = 45.0;
   static const _labelFontSize = 13.0;
   static const _histogramWidth = 400.0;
   static const _histogramHeight = 120.0;
@@ -143,9 +140,6 @@ class _BinaryContrastDemoState extends State<BinaryContrastDemo> {
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(
       size: BinaryContrastDemo._sourceImageSize,
-      shapeCount: BinaryContrastDemo._shapeCount,
-      minRadius: BinaryContrastDemo._minShapeRadius,
-      maxRadius: BinaryContrastDemo._maxShapeRadius,
     );
     if (!mounted) return;
 

@@ -10,9 +10,6 @@ import '../../widgets/slider_control.dart';
 /// between the original color image and the luminosity grayscale version.
 class MakeGrayDemo extends StatefulWidget {
   static const _sourceImageSize = 200.0;
-  static const _shapeCount = 12;
-  static const _minShapeRadius = 15.0;
-  static const _maxShapeRadius = 45.0;
   static const _labelFontSize = 13.0;
   static const _sectionLabelFontSize = 14.0;
   static const _headerFontSize = 16.0;
@@ -249,9 +246,6 @@ class _MakeGrayDemoState extends State<MakeGrayDemo> {
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(
       size: MakeGrayDemo._sourceImageSize,
-      shapeCount: MakeGrayDemo._shapeCount,
-      minRadius: MakeGrayDemo._minShapeRadius,
-      maxRadius: MakeGrayDemo._maxShapeRadius,
     );
     if (mounted) {
       setState(() => _sourceImage = image);

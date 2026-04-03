@@ -1,7 +1,7 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../utils.dart';
@@ -115,17 +115,9 @@ class _AverageDemoState extends State<AverageDemo> {
     final buffers = <Uint8List>[];
 
     for (final path in AverageDemo._assetPaths) {
-      final bytes = await rootBundle.load(path);
-      final codec = await ui.instantiateImageCodec(
-        bytes.buffer.asUint8List(),
-      );
-      final frame = await codec.getNextFrame();
-      images.add(frame.image);
-
-      final byteData = await frame.image.toByteData(
-        format: ui.ImageByteFormat.rawRgba,
-      );
-      buffers.add(byteData!.buffer.asUint8List());
+      final (image, pixels) = await imageFromAsset(path);
+      images.add(image);
+      buffers.add(pixels);
     }
 
     if (!mounted) return;

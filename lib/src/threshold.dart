@@ -165,6 +165,146 @@ Uint8List neighborhoodEdge(Uint8List pixels, int width, int height) {
   return result;
 }
 
+/// Generates a black-and-white mask from a foreground RGBA8888 buffer.
+///
+/// The color of the top-left pixel is treated as the transparent (chroma key)
+/// color. Pixels matching that color become white (255, 255, 255); all other
+/// pixels become black (0, 0, 0). Alpha is set to 255 throughout.
+///
+/// Returns a new [Uint8List] with the mask pixels.
+///
+/// [pixels] must be a raw RGBA8888 buffer of size [width] * [height] * 4.
+Uint8List chromaKeyMask(Uint8List pixels) {
+  const rgbaStride = 4;
+  const maxValue = 255;
+
+  final keyR = pixels[0];
+  final keyG = pixels[1];
+  final keyB = pixels[2];
+  final result = Uint8List(pixels.length);
+
+  for (var i = 0; i < pixels.length; i += rgbaStride) {
+    final isKey = pixels[i] == keyR &&
+        pixels[i + 1] == keyG &&
+        pixels[i + 2] == keyB;
+    final v = isKey ? maxValue : 0;
+    result[i] = v;
+    result[i + 1] = v;
+    result[i + 2] = v;
+    result[i + 3] = maxValue;
+  }
+
+  return result;
+}
+
+/// Composites a foreground image over a background using chroma keying.
+///
+/// The color of the top-left pixel of [foreground] is treated as the
+/// transparent color. Where the foreground pixel matches that color, the
+/// corresponding [background] pixel is used. Everywhere else, the foreground
+/// pixel is used. Alpha is set to 255 throughout.
+///
+/// Both buffers must be raw RGBA8888 and the same length.
+///
+/// Returns a new [Uint8List] with the composited pixels.
+Uint8List chromaKeyCompose(Uint8List background, Uint8List foreground) {
+  assert(background.length == foreground.length);
+  const rgbaStride = 4;
+  const maxValue = 255;
+
+  final keyR = foreground[0];
+  final keyG = foreground[1];
+  final keyB = foreground[2];
+  final result = Uint8List(background.length);
+
+  for (var i = 0; i < background.length; i += rgbaStride) {
+    final isKey = foreground[i] == keyR &&
+        foreground[i + 1] == keyG &&
+        foreground[i + 2] == keyB;
+    final src = isKey ? background : foreground;
+    result[i] = src[i];
+    result[i + 1] = src[i + 1];
+    result[i + 2] = src[i + 2];
+    result[i + 3] = maxValue;
+  }
+
+  return result;
+}
+
+/// Composites a foreground image over a background using chroma keying
+/// with anti-aliased edges.
+///
+/// Like [chromaKeyCompose], the top-left pixel of [foreground] is the key
+/// color. Transparent pixels are replaced by the background. For opaque
+/// pixels, the 3×3 neighborhood is examined: each transparent neighbor
+/// contributes a proportional blend toward the background, smoothing the
+/// hard edge that plain chroma keying produces.
+///
+/// Border pixels (within 1 pixel of any edge) are copied from [background].
+/// Both buffers must be raw RGBA8888 and the same length.
+///
+/// Returns a new [Uint8List] with the composited pixels.
+Uint8List chromaKeyComposeAntiAliased(
+  Uint8List background,
+  Uint8List foreground,
+  int width,
+  int height,
+) {
+  assert(background.length == foreground.length);
+  const rgbaStride = 4;
+  const neighborhoodSize = 9;
+  const maxValue = 255;
+
+  final keyR = foreground[0];
+  final keyG = foreground[1];
+  final keyB = foreground[2];
+  final result = Uint8List(background.length);
+
+  bool isKey(int i) =>
+      foreground[i] == keyR &&
+      foreground[i + 1] == keyG &&
+      foreground[i + 2] == keyB;
+
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      final i = (y * width + x) * rgbaStride;
+      result[i + 3] = maxValue;
+
+      // Border pixels always use background.
+      if (x < 1 || x >= width - 1 || y < 1 || y >= height - 1) {
+        result[i] = background[i];
+        result[i + 1] = background[i + 1];
+        result[i + 2] = background[i + 2];
+        continue;
+      }
+
+      if (isKey(i)) {
+        result[i] = background[i];
+        result[i + 1] = background[i + 1];
+        result[i + 2] = background[i + 2];
+        continue;
+      }
+
+      // Count transparent neighbors in 3×3 window.
+      var numTransparent = 0;
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          final j = ((y + dy) * width + (x + dx)) * rgbaStride;
+          if (isKey(j)) numTransparent++;
+        }
+      }
+
+      final bgFraction = numTransparent / neighborhoodSize;
+      final fgFraction = 1.0 - bgFraction;
+      result[i] = (fgFraction * foreground[i] + bgFraction * background[i]).round().clamp(0, maxValue);
+      result[i + 1] = (fgFraction * foreground[i + 1] + bgFraction * background[i + 1]).round().clamp(0, maxValue);
+      result[i + 2] = (fgFraction * foreground[i + 2] + bgFraction * background[i + 2]).round().clamp(0, maxValue);
+    }
+  }
+
+  return result;
+}
+
 /// Averages a list of RGBA8888 pixel buffers into a single buffer.
 ///
 /// Each output pixel's R, G, B channels are the integer mean of the

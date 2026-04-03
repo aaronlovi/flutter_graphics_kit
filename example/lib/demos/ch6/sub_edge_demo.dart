@@ -14,9 +14,6 @@ import '../../widgets/slider_control.dart';
 /// the omnidirectional method sums differences against all 8 neighbors.
 class SubEdgeDemo extends StatefulWidget {
   static const _imageSize = 200.0;
-  static const _shapeCount = 12;
-  static const _minShapeRadius = 15.0;
-  static const _maxShapeRadius = 45.0;
   static const _descriptionFontSize = 12.0;
   static const _defaultAmplify = 1.0;
   static const _maxAmplify = 10.0;
@@ -154,9 +151,6 @@ class _SubEdgeDemoState extends State<SubEdgeDemo> {
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(
       size: SubEdgeDemo._imageSize,
-      shapeCount: SubEdgeDemo._shapeCount,
-      minRadius: SubEdgeDemo._minShapeRadius,
-      maxRadius: SubEdgeDemo._maxShapeRadius,
     );
     if (!mounted) return;
 

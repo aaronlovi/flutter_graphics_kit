@@ -1,8 +1,8 @@
 import 'dart:math';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 final rng = Random();
 
@@ -53,6 +53,17 @@ Future<ui.Image> generateRandomShapesImage({
 
   final picture = recorder.endRecording();
   return picture.toImage(size.toInt(), size.toInt());
+}
+
+/// Loads an asset image and returns it together with its raw RGBA8888 pixels.
+///
+/// The returned [ui.Image] must be disposed by the caller when no longer needed.
+Future<(ui.Image, Uint8List)> imageFromAsset(String assetPath) async {
+  final bytes = await rootBundle.load(assetPath);
+  final codec = await ui.instantiateImageCodec(bytes.buffer.asUint8List());
+  final image = (await codec.getNextFrame()).image;
+  final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+  return (image, byteData!.buffer.asUint8List());
 }
 
 /// Creates a [ui.Image] from a raw RGBA8888 pixel buffer.

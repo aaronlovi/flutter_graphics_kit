@@ -14,9 +14,6 @@ import '../../widgets/labeled_image_box.dart';
 /// A red marker line indicates the active cutoff on the selected histogram.
 class ChannelContrastDemo extends StatefulWidget {
   static const _sourceImageSize = 200.0;
-  static const _shapeCount = 12;
-  static const _minShapeRadius = 15.0;
-  static const _maxShapeRadius = 45.0;
   static const _labelFontSize = 13.0;
   static const _histogramWidth = 280.0;
   static const _histogramHeight = 100.0;
@@ -182,9 +179,6 @@ class _ChannelContrastDemoState extends State<ChannelContrastDemo> {
   Future<void> _generateSourceImage() async {
     final image = await generateRandomShapesImage(
       size: ChannelContrastDemo._sourceImageSize,
-      shapeCount: ChannelContrastDemo._shapeCount,
-      minRadius: ChannelContrastDemo._minShapeRadius,
-      maxRadius: ChannelContrastDemo._maxShapeRadius,
     );
     if (!mounted) return;
 
