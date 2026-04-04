@@ -121,6 +121,17 @@ import 'ch12/show_2d_demo.dart';
 import 'ch12/styles_2d_demo.dart';
 import 'ch12/vb_draw_demo.dart';
 import 'ch12/viewport_demo.dart';
+import 'ch13/axon_demo.dart';
+import 'ch13/clip_demo.dart';
+import 'ch13/distort_demo.dart' as ch13_distort;
+import 'ch13/oblique_demo.dart';
+import 'ch13/orth_demo.dart';
+import 'ch13/platonic_demo.dart';
+import 'ch13/reflect_demo.dart' as ch13_reflect;
+import 'ch13/rot_order_demo.dart';
+import 'ch13/rotate_3d_demo.dart';
+import 'ch13/shapes_demo.dart';
+import 'ch13/up_demo.dart';
 
 class Demo {
   final String title;
@@ -803,6 +814,66 @@ final List<DemoChapter> chapters = [
         title: 'Viewport',
         subtitle: 'World-to-viewport coordinate mapping with adjustable scale',
         builder: (_) => const ViewportDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 13: 3D Transformations',
+    demos: [
+      Demo(
+        title: 'Axonometric',
+        subtitle: 'Step-by-step axonometric orthographic projection pipeline',
+        builder: (_) => const AxonDemo(),
+      ),
+      Demo(
+        title: 'Clipping',
+        subtitle: 'Perspective projection with z-clipping to remove behind-camera geometry',
+        builder: (_) => const ClipDemo(),
+      ),
+      Demo(
+        title: '3D Distort',
+        subtitle: 'Wireframe grid with wave, sine, and twist distortions in 3D',
+        builder: (_) => const ch13_distort.DistortDemo(),
+      ),
+      Demo(
+        title: 'Oblique Projections',
+        subtitle: 'Orthographic, cavalier, and cabinet projections side by side',
+        builder: (_) => const ObliqueDemo(),
+      ),
+      Demo(
+        title: 'Orthographic',
+        subtitle: 'Top, side, front orthographic views vs perspective projection',
+        builder: (_) => const OrthDemo(),
+      ),
+      Demo(
+        title: 'Platonic Solids',
+        subtitle: 'Wireframe tetrahedron, cube, octahedron, dodecahedron, icosahedron',
+        builder: (_) => const PlatonicDemo(),
+      ),
+      Demo(
+        title: '3D Reflect',
+        subtitle: 'Step-by-step reflection of a 3D object across an arbitrary plane',
+        builder: (_) => const ch13_reflect.ReflectDemo(),
+      ),
+      Demo(
+        title: 'Rotation Order',
+        subtitle: 'Three methods of rotating a point onto the Z axis compared',
+        builder: (_) => const RotOrderDemo(),
+      ),
+      Demo(
+        title: '3D Rotate',
+        subtitle: 'Step-by-step rotation of a cube around an arbitrary 3D line',
+        builder: (_) => const Rotate3dDemo(),
+      ),
+      Demo(
+        title: '3D Shapes',
+        subtitle: '13 wireframe solids and parametric surfaces with perspective projection',
+        builder: (_) => const ShapesDemo(),
+      ),
+      Demo(
+        title: 'Up Vector',
+        subtitle: 'Step-by-step perspective projection pipeline with configurable UP vector',
+        builder: (_) => const UpDemo(),
       ),
     ],
   ),

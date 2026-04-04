@@ -1037,6 +1037,114 @@ void main() {
     });
   });
 
+  // ── Matrix4x4 (transform3d) ─────────────────────────────────────────────
+
+  group('Matrix4x4 — degenerate inputs', () {
+    for (final (desc, call) in [
+      ('translate NaN tx', () => Matrix4x4.translate(double.nan, 0, 0)),
+      ('translate infinity ty', () => Matrix4x4.translate(0, double.infinity, 0)),
+      ('translate -infinity tz', () => Matrix4x4.translate(0, 0, double.negativeInfinity)),
+      ('scale NaN sx', () => Matrix4x4.scale(double.nan, 1, 1)),
+      ('scale infinity sy', () => Matrix4x4.scale(1, double.infinity, 1)),
+      ('scale -infinity sz', () => Matrix4x4.scale(1, 1, double.negativeInfinity)),
+      ('rotateX NaN', () => Matrix4x4.rotateX(double.nan)),
+      ('rotateX infinity', () => Matrix4x4.rotateX(double.infinity)),
+      ('rotateY NaN', () => Matrix4x4.rotateY(double.nan)),
+      ('rotateY -infinity', () => Matrix4x4.rotateY(double.negativeInfinity)),
+      ('rotateZ NaN', () => Matrix4x4.rotateZ(double.nan)),
+      ('rotateZ infinity', () => Matrix4x4.rotateZ(double.infinity)),
+      ('perspectiveZ NaN', () => Matrix4x4.perspectiveZ(double.nan)),
+      ('perspectiveZ infinity', () => Matrix4x4.perspectiveZ(double.infinity)),
+      ('obliqueXY NaN scale', () => Matrix4x4.obliqueXY(double.nan, 0)),
+      ('obliqueXY infinity angle', () => Matrix4x4.obliqueXY(0.5, double.infinity)),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(call, throwsArgumentError);
+      });
+    }
+
+    test('reflectAcrossPlane zero-length normal throws', () {
+      expect(
+        () => Matrix4x4.reflectAcrossPlane(0, 0, 0, 0, 0, 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('reflectAcrossPlane NaN in normal throws', () {
+      expect(
+        () => Matrix4x4.reflectAcrossPlane(0, 0, 0, double.nan, 1, 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('reflectAcrossPlane infinity in point throws', () {
+      expect(
+        () => Matrix4x4.reflectAcrossPlane(double.infinity, 0, 0, 0, 1, 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('rotateAroundLine zero-length direction throws', () {
+      expect(
+        () => Matrix4x4.rotateAroundLine(0, 0, 0, 0, 0, 0, 1.0),
+        throwsArgumentError,
+      );
+    });
+
+    test('rotateAroundLine NaN in direction throws', () {
+      expect(
+        () => Matrix4x4.rotateAroundLine(0, 0, 0, double.nan, 1, 0, 1.0),
+        throwsArgumentError,
+      );
+    });
+
+    test('rotateAroundLine NaN theta throws', () {
+      expect(
+        () => Matrix4x4.rotateAroundLine(0, 0, 0, 0, 1, 0, double.nan),
+        throwsArgumentError,
+      );
+    });
+
+    test('rotateAroundLine infinity in point throws', () {
+      expect(
+        () => Matrix4x4.rotateAroundLine(
+          double.infinity, 0, 0, 0, 1, 0, 1.0,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('project NaN r throws', () {
+      expect(
+        () => Matrix4x4.project(r: double.nan, phi: 0, theta: 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('project infinity phi throws', () {
+      expect(
+        () => Matrix4x4.project(r: 5, phi: double.infinity, theta: 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('projectCartesian NaN cx throws', () {
+      expect(
+        () => Matrix4x4.projectCartesian(cx: double.nan, cy: 0, cz: 5),
+        throwsArgumentError,
+      );
+    });
+
+    test('projectCartesian infinity uy throws', () {
+      expect(
+        () => Matrix4x4.projectCartesian(
+          cx: 0, cy: 0, cz: 5, uy: double.infinity,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   // ── QuadTree ────────────────────────────────────────────────────────────
 
   group('QuadTree — invalid construction', () {
