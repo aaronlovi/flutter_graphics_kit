@@ -62,11 +62,11 @@ class Panview1Demo extends StatefulWidget {
   static const _zoomLevels = [
     (label: '1/4x', factor: 0.25),
     (label: '1/2x', factor: 0.5),
-    (label: '1x', factor: 1.0),
+    (label: 'Full', factor: 1.0),
     (label: '2x', factor: 2.0),
     (label: '4x', factor: 4.0),
   ];
-  static const _defaultZoomIndex = 2; // 1x
+  static const _defaultZoomIndex = 2; // Full
 
   @override
   State<Panview1Demo> createState() => _Panview1DemoState();
@@ -81,10 +81,12 @@ class _Panview1DemoState extends State<Panview1Demo> {
 
   int _zoomIndex = Panview1Demo._defaultZoomIndex;
 
-  // Track pan gesture in screen pixels.
+  // Track pan gesture.
   Offset? _panStart;
   double _panStartWxMin = 0;
   double _panStartWyMin = 0;
+  double _panStartWxMax = 0;
+  double _panStartWyMax = 0;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -119,6 +121,7 @@ class _Panview1DemoState extends State<Panview1Demo> {
     builder: (context, constraints) {
       final size = Size(constraints.maxWidth, constraints.maxHeight);
       return GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onPanStart: (details) => _onPanStart(details, size),
         onPanUpdate: (details) => _onPanUpdate(details, size),
         child: CustomPaint(
@@ -136,11 +139,12 @@ class _Panview1DemoState extends State<Panview1Demo> {
 
   void _onZoomChanged(int index) {
     final factor = Panview1Demo._zoomLevels[index].factor;
-    final oldFactor = Panview1Demo._zoomLevels[_zoomIndex].factor;
-    final scaleDelta = oldFactor / factor;
+    const dataWid = Panview1Demo._dataXmax - Panview1Demo._dataXmin;
+    const dataHgt = Panview1Demo._dataYmax - Panview1Demo._dataYmin;
 
-    final wid = (_wxMax - _wxMin) * scaleDelta;
-    final hgt = (_wyMax - _wyMin) * scaleDelta;
+    // Window size is inversely proportional to zoom factor.
+    final wid = dataWid / factor;
+    final hgt = dataHgt / factor;
     final xMid = (_wxMax + _wxMin) / 2;
     final yMid = (_wyMax + _wyMin) / 2;
 
@@ -158,18 +162,26 @@ class _Panview1DemoState extends State<Panview1Demo> {
     _panStart = details.localPosition;
     _panStartWxMin = _wxMin;
     _panStartWyMin = _wyMin;
+    _panStartWxMax = _wxMax;
+    _panStartWyMax = _wyMax;
   }
 
   void _onPanUpdate(DragUpdateDetails details, Size size) {
     if (_panStart == null) return;
 
-    final viewport = WorldViewport(Rect.fromLTRB(_wxMin, _wyMin, _wxMax, _wyMax));
-    final startWorld = viewport.screenToWorld(_panStart!, size);
-    final currentWorld = viewport.screenToWorld(details.localPosition, size);
+    // Use the starting viewport for consistent screen-to-world mapping.
+    final startViewport = WorldViewport(
+      Rect.fromLTRB(
+        _panStartWxMin, _panStartWyMin,
+        _panStartWxMax, _panStartWyMax,
+      ),
+    );
+    final startWorld = startViewport.screenToWorld(_panStart!, size);
+    final currentWorld = startViewport.screenToWorld(details.localPosition, size);
     final worldDx = startWorld.dx - currentWorld.dx;
     final worldDy = startWorld.dy - currentWorld.dy;
-    final wid = _wxMax - _wxMin;
-    final hgt = _wyMax - _wyMin;
+    final wid = _panStartWxMax - _panStartWxMin;
+    final hgt = _panStartWyMax - _panStartWyMin;
 
     setState(() {
       _wxMin = _panStartWxMin + worldDx;
@@ -180,42 +192,57 @@ class _Panview1DemoState extends State<Panview1Demo> {
     });
   }
 
-  /// Adjusts the world window to stay within data bounds and maintain
-  /// minimum/maximum size constraints.
+  /// Adjusts the world window to maintain minimum size and keep the data
+  /// visible. When zoomed in, the window is constrained to stay within data
+  /// bounds. When zoomed out, the data is centred in the larger window.
   void _clampWorldWindow() {
-    var wid = _wxMax - _wxMin;
-    var hgt = _wyMax - _wyMin;
+    final wid = _wxMax - _wxMin;
+    final hgt = _wyMax - _wyMin;
     const dataWid = Panview1Demo._dataXmax - Panview1Demo._dataXmin;
     const dataHgt = Panview1Demo._dataYmax - Panview1Demo._dataYmin;
 
-    // Clamp width and height.
-    wid = wid.clamp(Panview1Demo._minWindowSize, dataWid);
-    hgt = hgt.clamp(Panview1Demo._minWindowSize, dataHgt);
+    // Enforce minimum window size.
+    if (wid < Panview1Demo._minWindowSize || hgt < Panview1Demo._minWindowSize) {
+      final clampedWid = wid.clamp(Panview1Demo._minWindowSize, wid);
+      final clampedHgt = hgt.clamp(Panview1Demo._minWindowSize, hgt);
+      final xMid = (_wxMax + _wxMin) / 2;
+      final yMid = (_wyMax + _wyMin) / 2;
+      _wxMin = xMid - clampedWid / 2;
+      _wxMax = xMid + clampedWid / 2;
+      _wyMin = yMid - clampedHgt / 2;
+      _wyMax = yMid + clampedHgt / 2;
+    }
 
-    // Recentre after clamping size.
-    final xMid = (_wxMax + _wxMin) / 2;
-    final yMid = (_wyMax + _wyMin) / 2;
-    _wxMin = xMid - wid / 2;
-    _wxMax = xMid + wid / 2;
-    _wyMin = yMid - hgt / 2;
-    _wyMax = yMid + hgt / 2;
+    // When zoomed out (window >= data), centre the data.
+    if (wid >= dataWid) {
+      const dataCx = (Panview1Demo._dataXmax + Panview1Demo._dataXmin) / 2;
+      _wxMin = dataCx - wid / 2;
+      _wxMax = dataCx + wid / 2;
+    } else {
+      // Zoomed in: keep window inside data bounds.
+      if (_wxMin < Panview1Demo._dataXmin) {
+        _wxMax += Panview1Demo._dataXmin - _wxMin;
+        _wxMin = Panview1Demo._dataXmin;
+      }
+      if (_wxMax > Panview1Demo._dataXmax) {
+        _wxMin += Panview1Demo._dataXmax - _wxMax;
+        _wxMax = Panview1Demo._dataXmax;
+      }
+    }
 
-    // Shift into bounds.
-    if (_wxMin < Panview1Demo._dataXmin) {
-      _wxMax += Panview1Demo._dataXmin - _wxMin;
-      _wxMin = Panview1Demo._dataXmin;
-    }
-    if (_wxMax > Panview1Demo._dataXmax) {
-      _wxMin += Panview1Demo._dataXmax - _wxMax;
-      _wxMax = Panview1Demo._dataXmax;
-    }
-    if (_wyMin < Panview1Demo._dataYmin) {
-      _wyMax += Panview1Demo._dataYmin - _wyMin;
-      _wyMin = Panview1Demo._dataYmin;
-    }
-    if (_wyMax > Panview1Demo._dataYmax) {
-      _wyMin += Panview1Demo._dataYmax - _wyMax;
-      _wyMax = Panview1Demo._dataYmax;
+    if (hgt >= dataHgt) {
+      const dataCy = (Panview1Demo._dataYmax + Panview1Demo._dataYmin) / 2;
+      _wyMin = dataCy - hgt / 2;
+      _wyMax = dataCy + hgt / 2;
+    } else {
+      if (_wyMin < Panview1Demo._dataYmin) {
+        _wyMax += Panview1Demo._dataYmin - _wyMin;
+        _wyMin = Panview1Demo._dataYmin;
+      }
+      if (_wyMax > Panview1Demo._dataYmax) {
+        _wyMin += Panview1Demo._dataYmax - _wyMax;
+        _wyMax = Panview1Demo._dataYmax;
+      }
     }
   }
 }

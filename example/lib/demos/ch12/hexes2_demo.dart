@@ -417,7 +417,7 @@ class _HexesPainter extends CustomPainter {
 
     // Draw quadtree boundaries.
     if (showBoundaries) {
-      _drawBoundaries(canvas, size, visibleRegion);
+      _drawBoundaries(canvas, size, viewport, visibleRegion);
     }
 
     // Collect and draw visible hexes.
@@ -463,7 +463,12 @@ class _HexesPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _drawBoundaries(Canvas canvas, Size size, Rect visibleRegion) {
+  void _drawBoundaries(
+    Canvas canvas,
+    Size size,
+    WorldViewport viewport,
+    Rect visibleRegion,
+  ) {
     final boundaries = <Rect>[];
     qtree.collectBoundaries(boundaries, visibleRegion);
 
@@ -474,7 +479,6 @@ class _HexesPainter extends CustomPainter {
           .withValues(alpha: Hexes2Demo._qtreeBoundaryOpacity);
 
     for (final b in boundaries) {
-      final viewport = WorldViewport(Rect.fromLTRB(wxMin, wyMin, wxMax, wyMax));
       final topLeft = viewport.worldToScreen(
         Offset(b.left, b.top),
         size,

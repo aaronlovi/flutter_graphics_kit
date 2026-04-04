@@ -33,7 +33,6 @@ class ReflAtDemo extends StatefulWidget {
   static const _axisStrokeWidth = 1.5;
   static const _reflectionLineStrokeWidth = 1.5;
   static const _objectStrokeWidth = 2.0;
-  static const _reflectedStrokeWidth = 2.0;
   static const _canvasPadding = 16.0;
 
   /// Colors.
@@ -152,31 +151,20 @@ class _ReflAtPainter extends CustomPainter {
     // Draw reflection line.
     _drawSegment(canvas, segments[2], mapX, mapY, reflLinePaint);
 
-    // Draw original object.
-    final objectPaint = Paint()
-      ..color = ReflAtDemo._originalColor
-      ..strokeWidth = ReflAtDemo._objectStrokeWidth
-      ..style = PaintingStyle.stroke;
-    for (var i = _fixedSegmentCount; i < segments.length; i++) {
-      _drawSegment(canvas, segments[i], mapX, mapY, objectPaint);
-    }
-
-    if (!reflect) return;
-
     // Compute slope and intercept of the reflection line.
     final dx = ReflAtDemo._lineX2 - ReflAtDemo._lineX1;
     final dy = ReflAtDemo._lineY2 - ReflAtDemo._lineY1;
     final slope = dy / dx;
     final intercept = ReflAtDemo._lineY1 - slope * ReflAtDemo._lineX1;
 
-    final reflectedPaint = Paint()
-      ..color = ReflAtDemo._reflectedColor
-      ..strokeWidth = ReflAtDemo._reflectedStrokeWidth
+    // Draw object segments — either original or reflected (matching VB6).
+    final objectPaint = Paint()
+      ..color = reflect ? ReflAtDemo._reflectedColor : ReflAtDemo._originalColor
+      ..strokeWidth = ReflAtDemo._objectStrokeWidth
       ..style = PaintingStyle.stroke;
-
     for (var i = _fixedSegmentCount; i < segments.length; i++) {
-      final rs = segments[i].reflected(slope, intercept);
-      _drawSegment(canvas, rs, mapX, mapY, reflectedPaint);
+      final seg = reflect ? segments[i].reflected(slope, intercept) : segments[i];
+      _drawSegment(canvas, seg, mapX, mapY, objectPaint);
     }
   }
 

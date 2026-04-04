@@ -28,6 +28,10 @@ class RotAtDemo extends StatefulWidget {
   static const _pivotX = 2.0;
   static const _pivotY = 2.0;
 
+  /// Square vertex bounds (from VB6 data).
+  static const _squareMin = 1.0;
+  static const _squareMax = 3.0;
+
   /// Axis length in world coordinates.
   static const _axisLength = 5.0;
 
@@ -98,25 +102,28 @@ class _RotAtPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final worldWidth = RotAtDemo._worldMaxX - RotAtDemo._worldMinX;
-    final worldHeight = RotAtDemo._worldMaxY - RotAtDemo._worldMinY;
+    final mapX = RangeMapper(
+      inputMin: RotAtDemo._worldMinX,
+      inputMax: RotAtDemo._worldMaxX,
+      outputMin: 0,
+      outputMax: size.width,
+    );
+    final mapY = RangeMapper(
+      inputMin: RotAtDemo._worldMinY,
+      inputMax: RotAtDemo._worldMaxY,
+      outputMin: size.height,
+      outputMax: 0,
+    );
 
-    // Map world coordinates to pixel coordinates (Y flipped).
-    double toPixelX(double wx) =>
-        (wx - RotAtDemo._worldMinX) / worldWidth * size.width;
-    double toPixelY(double wy) =>
-        (1.0 - (wy - RotAtDemo._worldMinY) / worldHeight) * size.height;
-
-    _drawAxes(canvas, toPixelX, toPixelY);
-    _drawShape(canvas, toPixelX, toPixelY);
-    _drawPivot(canvas, toPixelX, toPixelY);
+    _drawAxes(canvas, mapX, mapY);
+    _drawShape(canvas, mapX, mapY);
+    _drawPivot(canvas, mapX, mapY);
   }
 
-  void _drawAxes(
-    Canvas canvas,
-    double Function(double) toPixelX,
-    double Function(double) toPixelY,
-  ) {
+  Offset _toScreen(RangeMapper mapX, RangeMapper mapY, double wx, double wy) =>
+      Offset(mapX.map(wx), mapY.map(wy));
+
+  void _drawAxes(Canvas canvas, RangeMapper mapX, RangeMapper mapY) {
     final axisPaint = Paint()
       ..color = RotAtDemo._axisColor
       ..style = PaintingStyle.stroke
@@ -124,30 +131,25 @@ class _RotAtPainter extends CustomPainter {
 
     // X axis.
     canvas.drawLine(
-      Offset(toPixelX(0), toPixelY(0)),
-      Offset(toPixelX(RotAtDemo._axisLength), toPixelY(0)),
+      _toScreen(mapX, mapY, 0, 0),
+      _toScreen(mapX, mapY, RotAtDemo._axisLength, 0),
       axisPaint,
     );
     // Y axis.
     canvas.drawLine(
-      Offset(toPixelX(0), toPixelY(0)),
-      Offset(toPixelX(0), toPixelY(RotAtDemo._axisLength)),
+      _toScreen(mapX, mapY, 0, 0),
+      _toScreen(mapX, mapY, 0, RotAtDemo._axisLength),
       axisPaint,
     );
   }
 
-  void _drawShape(
-    Canvas canvas,
-    double Function(double) toPixelX,
-    double Function(double) toPixelY,
-  ) {
+  void _drawShape(Canvas canvas, RangeMapper mapX, RangeMapper mapY) {
     final theta = angleDegrees * _degreesToRadians;
     const pivot = Offset(RotAtDemo._pivotX, RotAtDemo._pivotY);
 
-    // Rotate a world-coordinate point around the pivot.
     Offset rotateAndProject(double wx, double wy) {
       final rotated = rotatePointAround(Offset(wx, wy), pivot, theta);
-      return Offset(toPixelX(rotated.dx), toPixelY(rotated.dy));
+      return _toScreen(mapX, mapY, rotated.dx, rotated.dy);
     }
 
     final shapePaint = Paint()
@@ -155,11 +157,12 @@ class _RotAtPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = RotAtDemo._shapeStrokeWidth;
 
-    // Square vertices (from VB6 data: 1,1 -> 3,1 -> 3,3 -> 1,3).
-    final p11 = rotateAndProject(1, 1);
-    final p31 = rotateAndProject(3, 1);
-    final p33 = rotateAndProject(3, 3);
-    final p13 = rotateAndProject(1, 3);
+    const sMin = RotAtDemo._squareMin;
+    const sMax = RotAtDemo._squareMax;
+    final p11 = rotateAndProject(sMin, sMin);
+    final p31 = rotateAndProject(sMax, sMin);
+    final p33 = rotateAndProject(sMax, sMax);
+    final p13 = rotateAndProject(sMin, sMax);
 
     // Square edges.
     canvas.drawLine(p11, p31, shapePaint);
@@ -172,17 +175,13 @@ class _RotAtPainter extends CustomPainter {
     canvas.drawLine(p31, p13, shapePaint);
   }
 
-  void _drawPivot(
-    Canvas canvas,
-    double Function(double) toPixelX,
-    double Function(double) toPixelY,
-  ) {
+  void _drawPivot(Canvas canvas, RangeMapper mapX, RangeMapper mapY) {
     final pivotPaint = Paint()
       ..color = RotAtDemo._pivotColor
       ..style = PaintingStyle.fill;
 
     canvas.drawCircle(
-      Offset(toPixelX(RotAtDemo._pivotX), toPixelY(RotAtDemo._pivotY)),
+      _toScreen(mapX, mapY, RotAtDemo._pivotX, RotAtDemo._pivotY),
       RotAtDemo._pivotRadius,
       pivotPaint,
     );

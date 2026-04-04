@@ -396,5 +396,5 @@ class _Styles2dPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _Styles2dPainter oldDelegate) =>
       oldDelegate.rubberBand != rubberBand ||
-      oldDelegate.shapes.length != shapes.length;
+      !identical(oldDelegate.shapes, shapes);
 }

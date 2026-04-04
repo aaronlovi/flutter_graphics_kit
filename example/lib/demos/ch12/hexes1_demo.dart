@@ -1,7 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import 'world_viewport.dart';
 
@@ -26,8 +27,14 @@ class Hexes1Demo extends StatefulWidget {
   /// Spacing between hex centres in world units.
   static const _hexSpacing = 2.0;
 
-  /// Number of vertices in a hexagon.
-  static const _hexSegments = 6;
+  /// Number of sides of a hexagon.
+  static const _hexSides = 6;
+
+  /// Start angle for hex vertices (top vertex at pi/2).
+  static const _hexStartAngle = pi / 2;
+
+  /// Cosine of pi/6 (30 degrees), used for hex half-width computation.
+  static final _hexCos30 = cos(pi / 6);
 
   /// Margin around the data as a fraction of the data extent.
   static const _marginFraction = 0.1;
@@ -53,13 +60,16 @@ class Hexes1Demo extends StatefulWidget {
   /// Border radius for the info bar.
   static const _infoBorderRadius = 4.0;
 
+  /// Sentinel value for no hex selected.
+  static const _noSelection = -1;
+
   @override
   State<Hexes1Demo> createState() => _Hexes1DemoState();
 }
 
 class _Hexes1DemoState extends State<Hexes1Demo> {
-  /// Index of the currently highlighted hex, or -1 if none.
-  int _selectedIndex = -1;
+  /// Index of the currently highlighted hex, or [Hexes1Demo._noSelection] if none.
+  int _selectedIndex = Hexes1Demo._noSelection;
 
   /// Current world-window bounds.
   late double _wxMin;
@@ -76,9 +86,6 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
   /// Precomputed hex centre positions (row-major).
   late List<Offset> _hexCentres;
 
-  /// Precomputed unit hexagon vertices (radius = 1, centred at origin).
-  late List<Offset> _unitHexVertices;
-
   /// For tracking pan gesture in world coordinates.
   Offset? _panStartWorld;
   double _panStartWxMin = 0;
@@ -88,7 +95,6 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
   void initState() {
     super.initState();
     _buildHexGrid();
-    _computeUnitHex();
     _resetView();
   }
 
@@ -99,7 +105,7 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
       padding: const EdgeInsets.all(8.0),
       child: Column(
         children: [
-          _buildInfoBar(),
+          _buildToolbar(),
           const SizedBox(height: 4),
           Expanded(child: _buildCanvas()),
         ],
@@ -109,6 +115,28 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
 
   // -- Private build methods --------------------------------------------------
 
+  Widget _buildToolbar() => Row(
+    children: [
+      Expanded(child: _buildInfoBar()),
+      const SizedBox(width: 8),
+      IconButton(
+        icon: const Icon(Icons.zoom_in),
+        tooltip: 'Zoom In',
+        onPressed: _zoomIn,
+      ),
+      IconButton(
+        icon: const Icon(Icons.zoom_out),
+        tooltip: 'Zoom Out',
+        onPressed: _canZoomOut ? _zoomOut : null,
+      ),
+      IconButton(
+        icon: const Icon(Icons.zoom_out_map),
+        tooltip: 'Reset View',
+        onPressed: () => setState(_resetView),
+      ),
+    ],
+  );
+
   Widget _buildInfoBar() => Container(
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -117,7 +145,7 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
       borderRadius: BorderRadius.circular(Hexes1Demo._infoBorderRadius),
     ),
     child: Text(
-      _selectedIndex >= 0
+      _selectedIndex != Hexes1Demo._noSelection
           ? 'Selected hex ${_selectedIndex + 1} at '
               '(${_hexCentres[_selectedIndex].dx.toStringAsFixed(0)}, '
               '${_hexCentres[_selectedIndex].dy.toStringAsFixed(0)})  |  '
@@ -137,6 +165,7 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
           }
         },
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onPanStart: (details) => _onPanStart(details, size),
           onPanUpdate: (details) => _onPanUpdate(details, size),
           onTapUp: (details) => _onTap(details, size),
@@ -144,7 +173,6 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
             size: size,
             painter: _HexGridPainter(
               hexCentres: _hexCentres,
-              unitVertices: _unitHexVertices,
               hexRadius: Hexes1Demo._hexRadius,
               selectedIndex: _selectedIndex,
               wxMin: _wxMin,
@@ -180,13 +208,6 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
     _dataYMax = (1 + Hexes1Demo._marginFraction) * dataHeight;
   }
 
-  void _computeUnitHex() {
-    _unitHexVertices = List.generate(Hexes1Demo._hexSegments, (i) {
-      final theta = pi / 2 + i * 2 * pi / Hexes1Demo._hexSegments;
-      return Offset(cos(theta), sin(theta));
-    });
-  }
-
   void _resetView() {
     _wxMin = _dataXMin;
     _wxMax = _dataXMax;
@@ -202,16 +223,24 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
     return viewport.screenToWorld(screen, canvasSize);
   }
 
-  void _onScrollZoom(PointerScrollEvent event, Size size) {
-    final worldPoint = _screenToWorld(event.localPosition, size);
-    final zoomIn = event.scrollDelta.dy < 0;
-    final factor =
-        zoomIn ? 1 / Hexes1Demo._scrollZoomFactor : Hexes1Demo._scrollZoomFactor;
+  bool get _canZoomOut =>
+      (_wxMax - _wxMin) < (_dataXMax - _dataXMin) ||
+      (_wyMax - _wyMin) < (_dataYMax - _dataYMin);
 
+  void _zoomIn() => _zoomCentre(1 / Hexes1Demo._scrollZoomFactor);
+
+  void _zoomOut() => _zoomCentre(Hexes1Demo._scrollZoomFactor);
+
+  void _zoomCentre(double factor) {
+    final cx = (_wxMin + _wxMax) / 2;
+    final cy = (_wyMin + _wyMax) / 2;
+    _applyZoom(factor, cx, cy);
+  }
+
+  void _applyZoom(double factor, double focusX, double focusY) {
     final newWidth = (_wxMax - _wxMin) * factor;
     final newHeight = (_wyMax - _wyMin) * factor;
 
-    // Clamp to prevent over-zoom in either direction.
     if (newWidth < Hexes1Demo._minWorldExtent ||
         newHeight < Hexes1Demo._minWorldExtent) {
       return;
@@ -221,17 +250,24 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
       return;
     }
 
-    // Zoom centred on the cursor position.
-    final fx = (worldPoint.dx - _wxMin) / (_wxMax - _wxMin);
-    final fy = (worldPoint.dy - _wyMin) / (_wyMax - _wyMin);
+    final fx = (focusX - _wxMin) / (_wxMax - _wxMin);
+    final fy = (focusY - _wyMin) / (_wyMax - _wyMin);
 
     setState(() {
-      _wxMin = worldPoint.dx - fx * newWidth;
+      _wxMin = focusX - fx * newWidth;
       _wxMax = _wxMin + newWidth;
-      _wyMin = worldPoint.dy - fy * newHeight;
+      _wyMin = focusY - fy * newHeight;
       _wyMax = _wyMin + newHeight;
       _clampWorldWindow();
     });
+  }
+
+  void _onScrollZoom(PointerScrollEvent event, Size size) {
+    final worldPoint = _screenToWorld(event.localPosition, size);
+    final zoomIn = event.scrollDelta.dy < 0;
+    final factor =
+        zoomIn ? 1 / Hexes1Demo._scrollZoomFactor : Hexes1Demo._scrollZoomFactor;
+    _applyZoom(factor, worldPoint.dx, worldPoint.dy);
   }
 
   void _onPanStart(DragStartDetails details, Size size) {
@@ -267,38 +303,23 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
     });
   }
 
-  /// Find which hex contains the given world-space point, or -1 if none.
+  /// Find which hex contains the given world-space point, or
+  /// [Hexes1Demo._noSelection] if none.
   int _findHexAt(Offset worldPoint) {
     for (var i = 0; i < _hexCentres.length; i++) {
       if (_isInsideHex(worldPoint, _hexCentres[i])) return i;
     }
-    return -1;
+    return Hexes1Demo._noSelection;
   }
 
-  /// Point-in-polygon test for a regular hexagon.
+  /// Algebraic point-in-hexagon test for a regular hexagon (flat-top).
   bool _isInsideHex(Offset point, Offset centre) {
-    final localX = point.dx - centre.dx;
-    final localY = point.dy - centre.dy;
-
-    // Use crossing-number (ray casting) algorithm.
-    var inside = false;
-    final n = _unitHexVertices.length;
-    for (var i = 0, j = n - 1; i < n; j = i++) {
-      final vi = Offset(
-        _unitHexVertices[i].dx * Hexes1Demo._hexRadius,
-        _unitHexVertices[i].dy * Hexes1Demo._hexRadius,
-      );
-      final vj = Offset(
-        _unitHexVertices[j].dx * Hexes1Demo._hexRadius,
-        _unitHexVertices[j].dy * Hexes1Demo._hexRadius,
-      );
-
-      if (((vi.dy > localY) != (vj.dy > localY)) &&
-          (localX < (vj.dx - vi.dx) * (localY - vi.dy) / (vj.dy - vi.dy) + vi.dx)) {
-        inside = !inside;
-      }
-    }
-    return inside;
+    final dx = (point.dx - centre.dx).abs();
+    final dy = (point.dy - centre.dy).abs();
+    if (dy > Hexes1Demo._hexRadius) return false;
+    final halfWidth = Hexes1Demo._hexRadius * Hexes1Demo._hexCos30;
+    if (dx > halfWidth) return false;
+    return dx / halfWidth + dy / Hexes1Demo._hexRadius <= 1.0;
   }
 
   /// Clamp the world window so it doesn't go beyond data bounds.
@@ -341,7 +362,6 @@ class _Hexes1DemoState extends State<Hexes1Demo> {
 /// Custom painter that draws the hexagonal grid with world-to-screen mapping.
 class _HexGridPainter extends CustomPainter {
   final List<Offset> hexCentres;
-  final List<Offset> unitVertices;
   final double hexRadius;
   final int selectedIndex;
   final double wxMin;
@@ -351,7 +371,6 @@ class _HexGridPainter extends CustomPainter {
 
   _HexGridPainter({
     required this.hexCentres,
-    required this.unitVertices,
     required this.hexRadius,
     required this.selectedIndex,
     required this.wxMin,
@@ -363,6 +382,8 @@ class _HexGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
+
+    final viewport = WorldViewport(Rect.fromLTRB(wxMin, wyMin, wxMax, wyMax));
 
     final normalPaint = Paint()
       ..color = Colors.black
@@ -385,30 +406,16 @@ class _HexGridPainter extends CustomPainter {
         continue;
       }
 
-      final path = _buildHexPath(centre, size);
+      final screenCenter = viewport.worldToScreen(centre, size);
+      final screenRadius = viewport.radiusToScreenX(hexRadius, size);
+      final path = regularPolygonPath(
+        screenCenter,
+        screenRadius,
+        Hexes1Demo._hexSides,
+        startAngle: Hexes1Demo._hexStartAngle,
+      );
       canvas.drawPath(path, i == selectedIndex ? highlightPaint : normalPaint);
     }
-  }
-
-  Path _buildHexPath(Offset centre, Size canvasSize) {
-    final path = Path();
-    for (var v = 0; v < unitVertices.length; v++) {
-      final wx = centre.dx + unitVertices[v].dx * hexRadius;
-      final wy = centre.dy + unitVertices[v].dy * hexRadius;
-      final screen = _worldToScreen(wx, wy, canvasSize);
-      if (v == 0) {
-        path.moveTo(screen.dx, screen.dy);
-      } else {
-        path.lineTo(screen.dx, screen.dy);
-      }
-    }
-    path.close();
-    return path;
-  }
-
-  Offset _worldToScreen(double wx, double wy, Size size) {
-    final viewport = WorldViewport(Rect.fromLTRB(wxMin, wyMin, wxMax, wyMax));
-    return viewport.worldToScreen(Offset(wx, wy), size);
   }
 
   @override

@@ -331,61 +331,23 @@ class _Panview2DemoState extends State<Panview2Demo> {
   void _adjustWorldWindow(double viewWidth, double viewHeight) {
     if (viewWidth <= 0 || viewHeight <= 0) return;
 
-    var wid = _wxMax - _wxMin;
-    var hgt = _wyMax - _wyMin;
-    final xMid = (_wxMax + _wxMin) / 2;
-    final yMid = (_wyMax + _wyMin) / 2;
-    final dataWidth = Panview2Demo.dataXMax - Panview2Demo.dataXMin;
-    final dataHeight = Panview2Demo.dataYMax - Panview2Demo.dataYMin;
+    const dataBounds = Rect.fromLTRB(
+      Panview2Demo.dataXMin, Panview2Demo.dataYMin,
+      Panview2Demo.dataXMax, Panview2Demo.dataYMax,
+    );
 
-    // Clamp to min/max size.
-    wid = wid.clamp(Panview2Demo.minWorldSize, dataWidth);
-    hgt = hgt.clamp(Panview2Demo.minWorldSize, dataHeight);
+    var rect = Rect.fromLTRB(_wxMin, _wyMin, _wxMax, _wyMax);
+    rect = fitWorldRectToAspect(rect, Size(viewWidth, viewHeight));
+    rect = clampWorldRect(
+      rect, dataBounds,
+      minWidth: Panview2Demo.minWorldSize,
+      minHeight: Panview2Demo.minWorldSize,
+    );
 
-    // Match viewport aspect ratio.
-    final viewAspect = viewHeight / viewWidth;
-    final worldAspect = hgt / wid;
-    if (worldAspect > viewAspect) {
-      wid = hgt / viewAspect;
-    } else {
-      hgt = wid * viewAspect;
-    }
-
-    // Recentre.
-    _wxMin = xMid - wid / 2;
-    _wxMax = xMid + wid / 2;
-    _wyMin = yMid - hgt / 2;
-    _wyMax = yMid + hgt / 2;
-
-    // Clamp to data bounds.
-    if (wid >= dataWidth) {
-      final dataMidX = (Panview2Demo.dataXMax + Panview2Demo.dataXMin) / 2;
-      _wxMin = dataMidX - wid / 2;
-      _wxMax = dataMidX + wid / 2;
-    } else {
-      if (_wxMin < Panview2Demo.dataXMin) {
-        _wxMax += Panview2Demo.dataXMin - _wxMin;
-        _wxMin = Panview2Demo.dataXMin;
-      }
-      if (_wxMax > Panview2Demo.dataXMax) {
-        _wxMin += Panview2Demo.dataXMax - _wxMax;
-        _wxMax = Panview2Demo.dataXMax;
-      }
-    }
-    if (hgt >= dataHeight) {
-      final dataMidY = (Panview2Demo.dataYMax + Panview2Demo.dataYMin) / 2;
-      _wyMin = dataMidY - hgt / 2;
-      _wyMax = dataMidY + hgt / 2;
-    } else {
-      if (_wyMin < Panview2Demo.dataYMin) {
-        _wyMax += Panview2Demo.dataYMin - _wyMin;
-        _wyMin = Panview2Demo.dataYMin;
-      }
-      if (_wyMax > Panview2Demo.dataYMax) {
-        _wyMin += Panview2Demo.dataYMax - _wyMax;
-        _wyMax = Panview2Demo.dataYMax;
-      }
-    }
+    _wxMin = rect.left;
+    _wxMax = rect.right;
+    _wyMin = rect.top;
+    _wyMax = rect.bottom;
 
     // Store canvas size for zoom coordinate conversion.
     _lastCanvasSize = Size(viewWidth, viewHeight);

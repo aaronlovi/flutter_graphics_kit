@@ -488,11 +488,9 @@ void main() {
       expect(p.dy.isFinite, isTrue);
     });
 
-    test('pointOnEllipse with NaN angle produces NaN', () {
+    test('pointOnEllipse with NaN angle throws ArgumentError', () {
       const bounds = Rect.fromLTWH(0, 0, 100, 100);
-      final p = pointOnEllipse(bounds, double.nan);
-      expect(p.dx.isNaN, isTrue);
-      expect(p.dy.isNaN, isTrue);
+      expect(() => pointOnEllipse(bounds, double.nan), throwsArgumentError);
     });
 
     test('regularPolygonPath with sides < 3 throws', () {
@@ -541,11 +539,11 @@ void main() {
       expect(path.computeMetrics().isNotEmpty, isTrue);
     });
 
-    test('arcPath with negative segments produces empty path', () {
-      final path = arcPath(0, 0, 10,
-          startAngle: 0, endAngle: pi, segments: -1);
-      // Loop: for i = 0; i <= -1 → never executes → empty path
-      expect(path.computeMetrics().isEmpty, isTrue);
+    test('arcPath with negative segments throws ArgumentError', () {
+      expect(
+        () => arcPath(0, 0, 10, startAngle: 0, endAngle: pi, segments: -1),
+        throwsArgumentError,
+      );
     });
 
     test('reflectPointAcrossLine round-trip with steep slope', () {
