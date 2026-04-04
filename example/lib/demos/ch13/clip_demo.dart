@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+
 import '../../widgets/slider_control.dart';
 
 /// Replicates vb_reference/Ch13/Clip.frm — 3D wireframe cubes with
@@ -30,7 +31,10 @@ class ClipDemo extends StatefulWidget {
   static const double _cubeStep = 4.0;
 
   // -- camera defaults --
-  static const double _defaultEyeR = 10.0;
+  // VB6 default was 10, but clipping is only visible when the eye is close
+  // enough that some cubes fall behind the camera. Start at 4 so the
+  // clipping effect is immediately demonstrable.
+  static const double _defaultEyeR = 4.0;
   static const double _initialTheta = pi * 0.2;
   static const double _initialPhi = pi * 0.05;
   static const double _dTheta = pi / 20;
@@ -60,8 +64,6 @@ class _ClipDemoState extends State<ClipDemo> {
   double _eyePhi = ClipDemo._initialPhi;
   bool _clipEnabled = true;
 
-  final FocusNode _focusNode = FocusNode();
-
   late final List<Segment3D> _segments;
 
   @override
@@ -70,20 +72,36 @@ class _ClipDemoState extends State<ClipDemo> {
     _segments = _createSegments();
   }
 
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
+  static const _hintFontSize = 12.0;
+  static const _hintColor = Color(0xFF666666);
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text(ClipDemo.title)),
-    body: Column(
-      children: [
-        _buildControls(),
-        Expanded(child: _buildCanvas()),
-      ],
+    body: KeyInterceptor(keys: KeyInterceptor.arrowKeys,
+      onKey: _onArrowKey,
+      child: Column(
+        children: [
+          _buildControls(),
+          Expanded(child: _buildCanvas()),
+          _buildHint(),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildHint() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    child: Text(
+      'Eight cubes at the corners of a larger cube. Reduce the distance '
+      'until some cubes fall behind the camera — without clipping they '
+      'project as wild inverted shapes; with clipping enabled they '
+      'are hidden. Arrow keys rotate the view.',
+      style: const TextStyle(
+        fontSize: _hintFontSize,
+        color: _hintColor,
+      ),
+      textAlign: TextAlign.center,
     ),
   );
 
@@ -123,41 +141,35 @@ class _ClipDemoState extends State<ClipDemo> {
 
   // --------------- canvas ---------------
 
-  Widget _buildCanvas() => KeyboardListener(
-    focusNode: _focusNode,
-    autofocus: true,
-    onKeyEvent: _handleKey,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final projected = _projectSegments();
-        return CustomPaint(
-          size: Size(constraints.maxWidth, constraints.maxHeight),
-          painter: _WireframePainter(
-            segments: projected,
-            clipEnabled: _clipEnabled,
-            eyeR: _eyeR,
-          ),
-        );
-      },
-    ),
+  Widget _buildCanvas() => LayoutBuilder(
+    builder: (context, constraints) {
+      final projected = _projectSegments();
+      return CustomPaint(
+        size: Size(constraints.maxWidth, constraints.maxHeight),
+        painter: _WireframePainter(
+          segments: projected,
+          clipEnabled: _clipEnabled,
+          eyeR: _eyeR,
+        ),
+      );
+    },
   );
 
   // --------------- keyboard ---------------
 
-  void _handleKey(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
-    switch (event.logicalKey) {
-      case LogicalKeyboardKey.arrowLeft:
-        setState(() => _eyeTheta -= ClipDemo._dTheta);
-      case LogicalKeyboardKey.arrowRight:
-        setState(() => _eyeTheta += ClipDemo._dTheta);
-      case LogicalKeyboardKey.arrowUp:
-        setState(() => _eyePhi -= ClipDemo._dPhi);
-      case LogicalKeyboardKey.arrowDown:
-        setState(() => _eyePhi += ClipDemo._dPhi);
-      default:
-        return;
-    }
+  void _onArrowKey(LogicalKeyboardKey key) {
+    setState(() {
+      switch (key) {
+        case LogicalKeyboardKey.arrowLeft:
+          _eyeTheta -= ClipDemo._dTheta;
+        case LogicalKeyboardKey.arrowRight:
+          _eyeTheta += ClipDemo._dTheta;
+        case LogicalKeyboardKey.arrowUp:
+          _eyePhi -= ClipDemo._dPhi;
+        case LogicalKeyboardKey.arrowDown:
+          _eyePhi += ClipDemo._dPhi;
+      }
+    });
   }
 
   // --------------- 3D data ---------------

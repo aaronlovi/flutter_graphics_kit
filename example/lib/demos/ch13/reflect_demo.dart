@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+
+
 /// Replicates vb_reference/Ch13/Reflect.frm — demonstrates 3D reflection
 /// across an arbitrary plane by decomposing it into 7 sequential
 /// transformations: translate to origin, two rotations to align the plane
@@ -54,6 +56,10 @@ class ReflectDemo extends StatefulWidget {
   /// First segment index of the fixed scene (axes + plane + normal).
   static const _fixedSegmentCount = 8;
 
+  // -- Hint text --
+  static const _hintFontSize = 12.0;
+  static const _hintColor = Color(0xFF666666);
+
   // -- Colors --
   static const _sceneColor = Color(0xFF000000);
   static const _panelBorderColor = Color(0xFF999999);
@@ -83,46 +89,49 @@ class _ReflectDemoState extends State<ReflectDemo> {
   double _eyeTheta = ReflectDemo._initialEyeTheta * pi;
   double _eyePhi = ReflectDemo._initialEyePhi * pi;
 
-  final _focusNode = FocusNode();
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Chapter 13: 3D Transformations - Reflect'),
     ),
-    body: Focus(
-      focusNode: _focusNode,
-      autofocus: true,
-      onKeyEvent: _handleKeyEvent,
-      child: _buildGrid(),
+    body: KeyInterceptor(keys: KeyInterceptor.arrowKeys,
+      onKey: _onArrowKey,
+      child: Column(
+        children: [
+          Expanded(child: _buildGrid()),
+          _buildHint(),
+        ],
+      ),
     ),
   );
 
-  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
+  void _onArrowKey(LogicalKeyboardKey key) {
     final step = ReflectDemo._eyeThetaStep * pi;
-    switch (event.logicalKey) {
-      case LogicalKeyboardKey.arrowLeft:
-        setState(() => _eyeTheta -= step);
-      case LogicalKeyboardKey.arrowRight:
-        setState(() => _eyeTheta += step);
-      case LogicalKeyboardKey.arrowUp:
-        setState(() => _eyePhi -= step);
-      case LogicalKeyboardKey.arrowDown:
-        setState(() => _eyePhi += step);
-      default:
-        return KeyEventResult.ignored;
-    }
-    return KeyEventResult.handled;
+    setState(() {
+      switch (key) {
+        case LogicalKeyboardKey.arrowLeft:
+          _eyeTheta -= step;
+        case LogicalKeyboardKey.arrowRight:
+          _eyeTheta += step;
+        case LogicalKeyboardKey.arrowUp:
+          _eyePhi -= step;
+        case LogicalKeyboardKey.arrowDown:
+          _eyePhi += step;
+      }
+    });
   }
+
+  Widget _buildHint() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    child: Text(
+      'Arrow keys rotate the view.',
+      style: const TextStyle(
+        fontSize: ReflectDemo._hintFontSize,
+        color: ReflectDemo._hintColor,
+      ),
+      textAlign: TextAlign.center,
+    ),
+  );
 
   Widget _buildGrid() {
     final matrices = _createReflectionMatrices();

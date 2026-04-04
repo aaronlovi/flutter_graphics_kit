@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+
+
 /// Replicates vb_reference/Ch13/Oblique.frm — compares three 3D projection
 /// methods (orthographic/perspective, cavalier oblique, cabinet oblique) applied
 /// to a wireframe cube with axis indicators.
@@ -66,8 +68,6 @@ class _ObliqueDemoState extends State<ObliqueDemo> {
   double _eyePhi = ObliqueDemo._defaultEyePhi;
   double _angleDeg = ObliqueDemo._defaultAngleDeg;
 
-  final FocusNode _focusNode = FocusNode();
-
   // --- 3D segment data: each segment is (x1,y1,z1, x2,y2,z2) ---
   late final List<_Segment3D> _axes;
   late final List<_Segment3D> _cube;
@@ -80,18 +80,10 @@ class _ObliqueDemoState extends State<ObliqueDemo> {
   }
 
   @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text(ObliqueDemo.title)),
-        body: KeyboardListener(
-          focusNode: _focusNode,
-          autofocus: true,
-          onKeyEvent: _onKeyEvent,
+        body: KeyInterceptor(keys: KeyInterceptor.arrowKeys,
+          onKey: _onArrowKey,
           child: Column(
             children: [
               _buildControls(),
@@ -103,21 +95,19 @@ class _ObliqueDemoState extends State<ObliqueDemo> {
 
   // --- Public/override methods above, private below ---
 
-  void _onKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
-
-    switch (event.logicalKey) {
-      case LogicalKeyboardKey.arrowLeft:
-        setState(() => _eyeTheta -= ObliqueDemo._dTheta);
-      case LogicalKeyboardKey.arrowRight:
-        setState(() => _eyeTheta += ObliqueDemo._dTheta);
-      case LogicalKeyboardKey.arrowUp:
-        setState(() => _eyePhi -= ObliqueDemo._dTheta);
-      case LogicalKeyboardKey.arrowDown:
-        setState(() => _eyePhi += ObliqueDemo._dTheta);
-      default:
-        return;
-    }
+  void _onArrowKey(LogicalKeyboardKey key) {
+    setState(() {
+      switch (key) {
+        case LogicalKeyboardKey.arrowLeft:
+          _eyeTheta -= ObliqueDemo._dTheta;
+        case LogicalKeyboardKey.arrowRight:
+          _eyeTheta += ObliqueDemo._dTheta;
+        case LogicalKeyboardKey.arrowUp:
+          _eyePhi -= ObliqueDemo._dTheta;
+        case LogicalKeyboardKey.arrowDown:
+          _eyePhi += ObliqueDemo._dTheta;
+      }
+    });
   }
 
   Widget _buildControls() => SizedBox(

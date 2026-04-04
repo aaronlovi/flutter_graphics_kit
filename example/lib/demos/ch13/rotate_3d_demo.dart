@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+
 import '../../widgets/slider_control.dart';
 
 /// Replicates vb_reference/Ch13/Rotate.frm — demonstrates 3D rotation around
@@ -72,6 +73,8 @@ class Rotate3dDemo extends StatefulWidget {
 
   // --- Layout ---
   static const _controlsHeight = 100.0;
+  static const _hintFontSize = 12.0;
+  static const _hintColor = Color(0xFF666666);
 
   // --- Conversion ---
   static const _degreesPerPiFraction = 180.0;
@@ -105,23 +108,13 @@ class _Rotate3dDemoState extends State<Rotate3dDemo> {
   double _thetaFraction = Rotate3dDemo._defaultEyeThetaFraction;
   double _phiFraction = Rotate3dDemo._defaultEyePhiFraction;
 
-  final FocusNode _focusNode = FocusNode();
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           title: const Text('Chapter 13: 3D Transforms - Rotate Around Line'),
         ),
-        body: KeyboardListener(
-          focusNode: _focusNode,
-          autofocus: true,
-          onKeyEvent: _handleKeyEvent,
+        body: KeyInterceptor(keys: KeyInterceptor.arrowKeys,
+          onKey: _onArrowKey,
           child: Column(
             children: [
               Expanded(child: _buildGrid()),
@@ -129,17 +122,16 @@ class _Rotate3dDemoState extends State<Rotate3dDemo> {
                 height: Rotate3dDemo._controlsHeight,
                 child: _buildControls(),
               ),
+              _buildHint(),
             ],
           ),
         ),
       );
 
-  void _handleKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
-
+  void _onArrowKey(LogicalKeyboardKey key) {
     const step = Rotate3dDemo._keyStepFraction;
     setState(() {
-      switch (event.logicalKey) {
+      switch (key) {
         case LogicalKeyboardKey.arrowLeft:
           _thetaFraction = (_thetaFraction - step)
               .clamp(Rotate3dDemo._thetaMin, Rotate3dDemo._thetaMax);
@@ -155,6 +147,18 @@ class _Rotate3dDemoState extends State<Rotate3dDemo> {
       }
     });
   }
+
+  Widget _buildHint() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    child: Text(
+      'Arrow keys rotate the view.',
+      style: const TextStyle(
+        fontSize: Rotate3dDemo._hintFontSize,
+        color: Rotate3dDemo._hintColor,
+      ),
+      textAlign: TextAlign.center,
+    ),
+  );
 
   Widget _buildControls() => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),

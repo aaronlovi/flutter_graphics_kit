@@ -79,21 +79,12 @@ class _UpDemoState extends State<UpDemo> {
   double _upY = UpDemo._defaultUpY;
   double _upZ = UpDemo._defaultUpZ;
 
-  final _focusNode = FocusNode();
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text(UpDemo.title)),
-    body: KeyboardListener(
-      focusNode: _focusNode,
+    body: Focus(
       autofocus: true,
-      onKeyEvent: _handleKeyEvent,
+      onKeyEvent: (_, event) => _handleKeyEvent(event),
       child: Padding(
         padding: const EdgeInsets.all(8.0),
         child: Column(
@@ -128,10 +119,25 @@ class _UpDemoState extends State<UpDemo> {
     textAlign: TextAlign.center,
   );
 
-  void _handleKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
+  KeyEventResult _handleKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
 
     final shift = HardwareKeyboard.instance.isShiftPressed;
+
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowLeft:
+      case LogicalKeyboardKey.arrowRight:
+      case LogicalKeyboardKey.arrowUp:
+      case LogicalKeyboardKey.arrowDown:
+      case LogicalKeyboardKey.keyX:
+      case LogicalKeyboardKey.keyY:
+      case LogicalKeyboardKey.keyZ:
+        break;
+      default:
+        return KeyEventResult.ignored;
+    }
 
     setState(() {
       switch (event.logicalKey) {
@@ -149,10 +155,9 @@ class _UpDemoState extends State<UpDemo> {
           _upY += shift ? UpDemo._dValue : -UpDemo._dValue;
         case LogicalKeyboardKey.keyZ:
           _upZ += shift ? UpDemo._dValue : -UpDemo._dValue;
-        default:
-          return;
       }
     });
+    return KeyEventResult.handled;
   }
 
   // -- Scene data -----------------------------------------------------------

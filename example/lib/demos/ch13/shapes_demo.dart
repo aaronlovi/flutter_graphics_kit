@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+
 import '../../widgets/compact_radio_group.dart';
 
 /// Replicates vb_reference/Ch13/Shapes.frm — 3D wireframe rendering of platonic
@@ -65,6 +66,8 @@ class ShapesDemo extends StatefulWidget {
   static const _wireframeStrokeWidth = 1.0;
   static const _canvasScale = 400.0;
   static const _controlPanelWidth = 200.0;
+  static const _hintFontSize = 12.0;
+  static const _hintColor = Color(0xFF666666);
 
   @override
   State<ShapesDemo> createState() => _ShapesDemoState();
@@ -94,21 +97,20 @@ class _ShapesDemoState extends State<ShapesDemo> {
   double _eyeTheta = ShapesDemo._defaultEyeTheta;
   double _eyePhi = ShapesDemo._defaultEyePhi;
 
-  final _focusNode = FocusNode();
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text(ShapesDemo._title)),
-    body: Row(
+    body: Column(
       children: [
-        _buildControlPanel(),
-        Expanded(child: _buildCanvas()),
+        Expanded(
+          child: Row(
+            children: [
+              _buildControlPanel(),
+              Expanded(child: _buildCanvas()),
+            ],
+          ),
+        ),
+        _buildHint(),
       ],
     ),
   );
@@ -127,10 +129,8 @@ class _ShapesDemoState extends State<ShapesDemo> {
     ),
   );
 
-  Widget _buildCanvas() => KeyboardListener(
-    focusNode: _focusNode,
-    autofocus: true,
-    onKeyEvent: _onKeyEvent,
+  Widget _buildCanvas() => KeyInterceptor(keys: KeyInterceptor.arrowKeys,
+    onKey: _onArrowKey,
     child: GestureDetector(
       onPanUpdate: _onPanUpdate,
       child: LayoutBuilder(
@@ -147,10 +147,9 @@ class _ShapesDemoState extends State<ShapesDemo> {
     ),
   );
 
-  void _onKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
+  void _onArrowKey(LogicalKeyboardKey key) {
     setState(() {
-      switch (event.logicalKey) {
+      switch (key) {
         case LogicalKeyboardKey.arrowLeft:
           _eyeTheta -= ShapesDemo._keyRotateStep;
         case LogicalKeyboardKey.arrowRight:
@@ -169,6 +168,18 @@ class _ShapesDemoState extends State<ShapesDemo> {
       _eyePhi -= details.delta.dy * ShapesDemo._dragSensitivity;
     });
   }
+
+  Widget _buildHint() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    child: Text(
+      'Arrow keys or drag to rotate the view.',
+      style: const TextStyle(
+        fontSize: ShapesDemo._hintFontSize,
+        color: ShapesDemo._hintColor,
+      ),
+      textAlign: TextAlign.center,
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------

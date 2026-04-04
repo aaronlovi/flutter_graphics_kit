@@ -15,6 +15,7 @@ export 'src/range_mapper.dart';
 export 'src/threshold.dart';
 export 'src/filters.dart';
 export 'src/image_utils.dart';
+export 'src/key_interceptor.dart';
 export 'src/least_squares.dart';
 export 'src/resize.dart';
 export 'src/warp.dart';

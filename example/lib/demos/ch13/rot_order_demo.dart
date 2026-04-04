@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+
+
 /// Replicates vb_reference/Ch13/RotOrder.frm -- demonstrates three methods of
 /// rotating a 3D point onto the Z axis using successive plane rotations vs
 /// direct rotation around an arbitrary line. Shows intermediate steps in a 2x3
@@ -88,24 +90,14 @@ class _RotOrderDemoState extends State<RotOrderDemo> {
   double _eyeTheta = RotOrderDemo._initialEyeTheta;
   double _eyePhi = RotOrderDemo._initialEyePhi;
 
-  final _focusNode = FocusNode();
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Chapter 13: 3D Transforms - Rotation Order'),
       backgroundColor: Theme.of(context).colorScheme.inversePrimary,
     ),
-    body: KeyboardListener(
-      focusNode: _focusNode,
-      autofocus: true,
-      onKeyEvent: _onKeyEvent,
+    body: KeyInterceptor(keys: KeyInterceptor.arrowKeys,
+      onKey: _onArrowKey,
       child: _buildBody(),
     ),
   );
@@ -179,11 +171,9 @@ class _RotOrderDemoState extends State<RotOrderDemo> {
     ],
   );
 
-  void _onKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
-
+  void _onArrowKey(LogicalKeyboardKey key) {
     setState(() {
-      switch (event.logicalKey) {
+      switch (key) {
         case LogicalKeyboardKey.arrowLeft:
           _eyeTheta -= RotOrderDemo._eyeStep;
         case LogicalKeyboardKey.arrowRight:
@@ -192,8 +182,6 @@ class _RotOrderDemoState extends State<RotOrderDemo> {
           _eyePhi -= RotOrderDemo._eyeStep;
         case LogicalKeyboardKey.arrowDown:
           _eyePhi += RotOrderDemo._eyeStep;
-        default:
-          return;
       }
     });
   }

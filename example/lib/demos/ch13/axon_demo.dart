@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+
 import '../../widgets/slider_control.dart';
 
 /// Replicates vb_reference/Ch13/Axon.frm — demonstrates axonometric
@@ -69,9 +70,11 @@ class AxonDemo extends StatefulWidget {
 
   // Layout.
   static const _gridColumns = 3;
-  static const _gridAspectRatio = 1.0;
+  static const _gridRows = 2;
   static const _gridSpacing = 8.0;
   static const _controlPanelHeight = 100.0;
+  static const _hintFontSize = 12.0;
+  static const _hintColor = Color(0xFF666666);
 
   /// Number of axis segments (X, Y, Z) at the start of the segment list.
   static const _axisSegmentCount = 3;
@@ -109,14 +112,7 @@ class _AxonDemoState extends State<AxonDemo> {
   // Eye angles as fractions of pi.
   double _thetaFraction = AxonDemo._defaultThetaFraction;
   double _phiFraction = AxonDemo._defaultPhiFraction;
-
-  final _focusNode = FocusNode();
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
+  bool _showInfo = false;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -126,24 +122,33 @@ class _AxonDemoState extends State<AxonDemo> {
           ),
           backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         ),
-        body: KeyboardListener(
-          focusNode: _focusNode,
-          autofocus: true,
-          onKeyEvent: _handleKeyEvent,
+        body: KeyInterceptor(keys: KeyInterceptor.arrowKeys,
+          onKey: _onArrowKey,
           child: Column(
             children: [
-              Expanded(child: _buildGrid()),
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(child: _buildGrid()),
+                    if (_showInfo) _buildInfoPanel(),
+                  ],
+                ),
+              ),
               _buildControls(),
+              _buildHint(),
             ],
           ),
         ),
+        floatingActionButton: FloatingActionButton.small(
+          onPressed: () => setState(() => _showInfo = !_showInfo),
+          tooltip: _showInfo ? 'Hide descriptions' : 'Show descriptions',
+          child: Icon(_showInfo ? Icons.info : Icons.info_outline),
+        ),
       );
 
-  void _handleKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
-
+  void _onArrowKey(LogicalKeyboardKey key) {
     setState(() {
-      switch (event.logicalKey) {
+      switch (key) {
         case LogicalKeyboardKey.arrowLeft:
           _thetaFraction -= AxonDemo._dTheta / pi;
         case LogicalKeyboardKey.arrowRight:
@@ -152,8 +157,6 @@ class _AxonDemoState extends State<AxonDemo> {
           _phiFraction -= AxonDemo._dTheta / pi;
         case LogicalKeyboardKey.arrowDown:
           _phiFraction += AxonDemo._dTheta / pi;
-        default:
-          return;
       }
       _thetaFraction = _thetaFraction.clamp(
         AxonDemo._thetaMin,
@@ -168,14 +171,24 @@ class _AxonDemoState extends State<AxonDemo> {
 
   Widget _buildGrid() {
     final panels = _computePanels();
-    return LayoutBuilder(
-      builder: (context, constraints) => GridView.count(
-        crossAxisCount: AxonDemo._gridColumns,
-        mainAxisSpacing: AxonDemo._gridSpacing,
-        crossAxisSpacing: AxonDemo._gridSpacing,
-        padding: const EdgeInsets.all(8.0),
-        childAspectRatio: AxonDemo._gridAspectRatio,
-        children: panels,
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: Column(
+        children: [
+          for (var row = 0; row < AxonDemo._gridRows; row++) ...[
+            if (row > 0) const SizedBox(height: AxonDemo._gridSpacing),
+            Expanded(
+              child: Row(
+                children: [
+                  for (var col = 0; col < AxonDemo._gridColumns; col++) ...[
+                    if (col > 0) const SizedBox(width: AxonDemo._gridSpacing),
+                    Expanded(child: panels[row * AxonDemo._gridColumns + col]),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -216,6 +229,52 @@ class _AxonDemoState extends State<AxonDemo> {
         ),
       );
 
+  Widget _buildHint() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    child: Text(
+      'Arrow keys rotate the view.',
+      style: const TextStyle(
+        fontSize: AxonDemo._hintFontSize,
+        color: AxonDemo._hintColor,
+      ),
+      textAlign: TextAlign.center,
+    ),
+  );
+
+  static const _infoPanelWidth = 260.0;
+  static const _infoFontSize = 12.0;
+  static const _infoLabelFontSize = 13.0;
+
+  Widget _buildInfoPanel() => Container(
+        width: _infoPanelWidth,
+        padding: const EdgeInsets.all(12),
+        decoration: const BoxDecoration(
+          border: Border(left: BorderSide(color: Color(0xFFDDDDDD))),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < _panelLabels.length; i++) ...[
+                if (i > 0) const SizedBox(height: 12),
+                Text(
+                  '${i + 1}. ${_panelLabels[i]}',
+                  style: const TextStyle(
+                    fontSize: _infoLabelFontSize,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _panelDescriptions[i],
+                  style: const TextStyle(fontSize: _infoFontSize),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+
   // -- Panel computation --
 
   static const _panelLabels = [
@@ -225,6 +284,21 @@ class _AxonDemoState extends State<AxonDemo> {
     'Rotate into Y axis',
     'Project',
     'The final projection',
+  ];
+
+  static const _panelDescriptions = [
+    'The 3D scene with a cube (blue), coordinate axes (grey), '
+        'projection plane (green), and the projection normal vector (red).',
+    'Translate the focus point to the origin so subsequent '
+        'rotations pivot around it.',
+    'Rotate around the Y axis so the projection direction '
+        'lies in the Y-Z plane.',
+    'Rotate around the X axis so the projection direction '
+        'aligns with the Y axis.',
+    'Drop the Y coordinate to project onto the X-Z plane, '
+        'producing the axonometric view.',
+    'The final orthographic result after all transformations '
+        'are combined into a single matrix.',
   ];
 
   List<Widget> _computePanels() {
@@ -313,14 +387,16 @@ class _AxonDemoState extends State<AxonDemo> {
       Column(
         children: [
           Expanded(
-            child: Container(
-              color: AxonDemo._panelBackgroundColor,
-              child: CustomPaint(
-                painter: _AxonPainter(
-                  segments: segments,
-                  firstNonAxis: firstNonAxis,
+            child: ClipRect(
+              child: Container(
+                color: AxonDemo._panelBackgroundColor,
+                child: CustomPaint(
+                  painter: _AxonPainter(
+                    segments: segments,
+                    firstNonAxis: firstNonAxis,
+                  ),
+                  size: Size.infinite,
                 ),
-                size: Size.infinite,
               ),
             ),
           ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+
 import '../../widgets/compact_radio_group.dart';
 
 /// The type of 3D distortion to apply before projection.
@@ -89,23 +90,13 @@ class _DistortDemoState extends State<DistortDemo> {
   double _theta = DistortDemo.initialTheta;
   double _phi = DistortDemo.initialPhi;
 
-  final FocusNode _focusNode = FocusNode();
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Chapter 13: 3D Transformations - Distort'),
     ),
-    body: KeyboardListener(
-      focusNode: _focusNode,
-      autofocus: true,
-      onKeyEvent: _handleKeyEvent,
+    body: KeyInterceptor(keys: KeyInterceptor.arrowKeys,
+      onKey: _onArrowKey,
       child: Row(
         children: [
           _buildControlPanel(),
@@ -115,11 +106,9 @@ class _DistortDemoState extends State<DistortDemo> {
     ),
   );
 
-  void _handleKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
-
+  void _onArrowKey(LogicalKeyboardKey key) {
     setState(() {
-      switch (event.logicalKey) {
+      switch (key) {
         case LogicalKeyboardKey.arrowLeft:
           _theta -= DistortDemo.angleDelta;
         case LogicalKeyboardKey.arrowRight:
@@ -128,8 +117,6 @@ class _DistortDemoState extends State<DistortDemo> {
           _phi -= DistortDemo.angleDelta;
         case LogicalKeyboardKey.arrowDown:
           _phi += DistortDemo.angleDelta;
-        default:
-          return;
       }
     });
   }
