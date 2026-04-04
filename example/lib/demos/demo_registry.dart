@@ -132,6 +132,21 @@ import 'ch13/rot_order_demo.dart';
 import 'ch13/rotate_3d_demo.dart';
 import 'ch13/shapes_demo.dart';
 import 'ch13/up_demo.dart';
+import 'ch14/altitude_demo.dart';
+import 'ch14/bezier_demo.dart';
+import 'ch14/bspline_demo.dart';
+import 'ch14/bspline2_demo.dart';
+import 'ch14/extrude_demo.dart';
+import 'ch14/fractal_demo.dart' as ch14_fractal;
+import 'ch14/hi_lo_demo.dart';
+import 'ch14/rotate_demo.dart' as ch14_rotate;
+import 'ch14/surface1_demo.dart';
+import 'ch14/surface2_demo.dart';
+import 'ch14/surface3_demo.dart';
+import 'ch14/surface4_demo.dart';
+import 'ch14/trans_demo.dart' as ch14_trans;
+import 'ch14/valley_demo.dart';
+import 'ch14/z_order_demo.dart';
 
 class Demo {
   final String title;
@@ -874,6 +889,86 @@ final List<DemoChapter> chapters = [
         title: 'Up Vector',
         subtitle: 'Step-by-step perspective projection pipeline with configurable UP vector',
         builder: (_) => const UpDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 14: 3D Surfaces',
+    demos: [
+      Demo(
+        title: 'Altitude Map',
+        subtitle: 'Fractal terrain with elevation-based coloring and hidden surface removal',
+        builder: (_) => const AltitudeDemo(),
+      ),
+      Demo(
+        title: 'Bezier Surface',
+        subtitle: '3D Bezier surface with draggable control grid and nine preset shapes',
+        builder: (_) => const BezierSurfaceDemo(),
+      ),
+      Demo(
+        title: 'B-Spline Surface',
+        subtitle: 'Clamped B-spline surface with nine preset shapes and control grid',
+        builder: (_) => const BsplineDemo(),
+      ),
+      Demo(
+        title: 'B-Spline Surface (Interactive)',
+        subtitle: 'Interactive B-spline surface editor with orthographic side-view panels',
+        builder: (_) => const Bspline2SurfaceDemo(),
+      ),
+      Demo(
+        title: 'Extrude',
+        subtitle: '3D extrusion of 2D cross-sections along configurable 3D paths',
+        builder: (_) => const ExtrudeDemo(),
+      ),
+      Demo(
+        title: 'Fractal Terrain',
+        subtitle: 'Midpoint displacement fractal landscape with hidden surface removal',
+        builder: (_) => const ch14_fractal.FractalDemo(),
+      ),
+      Demo(
+        title: 'Hi-Lo Removal',
+        subtitle: 'Surface rendering with column-based hidden line removal algorithm',
+        builder: (_) => const HiLoDemo(),
+      ),
+      Demo(
+        title: 'Surface of Revolution',
+        subtitle: '14 profile curves rotated around Y axis to form 3D solids',
+        builder: (_) => const ch14_rotate.RotateDemo(),
+      ),
+      Demo(
+        title: 'Surface 1 (Wireframe)',
+        subtitle: '14 mathematical surfaces as wireframe grids with perspective projection',
+        builder: (_) => const Surface1Demo(),
+      ),
+      Demo(
+        title: 'Surface 2 (Wireframe Alt)',
+        subtitle: '14 surfaces with alternative wireframe rendering and zoom controls',
+        builder: (_) => const Surface2Demo(),
+      ),
+      Demo(
+        title: 'Surface 3 (Sparse Grid)',
+        subtitle: 'Surfaces from scattered random samples with nearest-neighbour interpolation',
+        builder: (_) => const Surface3Demo(),
+      ),
+      Demo(
+        title: 'Surface 4 (Scattered Data)',
+        subtitle: 'Surfaces from scattered data with inverse-distance weighted interpolation',
+        builder: (_) => const Surface4Demo(),
+      ),
+      Demo(
+        title: 'Sweep Transform',
+        subtitle: '2D profiles swept through 3D transformations to create surfaces',
+        builder: (_) => const ch14_trans.TransDemo(),
+      ),
+      Demo(
+        title: 'Valley',
+        subtitle: 'Fractal valley terrain with river, elevation coloring, and hidden surfaces',
+        builder: (_) => const ValleyDemo(),
+      ),
+      Demo(
+        title: 'Z-Order Removal',
+        subtitle: 'Surfaces with back-to-front z-order hidden surface removal',
+        builder: (_) => const ZOrderDemo(),
       ),
     ],
   ),

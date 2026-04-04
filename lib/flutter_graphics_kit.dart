@@ -2,6 +2,7 @@ library;
 
 export 'src/bezier.dart';
 export 'src/bspline.dart';
+export 'src/bspline_surface.dart';
 export 'src/canvas_text.dart';
 export 'src/dash_path.dart';
 export 'src/flood_fill.dart';
