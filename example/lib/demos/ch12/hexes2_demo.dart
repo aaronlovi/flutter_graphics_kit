@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import 'quadtree_support.dart';
-import 'world_viewport.dart';
 
 /// Replicates vb_reference/Ch12/Hexes2.frm — demonstrates quadtree spatial
 /// indexing for efficient hit-testing and viewport culling of 2500 hexagons.

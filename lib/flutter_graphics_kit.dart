@@ -17,3 +17,4 @@ export 'src/image_utils.dart';
 export 'src/least_squares.dart';
 export 'src/resize.dart';
 export 'src/warp.dart';
+export 'src/world_viewport.dart';

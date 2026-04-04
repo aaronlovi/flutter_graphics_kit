@@ -972,4 +972,68 @@ void main() {
       });
     }
   });
+
+  // ── WorldViewport ─────────────────────────────────────────────────────────
+
+  group('WorldViewport — degenerate inputs', () {
+    test('zero-width worldRect throws ArgumentError', () {
+      expect(
+        () => WorldViewport(const Rect.fromLTRB(5, 0, 5, 10)),
+        throwsArgumentError,
+      );
+    });
+
+    test('zero-height worldRect throws ArgumentError', () {
+      expect(
+        () => WorldViewport(const Rect.fromLTRB(0, 5, 10, 5)),
+        throwsArgumentError,
+      );
+    });
+
+    test('NaN in worldRect throws ArgumentError', () {
+      expect(
+        () => WorldViewport(const Rect.fromLTRB(double.nan, 0, 10, 10)),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorldViewport(const Rect.fromLTRB(0, double.nan, 10, 10)),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorldViewport(const Rect.fromLTRB(0, 0, double.nan, 10)),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorldViewport(const Rect.fromLTRB(0, 0, 10, double.nan)),
+        throwsArgumentError,
+      );
+    });
+
+    test('infinity in worldRect throws ArgumentError', () {
+      expect(
+        () => WorldViewport(
+          const Rect.fromLTRB(double.infinity, 0, 10, 10),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorldViewport(
+          const Rect.fromLTRB(0, double.negativeInfinity, 10, 10),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorldViewport(
+          const Rect.fromLTRB(0, 0, double.infinity, 10),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorldViewport(
+          const Rect.fromLTRB(0, 0, 10, double.negativeInfinity),
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
 }

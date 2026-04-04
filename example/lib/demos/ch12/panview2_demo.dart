@@ -8,7 +8,6 @@ import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../constants.dart';
 import '../../widgets/compact_radio_group.dart';
-import 'world_viewport.dart';
 
 /// Pan-and-zoom viewer demonstrating world coordinate mapping.
 ///

@@ -4,8 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
-import 'world_viewport.dart';
-
 /// Replicates vb_reference/Ch12/Hexes1.frm — a pannable, zoomable grid of
 /// hexagons with click-to-highlight. The VB6 version uses GDI region-based
 /// hit testing and scroll bars for panning; this Flutter version uses gesture

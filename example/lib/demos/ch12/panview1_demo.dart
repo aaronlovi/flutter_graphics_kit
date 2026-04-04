@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/compact_radio_group.dart';
-import 'world_viewport.dart';
 
 /// Replicates vb_reference/Ch12/Panview1.frm — a pannable, zoomable viewport
 /// that draws a smiley face in world coordinates (0-10, 0-10). Demonstrates

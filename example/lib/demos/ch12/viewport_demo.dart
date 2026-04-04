@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/slider_control.dart';
-import 'world_viewport.dart';
 
 /// Replicates vb_reference/Ch12/Viewport.frm — demonstrates world-to-viewport
 /// coordinate mapping. Draws a smiley face in a world coordinate system (0-10)
