@@ -64,30 +64,6 @@ class GzOrderDemo extends StatefulWidget {
   static const _blueLightIg = 0.0;
   static const _blueLightIb = 200.0;
 
-  // --- Surface normal constants (analytical derivatives need these) ---
-  static const _splashAmplitude = 0.25;
-  static const _splashCosFreq = 3.0;
-  static const _moundsPeriod = 2 * pi / 4;
-  static const _moundsAmplitude = 0.25;
-  static const _holesHalfOffset = -2.5;
-  static const _holesSmoothing = 0.1;
-  static const _coneAmplitude = 2.0;
-  static const _coneScaleFactor = 2.0;
-  static const _saddleDivisor = 10.0;
-  static const _monkeySaddleInputScale = 1.5;
-  static const _monkeySaddleDivisor = 50.0;
-  static const _hillHoleNumerator = -5.0;
-  static const _canyonXFreq = 1.5;
-  static const _canyonZCubicDiv = 30.0;
-  static const _pitQuadDiv = 10.0;
-  static const _pitSinFreq = 2.0;
-  static const _pitSinAmp = 0.5;
-  static const _volcanoRadiusSquared = 9.0;
-  static const _volcanoDivisor = 10.0;
-  static const _sphereRadiusSq =
-      (_gridMin + 3 * _gridStep) *
-      (_gridMin + 3 * _gridStep);
-
   // --- Drawing constants ---
   static const _controlPanelWidth = 200.0;
   static const _hintFontSize = 12.0;
@@ -373,168 +349,20 @@ class _GouraudSurfacePainter extends CustomPainter {
       evaluateSurface(surface, x, z, rng: rng);
 
   // ---------------------------------------------------------------------------
-  // Normals (analytical)
+  // Normals
   // ---------------------------------------------------------------------------
 
   /// Builds a 2D array of unit normal vectors matching the grid.
-  List<List<(double, double, double)>> _buildNormals(
+  List<List<Vec3>> _buildNormals(
     List<List<(double, double, double)>> grid,
   ) =>
       [
         for (var i = 0; i < grid.length; i++)
           [
             for (var j = 0; j < grid[i].length; j++)
-              _normalAt(grid[i][j].$1, grid[i][j].$3),
+              evaluateSurfaceNormal(surface, grid[i][j].$1, grid[i][j].$3),
           ],
       ];
-
-  /// Returns a unit normal vector at (x, z) for the current surface.
-  (double, double, double) _normalAt(double x, double z) {
-    var nx = 0.0;
-    var ny = 1.0;
-    var nz = 0.0;
-
-    switch (surface) {
-      case SurfaceType.splash:
-        final d2 = x * x + z * z;
-        final d = sqrt(d2);
-        if (d > 0) {
-          final sinFactor =
-              GzOrderDemo._splashCosFreq *
-              GzOrderDemo._splashAmplitude *
-              sin(GzOrderDemo._splashCosFreq * d) /
-              d;
-          nx = sinFactor * x;
-          nz = sinFactor * z;
-        }
-
-      case SurfaceType.mounds:
-        nx = GzOrderDemo._moundsAmplitude *
-            GzOrderDemo._moundsPeriod *
-            sin(GzOrderDemo._moundsPeriod * x);
-        nz = GzOrderDemo._moundsAmplitude *
-            GzOrderDemo._moundsPeriod *
-            sin(GzOrderDemo._moundsPeriod * z);
-
-      case SurfaceType.hemisphere:
-        final d = x * x + z * z;
-        if (d < GzOrderDemo._sphereRadiusSq) {
-          final sq = sqrt(GzOrderDemo._sphereRadiusSq - d);
-          nx = x / sq;
-          nz = z / sq;
-        }
-
-      case SurfaceType.holes:
-        final x1 = x + GzOrderDemo._holesHalfOffset;
-        final z1 = z + GzOrderDemo._holesHalfOffset;
-        final x2 = x - GzOrderDemo._holesHalfOffset;
-        final z2 = z - GzOrderDemo._holesHalfOffset;
-        final s = GzOrderDemo._holesSmoothing;
-        nx = _holesTerm(x1, x1, z1, s) -
-            _holesTerm(x2, x2, z1, s) -
-            _holesTerm(x1, x1, z2, s) -
-            _holesTerm(x2, x2, z2, s);
-        nz = _holesTerm(z1, x1, z1, s) -
-            _holesTerm(z1, x2, z1, s) -
-            _holesTerm(z2, x1, z2, s) -
-            _holesTerm(z2, x2, z2, s);
-
-      case SurfaceType.cone:
-        final d = sqrt(x * x + z * z);
-        final yVal = GzOrderDemo._coneScaleFactor *
-            (GzOrderDemo._coneAmplitude - d);
-        if (yVal >= -GzOrderDemo._coneAmplitude && d > 0) {
-          nx = GzOrderDemo._coneScaleFactor * x / d;
-          nz = GzOrderDemo._coneScaleFactor * z / d;
-        }
-
-      case SurfaceType.saddle:
-        nx = -2 * x / GzOrderDemo._saddleDivisor;
-        nz = 2 * z / GzOrderDemo._saddleDivisor;
-
-      case SurfaceType.monkeySaddle:
-        final x1 = GzOrderDemo._monkeySaddleInputScale * x;
-        final z1 = GzOrderDemo._monkeySaddleInputScale * z;
-        nx = -(GzOrderDemo._monkeySaddleInputScale * x1 * x1 -
-                GzOrderDemo._monkeySaddleInputScale * z1 * z1) /
-            GzOrderDemo._monkeySaddleDivisor;
-        nz = (2 * x1 * z1) / GzOrderDemo._monkeySaddleDivisor;
-
-      case SurfaceType.hillAndHole:
-        final denom = x * x + z * z + 1;
-        nx = -(GzOrderDemo._hillHoleNumerator * denom -
-                GzOrderDemo._hillHoleNumerator * x * 2 * x) /
-            (denom * denom);
-        nz = GzOrderDemo._hillHoleNumerator * x / (denom * denom) * 2 * z;
-
-      case SurfaceType.canyons:
-        nx = -GzOrderDemo._canyonXFreq *
-            cos(x * GzOrderDemo._canyonXFreq) *
-            z *
-            z *
-            z /
-            GzOrderDemo._canyonZCubicDiv;
-        nz = 3 * z * z * sin(x * GzOrderDemo._canyonXFreq) /
-            GzOrderDemo._canyonZCubicDiv;
-
-      case SurfaceType.pit:
-        final d = sqrt(x * x + z * z);
-        if (d > 0) {
-          final common = -2.0 / GzOrderDemo._pitQuadDiv -
-              cos(GzOrderDemo._pitSinFreq * d) *
-                  GzOrderDemo._pitSinFreq /
-                  d *
-                  GzOrderDemo._pitSinAmp;
-          nx = common * x;
-          nz = common * z;
-        } else {
-          nx = -2 * x / GzOrderDemo._pitQuadDiv;
-          nz = -2 * z / GzOrderDemo._pitQuadDiv;
-        }
-
-      case SurfaceType.volcano:
-        final r2 = x * x + z * z;
-        if ((r2 - GzOrderDemo._volcanoRadiusSquared) < 0) {
-          nx = 2 * x / GzOrderDemo._volcanoDivisor;
-          nz = 2 * z / GzOrderDemo._volcanoDivisor;
-        } else {
-          nx = -2 * x / GzOrderDemo._volcanoDivisor;
-          nz = -2 * z / GzOrderDemo._volcanoDivisor;
-        }
-
-      case SurfaceType.bowl:
-      case SurfaceType.ridges:
-      case SurfaceType.randomizedRidges:
-        // Use numerical normal for surfaces without clean analytical normals
-        // in the VB6 source, or where the VB6 omits them.
-        return _numericalNormal(x, z);
-    }
-
-    // Normalize.
-    final len = sqrt(nx * nx + ny * ny + nz * nz);
-    if (len > 0) {
-      return (nx / len, ny / len, nz / len);
-    }
-    return (0, 1, 0);
-  }
-
-  /// Helper for holes surface normal partial derivatives.
-  double _holesTerm(double num, double xi, double zi, double s) =>
-      2 * num / pow(xi * xi + zi * zi + s, 2);
-
-  /// Numerical normal via central differences for surfaces lacking analytical
-  /// normals in the VB6 source.
-  (double, double, double) _numericalNormal(double x, double z) {
-    const h = 0.01;
-    final dydx = (_yValue(x + h, z) - _yValue(x - h, z)) / (2 * h);
-    final dydz = (_yValue(x, z + h) - _yValue(x, z - h)) / (2 * h);
-    // Normal = (-dydx, 1, -dydz) normalized.
-    final nx = -dydx;
-    const ny = 1.0;
-    final nz = -dydz;
-    final len = sqrt(nx * nx + ny * ny + nz * nz);
-    return (nx / len, ny / len, nz / len);
-  }
 
   // ---------------------------------------------------------------------------
   // Lighting calculation (matches VB6 CalculateSurfaceColor)
@@ -543,7 +371,7 @@ class _GouraudSurfacePainter extends CustomPainter {
   /// Computes per-vertex colors for the entire grid.
   List<List<Color>> _computeVertexColors(
     List<List<(double, double, double)>> grid,
-    List<List<(double, double, double)>> normals,
+    List<List<Vec3>> normals,
     List<LightSource> lights,
     (double, double, double) eye,
   ) =>
@@ -555,9 +383,7 @@ class _GouraudSurfacePainter extends CustomPainter {
                 grid[i][j].$1,
                 grid[i][j].$2,
                 grid[i][j].$3,
-                normals[i][j].$1,
-                normals[i][j].$2,
-                normals[i][j].$3,
+                normals[i][j],
                 lights,
                 eye,
               ),
@@ -575,15 +401,13 @@ class _GouraudSurfacePainter extends CustomPainter {
     double hx,
     double hy,
     double hz,
-    double nx,
-    double ny,
-    double nz,
+    Vec3 normal,
     List<LightSource> lights,
     (double, double, double) eye,
   ) =>
       computePhongLighting(
         point: Vec3(hx, hy, hz),
-        normal: Vec3(nx, ny, nz),
+        normal: normal,
         eye: Vec3(eye.$1, eye.$2, eye.$3),
         lights: lights,
         material: _material,

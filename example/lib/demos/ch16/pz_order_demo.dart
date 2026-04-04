@@ -43,28 +43,6 @@ class PzOrderDemo extends StatefulWidget {
     SurfaceType.volcano,
   ];
 
-  // --- Surface normal constants (analytical derivatives need these) ---
-  static const _splashAmplitude = 0.25;
-  static const _splashCosFreq = 3.0;
-  static const _moundsPeriod = 2 * pi / 4;
-  static const _moundsAmplitude = 0.25;
-  static const _holesHalfOffset = -2.5;
-  static const _holesSmoothing = 0.1;
-  static const _saddleDivisor = 10.0;
-  static const _monkeySaddleInputScale = 1.5;
-  static const _monkeySaddleCubicDiv = 3.0;
-  static const _monkeySaddleDivisor = 50.0;
-  static const _hillHoleNumerator = -5.0;
-  static const _canyonXFreq = 1.5;
-  static const _canyonZCubicDiv = 30.0;
-  static const _pitQuadDiv = 10.0;
-  static const _pitSinFreq = 2.0;
-  static const _volcanoRadiusSquared = 9.0;
-  static const _volcanoDivisor = 10.0;
-  static const _normalEpsilon = 1e-10;
-  static const _sphereRadiusSq =
-      (_gridMin + 3 * _gridStep) * (_gridMin + 3 * _gridStep);
-
   // --- Lighting constants ---
   static const _specularK = 0.5;
   static const _specularN = 50.0;
@@ -332,7 +310,7 @@ class _PzOrderPainter extends CustomPainter {
       final row = <(double, double, double)>[];
       var z = PzOrderDemo._gridMin;
       for (var j = 0; j < PzOrderDemo._gridCount; j++) {
-        final y = _yValue(x, z);
+        final y = evaluateSurface(surface, x, z);
         row.add((x, y, z));
         z += PzOrderDemo._gridStep;
       }
@@ -342,171 +320,21 @@ class _PzOrderPainter extends CustomPainter {
     return grid;
   }
 
-  /// Computes the analytical surface normal at each grid point.
-  List<List<(double, double, double)>> _buildNormals() {
-    final normals = <List<(double, double, double)>>[];
+  /// Computes the surface normal at each grid point.
+  List<List<Vec3>> _buildNormals() {
+    final normals = <List<Vec3>>[];
     var x = PzOrderDemo._gridMin;
     for (var i = 0; i < PzOrderDemo._gridCount; i++) {
-      final row = <(double, double, double)>[];
+      final row = <Vec3>[];
       var z = PzOrderDemo._gridMin;
       for (var j = 0; j < PzOrderDemo._gridCount; j++) {
-        final (nx, ny, nz) = _getNormal(x, z);
-        final len = sqrt(nx * nx + ny * ny + nz * nz);
-        if (len > 0) {
-          row.add((nx / len, ny / len, nz / len));
-        } else {
-          row.add((0, 1, 0));
-        }
+        row.add(evaluateSurfaceNormal(surface, x, z));
         z += PzOrderDemo._gridStep;
       }
       normals.add(row);
       x += PzOrderDemo._gridStep;
     }
     return normals;
-  }
-
-  double _yValue(double x, double z) =>
-      evaluateSurface(surface, x, z);
-
-  /// Computes the un-normalised surface normal at (x, z).
-  /// Ported from the VB6 GetNormal subroutine.
-  (double, double, double) _getNormal(double x, double z) {
-    switch (surface) {
-      case SurfaceType.splash:
-        final d2 = x * x + z * z;
-        final d = sqrt(d2);
-        if (d < PzOrderDemo._normalEpsilon) return (0, 1, 0);
-        final sinTerm =
-            PzOrderDemo._splashCosFreq *
-            PzOrderDemo._splashAmplitude *
-            sin(PzOrderDemo._splashCosFreq * d) /
-            d;
-        return (sinTerm * 2 * x, 1, sinTerm * 2 * z);
-
-      case SurfaceType.mounds:
-        return (
-          PzOrderDemo._moundsAmplitude *
-              PzOrderDemo._moundsPeriod *
-              sin(PzOrderDemo._moundsPeriod * x),
-          1.0,
-          PzOrderDemo._moundsAmplitude *
-              PzOrderDemo._moundsPeriod *
-              sin(PzOrderDemo._moundsPeriod * z),
-        );
-
-      case SurfaceType.hemisphere:
-        final d = x * x + z * z;
-        if (d >= PzOrderDemo._sphereRadiusSq) return (0, 1, 0);
-        final sq = sqrt(PzOrderDemo._sphereRadiusSq - d);
-        return (x / sq, 1, z / sq);
-
-      case SurfaceType.holes:
-        final x1 = x + PzOrderDemo._holesHalfOffset;
-        final z1 = z + PzOrderDemo._holesHalfOffset;
-        final x2 = x - PzOrderDemo._holesHalfOffset;
-        final z2 = z - PzOrderDemo._holesHalfOffset;
-        final s = PzOrderDemo._holesSmoothing;
-        double inv2(double a, double b) => 1 / ((a * a + b * b + s) * (a * a + b * b + s));
-        final nx = 2 * x1 * inv2(x1, z1) -
-            2 * x2 * inv2(x2, z1) -
-            2 * x1 * inv2(x1, z2) -
-            2 * x2 * inv2(x2, z2);
-        final nz = 2 * z1 * inv2(x1, z1) -
-            2 * z1 * inv2(x2, z1) -
-            2 * z2 * inv2(x1, z2) -
-            2 * z2 * inv2(x2, z2);
-        return (nx, 1.0, nz);
-
-      case SurfaceType.cone:
-        final d = sqrt(x * x + z * z);
-        if (d < PzOrderDemo._normalEpsilon) return (0, 1, 0);
-        return (2 * x / d, 1, 2 * z / d);
-
-      case SurfaceType.saddle:
-        return (-2 * x / PzOrderDemo._saddleDivisor, 1.0,
-            2 * z / PzOrderDemo._saddleDivisor);
-
-      case SurfaceType.monkeySaddle:
-        final x1 = PzOrderDemo._monkeySaddleInputScale * x;
-        final z1 = PzOrderDemo._monkeySaddleInputScale * z;
-        final nx = -(PzOrderDemo._monkeySaddleInputScale * 3 * x1 * x1 /
-                    PzOrderDemo._monkeySaddleCubicDiv -
-                PzOrderDemo._monkeySaddleInputScale * z1 * z1) /
-            PzOrderDemo._monkeySaddleDivisor;
-        final nz = (2 * x1 * z1) / PzOrderDemo._monkeySaddleDivisor;
-        return (nx, 1.0, nz);
-
-      case SurfaceType.hillAndHole:
-        final denom = (x * x + z * z + 1);
-        final denom2 = denom * denom;
-        final nx = -(PzOrderDemo._hillHoleNumerator * denom -
-                PzOrderDemo._hillHoleNumerator * x * 2 * x) /
-            denom2;
-        final nz = PzOrderDemo._hillHoleNumerator * x / denom2 * 2 * z;
-        return (nx, 1.0, nz);
-
-      case SurfaceType.canyons:
-        final nx =
-            -PzOrderDemo._canyonXFreq *
-            cos(x * PzOrderDemo._canyonXFreq) *
-            z *
-            z *
-            z /
-            PzOrderDemo._canyonZCubicDiv;
-        final nz = 3 * z * z * sin(x * PzOrderDemo._canyonXFreq) /
-            PzOrderDemo._canyonZCubicDiv;
-        return (nx, 1.0, nz);
-
-      case SurfaceType.pit:
-        final r = sqrt(x * x + z * z);
-        if (r < PzOrderDemo._normalEpsilon) return (0, 1, 0);
-        final nx = -2 * x / PzOrderDemo._pitQuadDiv -
-            cos(PzOrderDemo._pitSinFreq * r) *
-                PzOrderDemo._pitSinFreq /
-                r *
-                x;
-        final nz = -2 * z / PzOrderDemo._pitQuadDiv -
-            cos(PzOrderDemo._pitSinFreq * r) *
-                PzOrderDemo._pitSinFreq /
-                r *
-                z;
-        return (nx, 1.0, nz);
-
-      case SurfaceType.volcano:
-        final v = x * x + z * z - PzOrderDemo._volcanoRadiusSquared;
-        if (v < 0) {
-          return (
-            2 * x / PzOrderDemo._volcanoDivisor,
-            1.0,
-            2 * z / PzOrderDemo._volcanoDivisor,
-          );
-        } else {
-          return (
-            -2 * x / PzOrderDemo._volcanoDivisor,
-            1.0,
-            -2 * z / PzOrderDemo._volcanoDivisor,
-          );
-        }
-
-      // Surfaces not displayed by this demo — use numerical normal.
-      case SurfaceType.bowl:
-      case SurfaceType.ridges:
-      case SurfaceType.randomizedRidges:
-        return _numericalNormal(x, z);
-    }
-  }
-
-  /// Numerical normal via central differences for surfaces lacking analytical
-  /// normals.
-  (double, double, double) _numericalNormal(double x, double z) {
-    const h = 0.01;
-    final dydx = (_yValue(x + h, z) - _yValue(x - h, z)) / (2 * h);
-    final dydz = (_yValue(x, z + h) - _yValue(x, z - h)) / (2 * h);
-    final nx = -dydx;
-    const ny = 1.0;
-    final nz = -dydz;
-    final len = sqrt(nx * nx + ny * ny + nz * nz);
-    return (nx / len, ny / len, nz / len);
   }
 
   // ---------------------------------------------------------------------------
@@ -540,9 +368,7 @@ class _PzOrderPainter extends CustomPainter {
     double hitX,
     double hitY,
     double hitZ,
-    double nx,
-    double ny,
-    double nz,
+    Vec3 normal,
     List<LightSource> lights,
     double eyeX,
     double eyeY,
@@ -550,7 +376,7 @@ class _PzOrderPainter extends CustomPainter {
   ) =>
       computePhongLighting(
         point: Vec3(hitX, hitY, hitZ),
-        normal: Vec3(nx, ny, nz),
+        normal: normal,
         eye: Vec3(eyeX, eyeY, eyeZ),
         lights: lights,
         material: _material,
@@ -565,7 +391,7 @@ class _PzOrderPainter extends CustomPainter {
     Canvas canvas,
     Size size,
     List<List<(double, double, double)>> grid,
-    List<List<(double, double, double)>> normals,
+    List<List<Vec3>> normals,
     List<List<(double, double)>> projected,
     List<LightSource> lights,
     double eyeX,
@@ -643,32 +469,15 @@ class _PzOrderPainter extends CustomPainter {
             PzOrderDemo._quadVertexCount;
 
         // Average the four vertex normals for per-facet shading.
-        var nx = (normals[i][j].$1 +
-                normals[i + 1][j].$1 +
-                normals[i + 1][j + 1].$1 +
-                normals[i][j + 1].$1) /
-            PzOrderDemo._quadVertexCount;
-        var ny = (normals[i][j].$2 +
-                normals[i + 1][j].$2 +
-                normals[i + 1][j + 1].$2 +
-                normals[i][j + 1].$2) /
-            PzOrderDemo._quadVertexCount;
-        var nz = (normals[i][j].$3 +
-                normals[i + 1][j].$3 +
-                normals[i + 1][j + 1].$3 +
-                normals[i][j + 1].$3) /
-            PzOrderDemo._quadVertexCount;
-
-        // Re-normalise.
-        final nLen = sqrt(nx * nx + ny * ny + nz * nz);
-        if (nLen > 0) {
-          nx /= nLen;
-          ny /= nLen;
-          nz /= nLen;
-        }
+        final avgNormal = (normals[i][j] +
+                normals[i + 1][j] +
+                normals[i + 1][j + 1] +
+                normals[i][j + 1]) *
+            (1.0 / PzOrderDemo._quadVertexCount);
+        final facetNormal = avgNormal.normalized;
 
         final color = _calculateColor(
-          cx, cy, cz, nx, ny, nz, lights, eyeX, eyeY, eyeZ,
+          cx, cy, cz, facetNormal, lights, eyeX, eyeY, eyeZ,
         );
 
         final path = Path()

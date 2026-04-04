@@ -102,6 +102,83 @@ Vec3 sphereNormalAt(Vec3 point, Vec3 center) {
   return (point - center).normalized;
 }
 
+/// Result of a Snell's law refraction computation.
+///
+/// Contains the transmitted direction vector and a flag indicating whether
+/// total internal reflection occurred.
+class RefractionResult {
+  /// The unit-length transmitted (refracted) direction vector.
+  ///
+  /// This is `null` when [totalReflection] is `true`.
+  final Vec3? transmitted;
+
+  /// Whether total internal reflection occurred (the ray cannot pass through
+  /// the boundary at this angle).
+  final bool totalReflection;
+
+  /// Creates a refraction result.
+  const RefractionResult({required this.transmitted, required this.totalReflection});
+}
+
+/// Computes the refracted (transmitted) ray direction using Snell's law.
+///
+/// Given an [incident] direction vector (pointing toward the surface), a
+/// surface [normal] (pointing into the medium the incident ray is in), and
+/// refractive indices [n1] (incident medium) and [n2] (transmitted medium),
+/// returns a [RefractionResult] containing the transmitted direction or a
+/// total-internal-reflection flag.
+///
+/// The [incident] and [normal] vectors do not need to be unit-length; they
+/// will be normalized internally.
+///
+/// Throws [ArgumentError] if any vector has non-finite components or if
+/// [n1] or [n2] is non-finite or non-positive.
+RefractionResult computeRefraction({
+  required Vec3 incident,
+  required Vec3 normal,
+  required double n1,
+  required double n2,
+}) {
+  _validateVec3(incident, 'incident');
+  _validateVec3(normal, 'normal');
+  _validateFinite(n1, 'n1');
+  _validateFinite(n2, 'n2');
+  if (n1 <= 0) {
+    throw ArgumentError('n1 must be positive, got $n1');
+  }
+  if (n2 <= 0) {
+    throw ArgumentError('n2 must be positive, got $n2');
+  }
+
+  // Normalize inputs.
+  final i = incident.normalized;
+  final n = normal.normalized;
+
+  // Compute cos(theta1) = |L . N| where L = -incident direction.
+  final lDotN = -(i.dot(n));
+  final cosTheta1 = lDotN.abs();
+
+  final ratio = n1 / n2;
+
+  // Check for total internal reflection.
+  final cosTheta2Sq = 1.0 - (1.0 - cosTheta1 * cosTheta1) * ratio * ratio;
+
+  if (cosTheta2Sq < 0) {
+    return const RefractionResult(transmitted: null, totalReflection: true);
+  }
+
+  final cosTheta2 = sqrt(cosTheta2Sq);
+
+  // Compute the transmitted direction.
+  // T = (n1/n2) * I + (n1/n2 * cos1 - cos2) * N
+  // where the sign of the normal term depends on which side the ray enters.
+  final sign = lDotN >= 0 ? 1.0 : -1.0;
+  final normalFactor = ratio * cosTheta1 - cosTheta2;
+  final t = i * ratio + n * (sign * normalFactor);
+
+  return RefractionResult(transmitted: t.normalized, totalReflection: false);
+}
+
 // ---------------------------------------------------------------------------
 // Validation helpers
 // ---------------------------------------------------------------------------

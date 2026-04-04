@@ -94,4 +94,115 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  // ── computeAutoFit ──────────────────────────────────────────────────────
+
+  group('computeAutoFit', () {
+    test('centres a single point in the canvas', () {
+      final result = computeAutoFit(
+        [const Offset(5, 5)],
+        const Size(200, 200),
+      );
+      // Single point: scale = 1, offset centres at (100, 100).
+      expect(result.scale, 1.0);
+      final screenX = 5 * result.scale + result.offsetX;
+      final screenY = 5 * result.scale + result.offsetY;
+      expect(screenX, closeTo(100, 1e-10));
+      expect(screenY, closeTo(100, 1e-10));
+    });
+
+    test('fits a horizontal span with correct scale', () {
+      final result = computeAutoFit(
+        [const Offset(0, 0), const Offset(100, 0)],
+        const Size(200, 200),
+        marginFraction: 0.1,
+      );
+      // Margin = 200 * 0.1 = 20, available = 160.
+      // dataWidth = 100, dataHeight = 0 → scale = 160 / 100 = 1.6.
+      expect(result.scale, closeTo(1.6, 1e-10));
+    });
+
+    test('fits a vertical span with correct scale', () {
+      final result = computeAutoFit(
+        [const Offset(0, 0), const Offset(0, 100)],
+        const Size(200, 200),
+        marginFraction: 0.1,
+      );
+      expect(result.scale, closeTo(1.6, 1e-10));
+    });
+
+    test('uses uniform scale for non-square data in square canvas', () {
+      // Data: 200 wide, 100 tall. Canvas: 400x400, margin 0.1.
+      // Margin = 40, available = 320.
+      // scaleX = 320/200 = 1.6, scaleY = 320/100 = 3.2 → min = 1.6.
+      final result = computeAutoFit(
+        [const Offset(0, 0), const Offset(200, 100)],
+        const Size(400, 400),
+        marginFraction: 0.1,
+      );
+      expect(result.scale, closeTo(1.6, 1e-10));
+    });
+
+    test('centres data within the canvas', () {
+      final points = [const Offset(0, 0), const Offset(100, 50)];
+      final result = computeAutoFit(points, const Size(400, 400));
+      // Verify all points map within canvas bounds.
+      for (final p in points) {
+        final sx = p.dx * result.scale + result.offsetX;
+        final sy = p.dy * result.scale + result.offsetY;
+        expect(sx, greaterThanOrEqualTo(0));
+        expect(sx, lessThanOrEqualTo(400));
+        expect(sy, greaterThanOrEqualTo(0));
+        expect(sy, lessThanOrEqualTo(400));
+      }
+    });
+
+    test('zero margin fraction uses full canvas', () {
+      final result = computeAutoFit(
+        [const Offset(0, 0), const Offset(100, 100)],
+        const Size(200, 200),
+        marginFraction: 0,
+      );
+      // Available = 200, data = 100 → scale = 2.
+      expect(result.scale, closeTo(2.0, 1e-10));
+    });
+
+    test('throws on empty points list', () {
+      expect(
+        () => computeAutoFit([], const Size(200, 200)),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws on non-finite canvas size', () {
+      expect(
+        () => computeAutoFit(
+          [const Offset(0, 0)],
+          const Size(double.infinity, 200),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws on non-finite margin', () {
+      expect(
+        () => computeAutoFit(
+          [const Offset(0, 0)],
+          const Size(200, 200),
+          marginFraction: double.nan,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws on non-finite point', () {
+      expect(
+        () => computeAutoFit(
+          [const Offset(double.nan, 0)],
+          const Size(200, 200),
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
 }

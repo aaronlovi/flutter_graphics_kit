@@ -680,4 +680,50 @@ void main() {
       expect(result[0].x1.abs(), greaterThan(result[1].x1.abs()));
     });
   });
+
+  // ── applyWithZ ─────────────────────────────────────────────────────────
+
+  group('Matrix4x4 — applyWithZ', () {
+    test('identity returns (x, y, z) unchanged', () {
+      final mat = Matrix4x4.identity();
+      final (rx, ry, rz) = mat.applyWithZ(3, 5, 7);
+      expect(rx, closeTo(3, tolerance));
+      expect(ry, closeTo(5, tolerance));
+      expect(rz, closeTo(7, tolerance));
+    });
+
+    test('translate shifts x/w and y/w but raw Z is translated', () {
+      final mat = Matrix4x4.translate(10, 20, 30);
+      final (rx, ry, rz) = mat.applyWithZ(1, 2, 3);
+      expect(rx, closeTo(11, tolerance));
+      expect(ry, closeTo(22, tolerance));
+      // Raw Z is not divided by w (w=1 for translate), so it equals z+tz.
+      expect(rz, closeTo(33, tolerance));
+    });
+
+    test('perspective returns raw (un-divided) Z', () {
+      final mat = Matrix4x4.perspectiveZ(10);
+      final (rx, ry, rz) = mat.applyWithZ(2, 3, 5);
+      // apply would return (x/w, y/w), applyWithZ returns (x/w, y/w, rawZ).
+      final (ax, ay) = mat.apply(2, 3, 5);
+      expect(rx, closeTo(ax, tolerance));
+      expect(ry, closeTo(ay, tolerance));
+      // rawZ should be the un-divided Z coordinate.
+      // For perspectiveZ, rz = z * m[2][2] + m[3][2] = 5 * 1 + 0 = 5
+      expect(rz, closeTo(5, tolerance));
+    });
+
+    test('w=0 returns (0, 0, infinity)', () {
+      // Construct a matrix where w will be 0 for a given input.
+      final mat = Matrix4x4.identity();
+      mat.m[3][3] = 0;
+      mat.m[0][3] = 0;
+      mat.m[1][3] = 0;
+      mat.m[2][3] = 0;
+      final (rx, ry, rz) = mat.applyWithZ(1, 2, 3);
+      expect(rx, 0);
+      expect(ry, 0);
+      expect(rz, double.infinity);
+    });
+  });
 }

@@ -501,6 +501,23 @@ class Matrix4x4 {
     return (rx, ry);
   }
 
+  /// Transforms the 3D point ([x], [y], [z]) and returns `(x/w, y/w, rawZ)`
+  /// where `rawZ` is the **un-divided** Z coordinate.
+  ///
+  /// This is needed for Z-clipping: the raw (pre-division) Z value indicates
+  /// whether a point is behind the centre of projection, which cannot be
+  /// determined from the perspective-divided Z.
+  ///
+  /// Returns `(0, 0, double.infinity)` when `w == 0`.
+  (double, double, double) applyWithZ(double x, double y, double z) {
+    final rx = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
+    final ry = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
+    final rz = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
+    final rw = x * m[0][3] + y * m[1][3] + z * m[2][3] + m[3][3];
+    if (rw == 0) return (0, 0, double.infinity);
+    return (rx / rw, ry / rw, rz);
+  }
+
   /// Transforms the 3D point ([x], [y], [z]) and returns the full 3D result
   /// `(x/w, y/w, z/w)`.
   ///

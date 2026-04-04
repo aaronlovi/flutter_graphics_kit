@@ -403,6 +403,9 @@ void main() {
       });
     }
   });
+
+  // uniqueEdges tests are in a helper function to keep main() readable.
+  _uniqueEdgesTests();
 }
 
 // ---------------------------------------------------------------------------
@@ -459,4 +462,77 @@ Set<String> _uniqueEdges(List<List<int>> faces) {
     }
   }
   return edges;
+}
+
+// ---------------------------------------------------------------------------
+// uniqueEdges() library function tests
+// ---------------------------------------------------------------------------
+
+void _uniqueEdgesTests() {
+  group('uniqueEdges', () {
+    final edgeCountCases = [
+      ('tetrahedron', buildTetrahedron, 6),
+      ('cube', buildCube, 12),
+      ('octahedron', buildOctahedron, 12),
+      ('dodecahedron', buildDodecahedron, 30),
+      ('icosahedron', buildIcosahedron, 30),
+    ];
+
+    for (final (name, builder, expectedEdges) in edgeCountCases) {
+      test('$name has $expectedEdges unique edges', () {
+        final geometry = builder();
+        final edges = uniqueEdges(geometry);
+        expect(edges.length, expectedEdges);
+      });
+    }
+
+    test('all edges have a < b', () {
+      final geometry = buildCube();
+      final edges = uniqueEdges(geometry);
+      for (final (a, b) in edges) {
+        expect(a, lessThan(b));
+      }
+    });
+
+    test('matches _uniqueEdges helper for all solids', () {
+      for (final builder in [
+        buildTetrahedron,
+        buildCube,
+        buildOctahedron,
+        buildDodecahedron,
+        buildIcosahedron,
+      ]) {
+        final geometry = builder();
+        final libraryEdges = uniqueEdges(geometry);
+        final helperEdges = _uniqueEdges(geometry.faces);
+        // Both should report the same number of unique edges.
+        expect(libraryEdges.length, helperEdges.length);
+        // Every library edge should exist in the helper set.
+        for (final (a, b) in libraryEdges) {
+          expect(helperEdges.contains('$a-$b'), isTrue);
+        }
+      }
+    });
+
+    test('no duplicate edges', () {
+      final geometry = buildIcosahedron();
+      final edges = uniqueEdges(geometry);
+      final asStrings = edges.map((e) => '${e.$1}-${e.$2}').toSet();
+      expect(asStrings.length, edges.length);
+    });
+
+    test('empty faces returns empty list', () {
+      final geometry = (vertices: <Vec3>[], faces: <List<int>>[]);
+      expect(uniqueEdges(geometry), isEmpty);
+    });
+
+    test('sphere edge count', () {
+      final geometry = buildSphere(latDivisions: 4, lonDivisions: 4);
+      final edges = uniqueEdges(geometry);
+      // Should have no duplicates — just verify positive count.
+      expect(edges.length, greaterThan(0));
+      final asStrings = edges.map((e) => '${e.$1}-${e.$2}').toSet();
+      expect(asStrings.length, edges.length);
+    });
+  });
 }

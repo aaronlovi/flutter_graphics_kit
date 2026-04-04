@@ -191,6 +191,184 @@ void main() {
     });
   });
 
+  // ── computeRefraction ─────────────────────────────────────────────────────
+
+  group('computeRefraction', () {
+    test('normal incidence passes straight through', () {
+      // Ray going straight down, normal pointing up.
+      final result = computeRefraction(
+        incident: const Vec3(0, -1, 0),
+        normal: const Vec3(0, 1, 0),
+        n1: 1.0,
+        n2: 1.5,
+      );
+      expect(result.totalReflection, isFalse);
+      expect(result.transmitted, isNotNull);
+      // At normal incidence, transmitted direction should be the same as incident.
+      expect(result.transmitted!.x, closeTo(0, 1e-10));
+      expect(result.transmitted!.y, closeTo(-1, 1e-10));
+      expect(result.transmitted!.z, closeTo(0, 1e-10));
+    });
+
+    test('equal refractive indices preserve direction', () {
+      // Same medium on both sides: no refraction.
+      final incident = Vec3(1, -1, 0) * (1 / sqrt(2));
+      final result = computeRefraction(
+        incident: incident,
+        normal: const Vec3(0, 1, 0),
+        n1: 1.5,
+        n2: 1.5,
+      );
+      expect(result.totalReflection, isFalse);
+      expect(result.transmitted, isNotNull);
+      final t = result.transmitted!;
+      // Direction should be the same as the normalized incident.
+      expect(t.x, closeTo(incident.x, 1e-10));
+      expect(t.y, closeTo(incident.y, 1e-10));
+      expect(t.z, closeTo(incident.z, 1e-10));
+    });
+
+    test('Snell law identity sin1/sin2 = n2/n1', () {
+      // 45-degree incidence from air (n1=1) to glass (n2=1.5).
+      final incident = Vec3(1, -1, 0) * (1 / sqrt(2));
+      final result = computeRefraction(
+        incident: incident,
+        normal: const Vec3(0, 1, 0),
+        n1: 1.0,
+        n2: 1.5,
+      );
+      expect(result.totalReflection, isFalse);
+      final t = result.transmitted!;
+
+      // sinTheta1 = sin(45) = 1/sqrt(2)
+      final sinTheta1 = 1 / sqrt(2);
+      // sinTheta2 can be extracted from the transmitted direction.
+      // The transmitted vector is unit-length, its x component = sin(theta2).
+      final sinTheta2 = t.x.abs();
+
+      // Snell's law: n1 * sin1 = n2 * sin2 => sin1/sin2 = n2/n1
+      expect(sinTheta1 / sinTheta2, closeTo(1.5, 1e-6));
+    });
+
+    test('total internal reflection at critical angle', () {
+      // From glass (n1=1.5) to air (n2=1.0) at a steep angle.
+      // Critical angle: sin(c) = n2/n1 = 1/1.5 = 0.667
+      // At 45 degrees, sin(45) = 0.707 > 0.667, so total reflection.
+      final incident = Vec3(1, -1, 0) * (1 / sqrt(2));
+      final result = computeRefraction(
+        incident: incident,
+        normal: const Vec3(0, 1, 0),
+        n1: 1.5,
+        n2: 1.0,
+      );
+      expect(result.totalReflection, isTrue);
+      expect(result.transmitted, isNull);
+    });
+
+    test('no total reflection below critical angle', () {
+      // From glass (n1=1.5) to air (n2=1.0) at a shallow angle (near normal).
+      // sin(10 deg) = 0.174, which is below critical angle.
+      final theta = 10 * pi / 180;
+      final incident = Vec3(sin(theta), -cos(theta), 0);
+      final result = computeRefraction(
+        incident: incident,
+        normal: const Vec3(0, 1, 0),
+        n1: 1.5,
+        n2: 1.0,
+      );
+      expect(result.totalReflection, isFalse);
+      expect(result.transmitted, isNotNull);
+    });
+
+    test('transmitted vector is unit length', () {
+      final incident = Vec3(1, -2, 0.5);
+      final result = computeRefraction(
+        incident: incident,
+        normal: const Vec3(0, 1, 0),
+        n1: 1.0,
+        n2: 1.5,
+      );
+      expect(result.totalReflection, isFalse);
+      expect(result.transmitted!.length, closeTo(1, 1e-10));
+    });
+
+    test('3D refraction with non-axis-aligned normal', () {
+      // Normal along (1,1,0) normalized, incident along (0, -1, 0).
+      final normal = Vec3(1, 1, 0) * (1 / sqrt(2));
+      final result = computeRefraction(
+        incident: const Vec3(0, -1, 0),
+        normal: normal,
+        n1: 1.0,
+        n2: 2.0,
+      );
+      expect(result.totalReflection, isFalse);
+      expect(result.transmitted, isNotNull);
+      expect(result.transmitted!.length, closeTo(1, 1e-10));
+    });
+
+    // --- Validation ---
+
+    test('throws on non-finite n1', () {
+      expect(
+        () => computeRefraction(
+          incident: const Vec3(0, -1, 0),
+          normal: const Vec3(0, 1, 0),
+          n1: double.nan,
+          n2: 1.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws on non-positive n2', () {
+      expect(
+        () => computeRefraction(
+          incident: const Vec3(0, -1, 0),
+          normal: const Vec3(0, 1, 0),
+          n1: 1.0,
+          n2: 0,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws on non-finite incident vector', () {
+      expect(
+        () => computeRefraction(
+          incident: const Vec3(double.infinity, 0, 0),
+          normal: const Vec3(0, 1, 0),
+          n1: 1.0,
+          n2: 1.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws on non-finite normal vector', () {
+      expect(
+        () => computeRefraction(
+          incident: const Vec3(0, -1, 0),
+          normal: const Vec3(0, double.nan, 0),
+          n1: 1.0,
+          n2: 1.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws on negative n1', () {
+      expect(
+        () => computeRefraction(
+          incident: const Vec3(0, -1, 0),
+          normal: const Vec3(0, 1, 0),
+          n1: -1.0,
+          n2: 1.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   // ── reflectVector (re-exported from lighting.dart) ────────────────────────
 
   group('reflectVector (re-exported)', () {

@@ -470,3 +470,33 @@ SolidGeometry buildSphere({
 
   return (vertices: vertices, faces: faces);
 }
+
+// ---------------------------------------------------------------------------
+// Edge extraction
+// ---------------------------------------------------------------------------
+
+/// Returns the deduplicated list of edge index pairs from a [SolidGeometry].
+///
+/// Each edge is represented as `(a, b)` where `a < b`. Adjacent vertices in
+/// each face form an edge, and the last vertex wraps around to the first.
+/// Duplicate edges shared between faces are included only once.
+List<(int, int)> uniqueEdges(SolidGeometry geometry) {
+  final edgeSet = <int>{};
+  final edges = <(int, int)>[];
+  final vertexCount = geometry.vertices.length;
+
+  for (final face in geometry.faces) {
+    for (var i = 0; i < face.length; i++) {
+      final a = face[i];
+      final b = face[(i + 1) % face.length];
+      final lo = a < b ? a : b;
+      final hi = a < b ? b : a;
+      final key = lo * vertexCount + hi;
+      if (edgeSet.add(key)) {
+        edges.add((lo, hi));
+      }
+    }
+  }
+
+  return edges;
+}

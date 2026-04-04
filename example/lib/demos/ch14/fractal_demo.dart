@@ -32,22 +32,10 @@ class FractalDemo extends StatefulWidget {
   static const _gridNumX = 10;
   static const _gridNumZ = 10;
 
-  // --- Surface function constants ---
-  static const _mountainAmplitude = 2.0;
-  static const _mountainPeakOffset = 0.5;
-  static const _mountainSecondaryDrop = 0.5;
-  static const _hillScaleFactor = 0.75;
-  static const _hillFalloffZ = 3.0;
-  static const _ridgePeriod = 10.0;
-  static const _ridgeAmplitude = 2.0;
-  static const _ridgeFalloffRange = 5.0;
-  static const _ridgeRandomScale = 0.5;
-  static const _peakedSinAmplitude = 0.25;
-  static const _peakedSinFrequency = 2.0;
-  static const _valleyFloor = -1.0;
+  // --- Valley flattening constants ---
   static const _valleyFlattenRange = 0.25;
   static const _valleyFlattenFactor = 0.25;
-  static const _hillSphereRadiusDxCount = 3.0;
+  static const _valleyFloor = -1.0;
 
   // --- Default parameters ---
   static const _defaultLevel = 3;
@@ -76,24 +64,11 @@ class FractalDemo extends StatefulWidget {
   State<FractalDemo> createState() => _FractalDemoState();
 }
 
-enum _SurfaceType {
-  mountain('Mountain'),
-  hill('Hill'),
-  ridge('Ridge'),
-  peakedRidge('Peaked Ridge'),
-  ruggedRidge('Rugged Ridge'),
-  random('Random'),
-  valley('Valley');
-
-  const _SurfaceType(this.label);
-  final String label;
-}
-
 class _FractalDemoState extends State<FractalDemo> {
   double _eyeR = FractalDemo._defaultEyeR;
   double _eyeTheta = FractalDemo._defaultEyeTheta;
   double _eyePhi = FractalDemo._defaultEyePhi;
-  _SurfaceType _surfaceType = _SurfaceType.mountain;
+  TerrainType _surfaceType = TerrainType.mountain;
   int _level = FractalDemo._defaultLevel;
   double _dy = FractalDemo._defaultDy;
   bool _removeHidden = true;
@@ -168,10 +143,10 @@ class _FractalDemoState extends State<FractalDemo> {
           },
         ),
         const SizedBox(height: 8),
-        CompactRadioGroup<_SurfaceType>(
+        CompactRadioGroup<TerrainType>(
           label: 'Surface',
           value: _surfaceType,
-          items: _SurfaceType.values,
+          items: TerrainType.values,
           nameOf: (s) => s.label,
           onChanged: (s) {
             setState(() => _surfaceType = s);
@@ -251,7 +226,7 @@ class _FractalDemoState extends State<FractalDemo> {
   void _generateAndProject() {
     _createSurfaceGrid();
     _applyFractalSubdivision();
-    if (_surfaceType == _SurfaceType.valley) {
+    if (_surfaceType == TerrainType.valley) {
       _flattenGrid(
         FractalDemo._valleyFloor,
         FractalDemo._valleyFlattenRange,
@@ -261,101 +236,27 @@ class _FractalDemoState extends State<FractalDemo> {
     _projectGrid();
   }
 
-  /// Build the base grid with Y values from the selected surface function.
+  /// Build the base grid with Y values from the selected terrain function.
   void _createSurfaceGrid() {
     final numX = FractalDemo._gridNumX;
     final numZ = FractalDemo._gridNumZ;
-
-    // Compute sphere radius for hill surface (VB6: SphereRadius = (Xmin + 3*Dx)^2).
-    final offset = FractalDemo._gridXMin +
-        FractalDemo._hillSphereRadiusDxCount * FractalDemo._gridDx;
-    final sphereRadius = offset * offset;
 
     _grid = List.generate(numX, (i) {
       final x = FractalDemo._gridXMin + i * FractalDemo._gridDx;
       return List.generate(numZ, (j) {
         final z = FractalDemo._gridZMin + j * FractalDemo._gridDz;
-        final y = _yValue(x, z, sphereRadius);
+        final y = evaluateTerrain(
+          _surfaceType,
+          i,
+          j,
+          numX,
+          rng: rng,
+          gridMin: FractalDemo._gridXMin,
+          gridStep: FractalDemo._gridDx,
+        );
         return (x, y, z);
       });
     });
-  }
-
-  double _yValue(double x, double z, double sphereRadius) {
-    switch (_surfaceType) {
-      case _SurfaceType.mountain:
-        return _mountainY(x, z);
-      case _SurfaceType.hill:
-        return _hillY(x, z, sphereRadius);
-      case _SurfaceType.ridge:
-        return _ridgeY(z);
-      case _SurfaceType.peakedRidge:
-        return _peakedRidgeY(x, z);
-      case _SurfaceType.ruggedRidge:
-        return _ruggedRidgeY(z);
-      case _SurfaceType.random:
-        return rng.nextDouble();
-      case _SurfaceType.valley:
-        return _valleyY(x, z);
-    }
-  }
-
-  double _mountainY(double x, double z) {
-    final x1 = x + FractalDemo._mountainPeakOffset;
-    var d = FractalDemo._ridgeAmplitude *
-        (FractalDemo._mountainAmplitude - sqrt(x1 * x1 + z * z));
-    final x2 = x - FractalDemo._mountainPeakOffset;
-    final d2 = FractalDemo._ridgeAmplitude *
-            (FractalDemo._mountainAmplitude - sqrt(x2 * x2 + z * z)) -
-        FractalDemo._mountainSecondaryDrop;
-    if (d < d2) d = d2;
-    if (d < -FractalDemo._mountainAmplitude) d = -FractalDemo._mountainAmplitude;
-    return d;
-  }
-
-  double _hillY(double x, double z, double sphereRadius) {
-    final d = x * x + z * z;
-    if (d >= sphereRadius) return 0;
-    if (z < 0) return FractalDemo._hillScaleFactor * sqrt(sphereRadius - d);
-    return FractalDemo._hillScaleFactor *
-        sqrt(sphereRadius - d) *
-        (FractalDemo._hillFalloffZ - z) /
-        FractalDemo._hillFalloffZ;
-  }
-
-  double _ridgeY(double z) =>
-      FractalDemo._ridgeAmplitude *
-          cos(2 * pi / FractalDemo._ridgePeriod * z) *
-          (FractalDemo._ridgeFalloffRange - z.abs()) /
-          FractalDemo._ridgeFalloffRange +
-      FractalDemo._ridgeRandomScale * rng.nextDouble();
-
-  double _peakedRidgeY(double x, double z) =>
-      FractalDemo._ridgeAmplitude *
-          cos(2 * pi / FractalDemo._ridgePeriod * z) *
-          (FractalDemo._ridgeFalloffRange - z.abs()) /
-          FractalDemo._ridgeFalloffRange +
-      FractalDemo._peakedSinAmplitude * sin(FractalDemo._peakedSinFrequency * x) +
-      FractalDemo._peakedSinAmplitude * sin(x) +
-      FractalDemo._ridgeRandomScale * rng.nextDouble();
-
-  double _ruggedRidgeY(double z) =>
-      FractalDemo._ridgeAmplitude *
-          cos(2 * pi / FractalDemo._ridgePeriod * z) *
-          (FractalDemo._ridgeFalloffRange - z.abs()) /
-          FractalDemo._ridgeFalloffRange +
-      rng.nextDouble();
-
-  double _valleyY(double x, double z) {
-    var y = -FractalDemo._ridgeAmplitude *
-            cos(2 * pi / FractalDemo._ridgePeriod * z) *
-            (FractalDemo._ridgeFalloffRange - z.abs()) /
-            FractalDemo._ridgeFalloffRange +
-        FractalDemo._peakedSinAmplitude * sin(FractalDemo._peakedSinFrequency * x) +
-        FractalDemo._peakedSinAmplitude * sin(x) +
-        FractalDemo._ridgeRandomScale * rng.nextDouble();
-    if (y < FractalDemo._valleyFloor) y = FractalDemo._valleyFloor;
-    return y;
   }
 
   // ---------------------------------------------------------------------------

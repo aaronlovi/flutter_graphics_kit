@@ -283,4 +283,72 @@ void main() {
       expect(const Vec3(1, 2, 3).toString(), 'Vec3(1.0, 2.0, 3.0)');
     });
   });
+
+  // ── fromSpherical ────────────────────────────────────────────────────────
+
+  group('Vec3.fromSpherical', () {
+    const tolerance = 1e-10;
+
+    test('r=0 returns zero vector', () {
+      final v = Vec3.fromSpherical(0, 1, 1);
+      expect(v.x, closeTo(0, tolerance));
+      expect(v.y, closeTo(0, tolerance));
+      expect(v.z, closeTo(0, tolerance));
+    });
+
+    test('theta=0, phi=0 yields (r, 0, 0)', () {
+      final v = Vec3.fromSpherical(5, 0, 0);
+      expect(v.x, closeTo(5, tolerance));
+      expect(v.y, closeTo(0, tolerance));
+      expect(v.z, closeTo(0, tolerance));
+    });
+
+    test('phi=pi/2 yields (0, r, 0)', () {
+      final v = Vec3.fromSpherical(3, 0, pi / 2);
+      expect(v.x, closeTo(0, tolerance));
+      expect(v.y, closeTo(3, tolerance));
+      expect(v.z, closeTo(0, tolerance));
+    });
+
+    test('theta=pi/2, phi=0 yields (0, 0, r)', () {
+      final v = Vec3.fromSpherical(4, pi / 2, 0);
+      expect(v.x, closeTo(0, tolerance));
+      expect(v.y, closeTo(0, tolerance));
+      expect(v.z, closeTo(4, tolerance));
+    });
+
+    test('length equals r for any angles', () {
+      final v = Vec3.fromSpherical(7, 1.2, 0.8);
+      expect(v.length, closeTo(7, tolerance));
+    });
+
+    test('matches manual computation', () {
+      const r = 10.0;
+      const theta = 0.7;
+      const phi = 0.3;
+      final v = Vec3.fromSpherical(r, theta, phi);
+      expect(v.y, closeTo(r * sin(phi), tolerance));
+      final r2 = r * cos(phi);
+      expect(v.x, closeTo(r2 * cos(theta), tolerance));
+      expect(v.z, closeTo(r2 * sin(theta), tolerance));
+    });
+
+    test('throws on non-finite r', () {
+      expect(() => Vec3.fromSpherical(double.nan, 0, 0), throwsArgumentError);
+    });
+
+    test('throws on non-finite theta', () {
+      expect(
+        () => Vec3.fromSpherical(1, double.infinity, 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws on non-finite phi', () {
+      expect(
+        () => Vec3.fromSpherical(1, 0, double.negativeInfinity),
+        throwsArgumentError,
+      );
+    });
+  });
 }

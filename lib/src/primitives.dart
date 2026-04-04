@@ -158,6 +158,50 @@ Path regularPolygonPath(
   return path;
 }
 
+/// Builds a closed [Path] tracing a star polygon with [points] tips,
+/// alternating between [outerRadius] and [innerRadius] from [center].
+/// The first outer vertex is placed at [startAngle] radians (default -pi/2,
+/// pointing up).
+///
+/// This is the star-shaped companion to [regularPolygonPath].
+Path starPolygonPath(
+  Offset center,
+  double outerRadius,
+  double innerRadius,
+  int points, {
+  double startAngle = -pi / 2,
+}) {
+  _validateFinitePoint('center', center);
+  if (!outerRadius.isFinite) {
+    throw ArgumentError('outerRadius must be finite, got $outerRadius');
+  }
+  if (!innerRadius.isFinite) {
+    throw ArgumentError('innerRadius must be finite, got $innerRadius');
+  }
+  if (points < 2) {
+    throw ArgumentError('points must be >= 2, got $points');
+  }
+  if (!startAngle.isFinite) {
+    throw ArgumentError('startAngle must be finite, got $startAngle');
+  }
+
+  final path = Path();
+  final totalVertices = points * 2;
+  for (var i = 0; i < totalVertices; i++) {
+    final angle = startAngle + i * pi / points;
+    final r = i.isEven ? outerRadius : innerRadius;
+    final px = center.dx + r * cos(angle);
+    final py = center.dy + r * sin(angle);
+    if (i == 0) {
+      path.moveTo(px, py);
+    } else {
+      path.lineTo(px, py);
+    }
+  }
+  path.close();
+  return path;
+}
+
 /// Computes the least-squares best-fit line y = m*x + b for the given points.
 ///
 /// Returns the pair (m, b) where m is the slope and b is the y-intercept.
@@ -200,6 +244,91 @@ Path regularPolygonPath(
   final b = (sumY - m * sumX) / n;
 
   return (m, b);
+}
+
+/// Returns the shortest distance from [point] to the line segment from
+/// [segStart] to [segEnd].
+///
+/// This is the distance to the closest point on the segment, not the infinite
+/// line. If the segment has zero length, returns the distance to [segStart].
+double distancePointToSegment2D(Offset point, Offset segStart, Offset segEnd) {
+  _validateFinitePoint('point', point);
+  _validateFinitePoint('segStart', segStart);
+  _validateFinitePoint('segEnd', segEnd);
+
+  final ab = segEnd - segStart;
+  final lengthSquared = ab.dx * ab.dx + ab.dy * ab.dy;
+  if (lengthSquared == 0) return (point - segStart).distance;
+  final t = ((point - segStart).dx * ab.dx + (point - segStart).dy * ab.dy) /
+      lengthSquared;
+  final clamped = t.clamp(0.0, 1.0);
+  final projection =
+      Offset(segStart.dx + clamped * ab.dx, segStart.dy + clamped * ab.dy);
+  return (point - projection).distance;
+}
+
+/// Returns `true` if [point] lies inside [polygon] using the even-odd
+/// (ray-casting) rule.
+///
+/// The polygon is defined as a list of vertices in order; the last vertex is
+/// implicitly connected back to the first. A polygon with fewer than 3
+/// vertices always returns `false`.
+bool isInsidePolygon(Offset point, List<Offset> polygon) {
+  _validateFinitePoint('point', point);
+  for (var i = 0; i < polygon.length; i++) {
+    _validateFinitePoint('polygon[$i]', polygon[i]);
+  }
+
+  if (polygon.length < 3) return false;
+
+  var inside = false;
+  for (int i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    if ((polygon[i].dy > point.dy) != (polygon[j].dy > point.dy) &&
+        point.dx <
+            (polygon[j].dx - polygon[i].dx) *
+                    (point.dy - polygon[i].dy) /
+                    (polygon[j].dy - polygon[i].dy) +
+                polygon[i].dx) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/// Interpolates between two angles [from] and [to] using the shortest arc.
+///
+/// Both angles are in radians. The interpolation parameter [t] ranges from
+/// 0.0 (returns [from]) to 1.0 (returns [to]). The angles are adjusted so
+/// they differ by at most pi before interpolating, ensuring the shortest
+/// rotational path is taken.
+///
+/// Values of [t] outside [0, 1] extrapolate along the same arc.
+double lerpAngle(double from, double to, double t) {
+  if (!from.isFinite) {
+    throw ArgumentError('from must be finite, got $from');
+  }
+  if (!to.isFinite) {
+    throw ArgumentError('to must be finite, got $to');
+  }
+  if (!t.isFinite) {
+    throw ArgumentError('t must be finite, got $t');
+  }
+
+  const twoPi = 2 * pi;
+  var a = from;
+  var b = to;
+  if ((a - b).abs() > pi) {
+    if (a > b) {
+      while (a > b) {
+        a -= twoPi;
+      }
+    } else {
+      while (b > a) {
+        b -= twoPi;
+      }
+    }
+  }
+  return a + (b - a) * t;
 }
 
 /// Builds a [Path] tracing a circular arc from [startAngle] to [endAngle]

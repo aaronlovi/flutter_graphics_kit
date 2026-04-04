@@ -1,16 +1,19 @@
 library;
 
 export 'src/bezier.dart';
+export 'src/bezier_surface.dart';
 export 'src/bspline.dart';
 export 'src/bspline_surface.dart';
 export 'src/canvas_text.dart';
 export 'src/dash_path.dart';
+export 'src/distortions.dart';
 export 'src/distance3d.dart';
 export 'src/face3d.dart';
 export 'src/fill_pattern.dart';
 export 'src/filters.dart';
 export 'src/flood_fill.dart';
 export 'src/fractal.dart';
+export 'src/fractal_curves.dart';
 export 'src/hermite.dart';
 export 'src/histogram.dart';
 export 'src/hypercube.dart';

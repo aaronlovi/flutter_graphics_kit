@@ -23,6 +23,35 @@ class Vec3 {
   /// All components must be finite; throws [ArgumentError] otherwise.
   const Vec3(this.x, this.y, this.z);
 
+  /// Creates a [Vec3] from spherical coordinates.
+  ///
+  /// Converts spherical `(r, theta, phi)` to Cartesian `(x, y, z)` using the
+  /// convention from the VB6 reference:
+  ///   - `y = r * sin(phi)`
+  ///   - `x = r * cos(phi) * cos(theta)`
+  ///   - `z = r * cos(phi) * sin(theta)`
+  ///
+  /// Here [phi] is the elevation angle (latitude) from the XZ plane and
+  /// [theta] is the azimuth angle in the XZ plane.
+  ///
+  /// Throws [ArgumentError] if any argument is not finite.
+  factory Vec3.fromSpherical(double r, double theta, double phi) {
+    if (!r.isFinite) {
+      throw ArgumentError('r must be finite, got $r');
+    }
+    if (!theta.isFinite) {
+      throw ArgumentError('theta must be finite, got $theta');
+    }
+    if (!phi.isFinite) {
+      throw ArgumentError('phi must be finite, got $phi');
+    }
+    final y = r * sin(phi);
+    final r2 = r * cos(phi);
+    final x = r2 * cos(theta);
+    final z = r2 * sin(theta);
+    return Vec3(x, y, z);
+  }
+
   /// A vector at the origin: (0, 0, 0).
   static const zero = Vec3(0, 0, 0);
 

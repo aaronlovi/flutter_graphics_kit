@@ -33,22 +33,10 @@ class AltitudeDemo extends StatefulWidget {
   static const _gridNumX = 10;
   static const _gridNumZ = 10;
 
-  // --- Surface function constants ---
-  static const _mountainAmplitude = 2.0;
-  static const _mountainPeakOffset = 0.5;
-  static const _mountainSecondaryDrop = 0.5;
-  static const _hillScaleFactor = 0.75;
-  static const _hillFalloffZ = 3.0;
-  static const _ridgePeriod = 10.0;
-  static const _ridgeAmplitude = 2.0;
-  static const _ridgeFalloffRange = 5.0;
-  static const _ridgeRandomScale = 0.5;
-  static const _peakedSinAmplitude = 0.25;
-  static const _peakedSinFrequency = 2.0;
-  static const _valleyFloor = -1.0;
+  // --- Valley flattening constants ---
   static const _valleyFlattenRange = 0.25;
   static const _valleyFlattenFactor = 0.25;
-  static const _hillSphereRadiusDxCount = 3.0;
+  static const _valleyFloor = -1.0;
 
   // --- Default parameters ---
   static const _defaultLevel = 3;
@@ -83,19 +71,6 @@ class AltitudeDemo extends StatefulWidget {
   State<AltitudeDemo> createState() => _AltitudeDemoState();
 }
 
-enum _SurfaceType {
-  mountain('Mountain'),
-  hill('Hill'),
-  ridge('Ridge'),
-  peakedRidge('Peaked Ridge'),
-  ruggedRidge('Rugged Ridge'),
-  random('Random'),
-  valley('Valley');
-
-  const _SurfaceType(this.label);
-  final String label;
-}
-
 /// Holds a projected quad and its average altitude for coloring.
 class _ColoredQuad {
   final List<Offset> vertices;
@@ -108,7 +83,7 @@ class _AltitudeDemoState extends State<AltitudeDemo> {
   double _eyeR = AltitudeDemo._defaultEyeR;
   double _eyeTheta = AltitudeDemo._defaultEyeTheta;
   double _eyePhi = AltitudeDemo._defaultEyePhi;
-  _SurfaceType _surfaceType = _SurfaceType.mountain;
+  TerrainType _surfaceType = TerrainType.mountain;
   int _level = AltitudeDemo._defaultLevel;
   double _dy = AltitudeDemo._defaultDy;
   bool _removeHidden = true;
@@ -185,10 +160,10 @@ class _AltitudeDemoState extends State<AltitudeDemo> {
           },
         ),
         const SizedBox(height: 8),
-        CompactRadioGroup<_SurfaceType>(
+        CompactRadioGroup<TerrainType>(
           label: 'Surface',
           value: _surfaceType,
-          items: _SurfaceType.values,
+          items: TerrainType.values,
           nameOf: (s) => s.label,
           onChanged: (s) {
             setState(() => _surfaceType = s);
@@ -271,7 +246,7 @@ class _AltitudeDemoState extends State<AltitudeDemo> {
   void _generateAndProject() {
     _createSurfaceGrid();
     _applyFractalSubdivision();
-    if (_surfaceType == _SurfaceType.valley) {
+    if (_surfaceType == TerrainType.valley) {
       _flattenGrid(
         AltitudeDemo._valleyFloor,
         AltitudeDemo._valleyFlattenRange,
@@ -297,104 +272,27 @@ class _AltitudeDemoState extends State<AltitudeDemo> {
     _yMax = yMax;
   }
 
-  /// Build the base grid with Y values from the selected surface function.
+  /// Build the base grid with Y values from the selected terrain function.
   void _createSurfaceGrid() {
     final numX = AltitudeDemo._gridNumX;
     final numZ = AltitudeDemo._gridNumZ;
-
-    final offset = AltitudeDemo._gridXMin +
-        AltitudeDemo._hillSphereRadiusDxCount * AltitudeDemo._gridDx;
-    final sphereRadius = offset * offset;
 
     _grid = List.generate(numX, (i) {
       final x = AltitudeDemo._gridXMin + i * AltitudeDemo._gridDx;
       return List.generate(numZ, (j) {
         final z = AltitudeDemo._gridZMin + j * AltitudeDemo._gridDz;
-        final y = _yValue(x, z, sphereRadius);
+        final y = evaluateTerrain(
+          _surfaceType,
+          i,
+          j,
+          numX,
+          rng: rng,
+          gridMin: AltitudeDemo._gridXMin,
+          gridStep: AltitudeDemo._gridDx,
+        );
         return (x, y, z);
       });
     });
-  }
-
-  double _yValue(double x, double z, double sphereRadius) {
-    switch (_surfaceType) {
-      case _SurfaceType.mountain:
-        return _mountainY(x, z);
-      case _SurfaceType.hill:
-        return _hillY(x, z, sphereRadius);
-      case _SurfaceType.ridge:
-        return _ridgeY(z);
-      case _SurfaceType.peakedRidge:
-        return _peakedRidgeY(x, z);
-      case _SurfaceType.ruggedRidge:
-        return _ruggedRidgeY(z);
-      case _SurfaceType.random:
-        return rng.nextDouble();
-      case _SurfaceType.valley:
-        return _valleyY(x, z);
-    }
-  }
-
-  double _mountainY(double x, double z) {
-    final x1 = x + AltitudeDemo._mountainPeakOffset;
-    var d = AltitudeDemo._ridgeAmplitude *
-        (AltitudeDemo._mountainAmplitude - sqrt(x1 * x1 + z * z));
-    final x2 = x - AltitudeDemo._mountainPeakOffset;
-    final d2 = AltitudeDemo._ridgeAmplitude *
-            (AltitudeDemo._mountainAmplitude - sqrt(x2 * x2 + z * z)) -
-        AltitudeDemo._mountainSecondaryDrop;
-    if (d < d2) d = d2;
-    if (d < -AltitudeDemo._mountainAmplitude) {
-      d = -AltitudeDemo._mountainAmplitude;
-    }
-    return d;
-  }
-
-  double _hillY(double x, double z, double sphereRadius) {
-    final d = x * x + z * z;
-    if (d >= sphereRadius) return 0;
-    if (z < 0) return AltitudeDemo._hillScaleFactor * sqrt(sphereRadius - d);
-    return AltitudeDemo._hillScaleFactor *
-        sqrt(sphereRadius - d) *
-        (AltitudeDemo._hillFalloffZ - z) /
-        AltitudeDemo._hillFalloffZ;
-  }
-
-  double _ridgeY(double z) =>
-      AltitudeDemo._ridgeAmplitude *
-          cos(2 * pi / AltitudeDemo._ridgePeriod * z) *
-          (AltitudeDemo._ridgeFalloffRange - z.abs()) /
-          AltitudeDemo._ridgeFalloffRange +
-      AltitudeDemo._ridgeRandomScale * rng.nextDouble();
-
-  double _peakedRidgeY(double x, double z) =>
-      AltitudeDemo._ridgeAmplitude *
-          cos(2 * pi / AltitudeDemo._ridgePeriod * z) *
-          (AltitudeDemo._ridgeFalloffRange - z.abs()) /
-          AltitudeDemo._ridgeFalloffRange +
-      AltitudeDemo._peakedSinAmplitude *
-          sin(AltitudeDemo._peakedSinFrequency * x) +
-      AltitudeDemo._peakedSinAmplitude * sin(x) +
-      AltitudeDemo._ridgeRandomScale * rng.nextDouble();
-
-  double _ruggedRidgeY(double z) =>
-      AltitudeDemo._ridgeAmplitude *
-          cos(2 * pi / AltitudeDemo._ridgePeriod * z) *
-          (AltitudeDemo._ridgeFalloffRange - z.abs()) /
-          AltitudeDemo._ridgeFalloffRange +
-      rng.nextDouble();
-
-  double _valleyY(double x, double z) {
-    var y = -AltitudeDemo._ridgeAmplitude *
-            cos(2 * pi / AltitudeDemo._ridgePeriod * z) *
-            (AltitudeDemo._ridgeFalloffRange - z.abs()) /
-            AltitudeDemo._ridgeFalloffRange +
-        AltitudeDemo._peakedSinAmplitude *
-            sin(AltitudeDemo._peakedSinFrequency * x) +
-        AltitudeDemo._peakedSinAmplitude * sin(x) +
-        AltitudeDemo._ridgeRandomScale * rng.nextDouble();
-    if (y < AltitudeDemo._valleyFloor) y = AltitudeDemo._valleyFloor;
-    return y;
   }
 
   // ---------------------------------------------------------------------------

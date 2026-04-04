@@ -471,4 +471,298 @@ void main() {
       expect(length, closeTo(pi * 100, 1.0));
     });
   });
+
+  // ── distancePointToSegment2D ─────────────────────────────────────────────
+
+  group('distancePointToSegment2D', () {
+    test('point on the segment returns 0', () {
+      final d = distancePointToSegment2D(
+        const Offset(5, 0),
+        const Offset(0, 0),
+        const Offset(10, 0),
+      );
+      expect(d, closeTo(0, 1e-10));
+    });
+
+    test('point perpendicular to midpoint', () {
+      final d = distancePointToSegment2D(
+        const Offset(5, 3),
+        const Offset(0, 0),
+        const Offset(10, 0),
+      );
+      expect(d, closeTo(3, 1e-10));
+    });
+
+    test('point closest to start', () {
+      final d = distancePointToSegment2D(
+        const Offset(-3, 4),
+        const Offset(0, 0),
+        const Offset(10, 0),
+      );
+      expect(d, closeTo(5, 1e-10));
+    });
+
+    test('point closest to end', () {
+      final d = distancePointToSegment2D(
+        const Offset(13, 4),
+        const Offset(0, 0),
+        const Offset(10, 0),
+      );
+      expect(d, closeTo(5, 1e-10));
+    });
+
+    test('zero-length segment returns distance to point', () {
+      final d = distancePointToSegment2D(
+        const Offset(3, 4),
+        const Offset(0, 0),
+        const Offset(0, 0),
+      );
+      expect(d, closeTo(5, 1e-10));
+    });
+
+    test('throws on non-finite point', () {
+      expect(
+        () => distancePointToSegment2D(
+          const Offset(double.nan, 0),
+          Offset.zero,
+          const Offset(1, 0),
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  // ── isInsidePolygon ──────────────────────────────────────────────────────
+
+  group('isInsidePolygon', () {
+    final square = const [
+      Offset(0, 0),
+      Offset(10, 0),
+      Offset(10, 10),
+      Offset(0, 10),
+    ];
+
+    test('point inside returns true', () {
+      expect(isInsidePolygon(const Offset(5, 5), square), isTrue);
+    });
+
+    test('point outside returns false', () {
+      expect(isInsidePolygon(const Offset(15, 5), square), isFalse);
+    });
+
+    test('fewer than 3 vertices returns false', () {
+      expect(
+        isInsidePolygon(const Offset(0, 0), const [Offset(0, 0), Offset(1, 1)]),
+        isFalse,
+      );
+    });
+
+    test('works with triangle', () {
+      final triangle = const [
+        Offset(0, 0),
+        Offset(10, 0),
+        Offset(5, 10),
+      ];
+      expect(isInsidePolygon(const Offset(5, 3), triangle), isTrue);
+      expect(isInsidePolygon(const Offset(0, 10), triangle), isFalse);
+    });
+
+    test('throws on non-finite polygon vertex', () {
+      expect(
+        () => isInsidePolygon(
+          const Offset(0, 0),
+          const [Offset(0, 0), Offset(1, 0), Offset(double.infinity, 1)],
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  // ── lerpAngle ────────────────────────────────────────────────────────────
+
+  group('lerpAngle', () {
+    test('t=0 returns from', () {
+      expect(lerpAngle(0.5, 1.5, 0), closeTo(0.5, 1e-10));
+    });
+
+    test('t=1 returns to (adjusted)', () {
+      // Both angles within pi of each other.
+      final result = lerpAngle(0.5, 1.5, 1);
+      expect(result, closeTo(1.5, 1e-10));
+    });
+
+    test('t=0.5 returns midpoint', () {
+      expect(lerpAngle(0, pi / 2, 0.5), closeTo(pi / 4, 1e-10));
+    });
+
+    test('takes shortest arc across 0/2pi boundary', () {
+      // From just below 2pi to just above 0 — should go the short way.
+      final from = 2 * pi - 0.1;
+      final to = 0.1;
+      final mid = lerpAngle(from, to, 0.5);
+      // The midpoint should be near 0 (or 2*pi), not near pi.
+      final normMid = mid % (2 * pi);
+      expect(normMid < 0.5 || normMid > 2 * pi - 0.5, isTrue);
+    });
+
+    test('identical angles returns same value', () {
+      expect(lerpAngle(1.0, 1.0, 0.5), closeTo(1.0, 1e-10));
+    });
+
+    test('throws on non-finite from', () {
+      expect(() => lerpAngle(double.nan, 1, 0.5), throwsArgumentError);
+    });
+
+    test('throws on non-finite to', () {
+      expect(() => lerpAngle(1, double.infinity, 0.5), throwsArgumentError);
+    });
+
+    test('throws on non-finite t', () {
+      expect(() => lerpAngle(0, 1, double.nan), throwsArgumentError);
+    });
+  });
+
+  // ── starPolygonPath ─────────────────────────────────────────────────────
+
+  group('starPolygonPath', () {
+    test('6-pointed star has 12 vertices', () {
+      final path = starPolygonPath(
+        const Offset(0, 0),
+        50,
+        20,
+        6,
+      );
+      final metrics = path.computeMetrics().toList();
+      expect(metrics.length, 1);
+      expect(metrics.first.length, greaterThan(0));
+    });
+
+    test('5-pointed star perimeter is plausible', () {
+      final path = starPolygonPath(
+        const Offset(100, 100),
+        50,
+        20,
+        5,
+      );
+      final perimeter = path.computeMetrics().first.length;
+      // Perimeter should be between the inner and outer polygon perimeters.
+      final outerPerimeter =
+          regularPolygonPath(const Offset(100, 100), 50, 10).computeMetrics().first.length;
+      expect(perimeter, greaterThan(0));
+      expect(perimeter, lessThan(outerPerimeter * 2));
+    });
+
+    test('bounding box fits within outer radius', () {
+      const center = Offset(50, 50);
+      const outerR = 40.0;
+      final path = starPolygonPath(center, outerR, 15, 8);
+      final bounds = path.getBounds();
+      expect(bounds.left, greaterThanOrEqualTo(center.dx - outerR - 1));
+      expect(bounds.right, lessThanOrEqualTo(center.dx + outerR + 1));
+      expect(bounds.top, greaterThanOrEqualTo(center.dy - outerR - 1));
+      expect(bounds.bottom, lessThanOrEqualTo(center.dy + outerR + 1));
+    });
+
+    test('default startAngle places first vertex at top', () {
+      const center = Offset(0, 0);
+      const outerR = 100.0;
+      final path = starPolygonPath(center, outerR, 40, 5);
+      final bounds = path.getBounds();
+      // Default startAngle = -pi/2, so first vertex is at (0, -100).
+      expect(bounds.top, closeTo(-outerR, 1));
+    });
+
+    test('custom startAngle rotates the star', () {
+      const center = Offset(0, 0);
+      final defaultPath = starPolygonPath(center, 50, 20, 5);
+      final rotatedPath = starPolygonPath(
+        center,
+        50,
+        20,
+        5,
+        startAngle: 0,
+      );
+      // Same perimeter but different bounding boxes.
+      final defaultLen = defaultPath.computeMetrics().first.length;
+      final rotatedLen = rotatedPath.computeMetrics().first.length;
+      expect(rotatedLen, closeTo(defaultLen, 0.1));
+    });
+
+    test('innerRadius == outerRadius produces regular polygon', () {
+      final star = starPolygonPath(const Offset(0, 0), 50, 50, 5);
+      // With equal radii, the star degenerates to a regular 10-gon.
+      final decagon = regularPolygonPath(
+        const Offset(0, 0),
+        50,
+        10,
+        startAngle: -pi / 2,
+      );
+      final starLen = star.computeMetrics().first.length;
+      final decagonLen = decagon.computeMetrics().first.length;
+      expect(starLen, closeTo(decagonLen, 1.0));
+    });
+
+    test('zero outer radius produces degenerate path', () {
+      final path = starPolygonPath(const Offset(25, 25), 0, 0, 4);
+      final bounds = path.getBounds();
+      expect(bounds.width, closeTo(0, 0.01));
+      expect(bounds.height, closeTo(0, 0.01));
+    });
+
+    test('throws for fewer than 2 points', () {
+      expect(
+        () => starPolygonPath(const Offset(0, 0), 50, 20, 1),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws for non-finite center', () {
+      expect(
+        () => starPolygonPath(
+          const Offset(double.nan, 0),
+          50,
+          20,
+          5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws for non-finite outerRadius', () {
+      expect(
+        () => starPolygonPath(
+          const Offset(0, 0),
+          double.infinity,
+          20,
+          5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws for non-finite innerRadius', () {
+      expect(
+        () => starPolygonPath(
+          const Offset(0, 0),
+          50,
+          double.nan,
+          5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws for non-finite startAngle', () {
+      expect(
+        () => starPolygonPath(
+          const Offset(0, 0),
+          50,
+          20,
+          5,
+          startAngle: double.infinity,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
 }

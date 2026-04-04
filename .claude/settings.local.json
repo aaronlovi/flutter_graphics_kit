@@ -5,7 +5,12 @@
       "Bash(ls:*)",
       "Bash(flutter test:*)",
       "Bash(flutter analyze:*)",
-      "WebSearch"
+      "WebSearch",
+      "Bash(flutter drive:*)",
+      "Bash(grep:*)",
+      "Bash(cd:*)",
+      "Bash(python:*)"
     ]
-  }
+  },
+  "prefersReducedMotion": true
 }

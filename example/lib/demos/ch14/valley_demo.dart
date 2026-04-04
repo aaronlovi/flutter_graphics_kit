@@ -25,19 +25,8 @@ class ValleyDemo extends StatefulWidget {
 
   // --- Terrain grid bounds ---
   static const _gridMin = -5.0;
-  static const _gridMax = 5.0;
   static const _gridStep = 1.0;
   static const _gridCount = 10; // (-5 to 5) / 1.0
-
-  // --- Y-value function constants ---
-  static const _terrainCosAmplitude = 2.0;
-  static const _terrainCosPeriod = 10.0;
-  static const _terrainSin1Amplitude = 0.25;
-  static const _terrainSin1Frequency = 2.0;
-  static const _terrainSin2Amplitude = 0.25;
-  static const _terrainSin2Frequency = 1.0;
-  static const _terrainNoiseAmplitude = 0.5;
-  static const _terrainMinY = -1.0;
 
   // --- Flatten constants ---
   static const _flattenTargetY = -1.0;
@@ -226,7 +215,16 @@ class _ValleyDemoState extends State<ValleyDemo> {
       (i) => List.generate(numZ, (j) {
         final x = xMin + i * dx;
         final z = zMin + j * dz;
-        return (x, _yValue(x, z), z);
+        final y = evaluateTerrain(
+          TerrainType.valley,
+          i,
+          j,
+          numX,
+          rng: rng,
+          gridMin: xMin,
+          gridStep: dx,
+        );
+        return (x, y, z);
       }),
     );
 
@@ -245,22 +243,6 @@ class _ValleyDemoState extends State<ValleyDemo> {
     _carveRiver(grid, _level, dx, dz, xMin, zMin, numX, numZ);
 
     setState(() => _grid = grid);
-  }
-
-  /// Terrain Y-value function matching the VB6 YValue.
-  static double _yValue(double x, double z) {
-    final zAbs = z.abs();
-    var y = -ValleyDemo._terrainCosAmplitude *
-            cos(2 * pi / ValleyDemo._terrainCosPeriod * z) *
-            (ValleyDemo._gridMax - zAbs) /
-            ValleyDemo._gridMax +
-        ValleyDemo._terrainSin1Amplitude *
-            sin(ValleyDemo._terrainSin1Frequency * x) +
-        ValleyDemo._terrainSin2Amplitude *
-            sin(ValleyDemo._terrainSin2Frequency * x) +
-        ValleyDemo._terrainNoiseAmplitude * rng.nextDouble();
-    if (y < ValleyDemo._terrainMinY) y = ValleyDemo._terrainMinY;
-    return y;
   }
 
   /// Midpoint displacement subdivision.
