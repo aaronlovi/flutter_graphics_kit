@@ -510,4 +510,174 @@ void main() {
       );
     });
   });
+
+  // -------------------------------------------------------------------------
+  // Segment3D
+  // -------------------------------------------------------------------------
+
+  group('Segment3D', () {
+    test('constructor stores values correctly', () {
+      final s = Segment3D(1, 2, 3, 4, 5, 6);
+      expect(s.x1, 1);
+      expect(s.y1, 2);
+      expect(s.z1, 3);
+      expect(s.x2, 4);
+      expect(s.y2, 5);
+      expect(s.z2, 6);
+    });
+
+    test('can create const instances', () {
+      const s = Segment3D(1, 2, 3, 4, 5, 6);
+      expect(s.x1, 1);
+    });
+
+    test('negative coordinates work', () {
+      final s = Segment3D(-1, -2, -3, -4, -5, -6);
+      expect(s.x1, -1);
+      expect(s.y1, -2);
+      expect(s.z1, -3);
+      expect(s.x2, -4);
+      expect(s.y2, -5);
+      expect(s.z2, -6);
+    });
+
+    test('zero-length segment (both endpoints same)', () {
+      final s = Segment3D(5, 5, 5, 5, 5, 5);
+      expect(s.x1, s.x2);
+      expect(s.y1, s.y2);
+      expect(s.z1, s.z2);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Segment2D
+  // -------------------------------------------------------------------------
+
+  group('Segment2D', () {
+    test('constructor stores values correctly', () {
+      final s = Segment2D(10, 20, 30, 40);
+      expect(s.x1, 10);
+      expect(s.y1, 20);
+      expect(s.x2, 30);
+      expect(s.y2, 40);
+    });
+
+    test('can create const instances', () {
+      const s = Segment2D(1, 2, 3, 4);
+      expect(s.x1, 1);
+    });
+
+    test('zero-length segment', () {
+      final s = Segment2D(7, 7, 7, 7);
+      expect(s.x1, s.x2);
+      expect(s.y1, s.y2);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // projectSegments
+  // -------------------------------------------------------------------------
+
+  group('projectSegments', () {
+    test('empty list returns empty list', () {
+      final result = projectSegments([], Matrix4x4.identity());
+      expect(result, isEmpty);
+    });
+
+    test('result length matches input length', () {
+      final segments = [
+        Segment3D(0, 0, 0, 1, 1, 1),
+        Segment3D(2, 2, 2, 3, 3, 3),
+        Segment3D(4, 4, 4, 5, 5, 5),
+      ];
+      final result = projectSegments(segments, Matrix4x4.identity());
+      expect(result.length, segments.length);
+    });
+
+    test('single segment works', () {
+      final result = projectSegments(
+        [Segment3D(1, 2, 3, 4, 5, 6)],
+        Matrix4x4.identity(),
+      );
+      expect(result.length, 1);
+    });
+
+    test('identity matrix preserves x and y, drops z', () {
+      final result = projectSegments(
+        [Segment3D(3, 5, 7, 11, 13, 17)],
+        Matrix4x4.identity(),
+      );
+      final s = result.first;
+      expect(s.x1, closeTo(3, tolerance));
+      expect(s.y1, closeTo(5, tolerance));
+      expect(s.x2, closeTo(11, tolerance));
+      expect(s.y2, closeTo(13, tolerance));
+    });
+
+    test('orthoTop drops Y axis', () {
+      final result = projectSegments(
+        [Segment3D(3, 5, 7, 11, 13, 17)],
+        Matrix4x4.orthoTop(),
+      );
+      final s = result.first;
+      // orthoTop: x stays, -z maps to y
+      expect(s.x1, closeTo(3, tolerance));
+      expect(s.y1, closeTo(-7, tolerance));
+      expect(s.x2, closeTo(11, tolerance));
+      expect(s.y2, closeTo(-17, tolerance));
+    });
+
+    test('orthoFront drops Z axis', () {
+      final result = projectSegments(
+        [Segment3D(3, 5, 7, 11, 13, 17)],
+        Matrix4x4.orthoFront(),
+      );
+      final s = result.first;
+      expect(s.x1, closeTo(3, tolerance));
+      expect(s.y1, closeTo(5, tolerance));
+      expect(s.x2, closeTo(11, tolerance));
+      expect(s.y2, closeTo(13, tolerance));
+    });
+
+    test('orthoSide drops X axis', () {
+      final result = projectSegments(
+        [Segment3D(3, 5, 7, 11, 13, 17)],
+        Matrix4x4.orthoSide(),
+      );
+      final s = result.first;
+      // orthoSide: -z maps to x, y stays
+      expect(s.x1, closeTo(-7, tolerance));
+      expect(s.y1, closeTo(5, tolerance));
+      expect(s.x2, closeTo(-17, tolerance));
+      expect(s.y2, closeTo(13, tolerance));
+    });
+
+    test('multiple segments are each projected independently', () {
+      final segments = [
+        Segment3D(1, 0, 0, 2, 0, 0),
+        Segment3D(0, 1, 0, 0, 2, 0),
+      ];
+      final mat = Matrix4x4.scale(10, 10, 10);
+      final result = projectSegments(segments, mat);
+
+      expect(result[0].x1, closeTo(10, tolerance));
+      expect(result[0].x2, closeTo(20, tolerance));
+      expect(result[1].y1, closeTo(10, tolerance));
+      expect(result[1].y2, closeTo(20, tolerance));
+    });
+
+    test('perspective projection: farther points project closer to center', () {
+      const copDistance = 10.0;
+      final mat = Matrix4x4.perspectiveZ(copDistance);
+      // Two segments at different z depths
+      final segments = [
+        Segment3D(5, 0, 2, 5, 0, 2), // near (closer to cop)
+        Segment3D(5, 0, 0, 5, 0, 0), // far (farther from cop)
+      ];
+      final result = projectSegments(segments, mat);
+      // Near point (z=2, closer to COP at z=10) appears larger (farther from center)
+      // Far point (z=0, farther from COP) appears smaller (closer to center)
+      expect(result[0].x1.abs(), greaterThan(result[1].x1.abs()));
+    });
+  });
 }
