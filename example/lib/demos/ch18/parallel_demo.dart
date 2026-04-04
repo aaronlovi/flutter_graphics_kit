@@ -170,32 +170,6 @@ class _ParallelDemoState extends State<ParallelDemo> {
 }
 
 // ---------------------------------------------------------------------------
-// Hypercube geometry builder
-// ---------------------------------------------------------------------------
-
-/// Builds the 4D hypercube (tesseract) as a list of [Segment4D] edges.
-///
-/// A hypercube has 16 vertices (all combinations of -1/+1 in four dimensions)
-/// and 32 edges (each vertex connects to 4 neighbours that differ in exactly
-/// one coordinate).
-List<Segment4D> _buildHypercubeSegments() {
-  final segments = <Segment4D>[];
-  for (final x in [-1.0, 1.0]) {
-    for (final y in [-1.0, 1.0]) {
-      for (final z in [-1.0, 1.0]) {
-        for (final w in [-1.0, 1.0]) {
-          if (x == -1) segments.add(Segment4D(x, y, z, w, 1, y, z, w));
-          if (y == -1) segments.add(Segment4D(x, y, z, w, x, 1, z, w));
-          if (z == -1) segments.add(Segment4D(x, y, z, w, x, y, 1, w));
-          if (w == -1) segments.add(Segment4D(x, y, z, w, x, y, z, 1));
-        }
-      }
-    }
-  }
-  return segments;
-}
-
-// ---------------------------------------------------------------------------
 // Painter
 // ---------------------------------------------------------------------------
 
@@ -220,7 +194,7 @@ class _HypercubePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final segments = _buildHypercubeSegments();
+    final segments = hypercubeEdges();
 
     // Compose the combined transformation matrix:
     // XW * YW * ZW * XY * XZ * YZ * Scale * Translate

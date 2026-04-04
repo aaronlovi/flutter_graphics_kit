@@ -66,7 +66,7 @@ class _AnimatedDemoState extends State<AnimatedDemo> {
   Timer? _timer;
 
   // Hypercube geometry (built once).
-  late final List<Segment4D> _segments = _buildHypercubeSegments();
+  late final List<Segment4D> _segments = hypercubeEdges();
 
   @override
   void dispose() {
@@ -277,31 +277,3 @@ class _AnimatedDemoState extends State<AnimatedDemo> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Hypercube geometry
-// ---------------------------------------------------------------------------
-
-/// Builds the 32 edges of a 4D unit hypercube (tesseract) with vertices at
-/// coordinates +/-1 in each dimension.
-List<Segment4D> _buildHypercubeSegments() {
-  final segments = <Segment4D>[];
-
-  for (var x = -1; x <= 1; x += 2) {
-    for (var y = -1; y <= 1; y += 2) {
-      for (var z = -1; z <= 1; z += 2) {
-        for (var w = -1; w <= 1; w += 2) {
-          final fx = x.toDouble();
-          final fy = y.toDouble();
-          final fz = z.toDouble();
-          final fw = w.toDouble();
-          if (x == -1) segments.add(Segment4D(fx, fy, fz, fw, 1, fy, fz, fw));
-          if (y == -1) segments.add(Segment4D(fx, fy, fz, fw, fx, 1, fz, fw));
-          if (z == -1) segments.add(Segment4D(fx, fy, fz, fw, fx, fy, 1, fw));
-          if (w == -1) segments.add(Segment4D(fx, fy, fz, fw, fx, fy, fz, 1));
-        }
-      }
-    }
-  }
-
-  return segments;
-}

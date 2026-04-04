@@ -1623,4 +1623,117 @@ void main() {
       );
     });
   });
+
+  // ── Ray tracing — degenerate inputs ───────────────────────────────────────
+
+  group('Ray — degenerate inputs', () {
+    test('NaN in origin throws ArgumentError', () {
+      expect(
+        () => Ray(const Vec3(double.nan, 0, 0), const Vec3(0, 0, 1)),
+        throwsArgumentError,
+      );
+    });
+
+    test('NaN in direction throws ArgumentError', () {
+      expect(
+        () => Ray(const Vec3(0, 0, 0), const Vec3(0, double.nan, 0)),
+        throwsArgumentError,
+      );
+    });
+
+    test('infinity in origin throws ArgumentError', () {
+      expect(
+        () => Ray(const Vec3(double.infinity, 0, 0), const Vec3(0, 0, 1)),
+        throwsArgumentError,
+      );
+    });
+
+    test('infinity in direction throws ArgumentError', () {
+      expect(
+        () => Ray(Vec3.zero, const Vec3(0, 0, double.negativeInfinity)),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('raySphereIntersect — degenerate inputs', () {
+    test('negative radius throws ArgumentError', () {
+      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
+      expect(
+        () => raySphereIntersect(ray, Vec3.zero, -1),
+        throwsArgumentError,
+      );
+    });
+
+    test('NaN radius throws ArgumentError', () {
+      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
+      expect(
+        () => raySphereIntersect(ray, Vec3.zero, double.nan),
+        throwsArgumentError,
+      );
+    });
+
+    test('infinity radius throws ArgumentError', () {
+      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
+      expect(
+        () => raySphereIntersect(ray, Vec3.zero, double.infinity),
+        throwsArgumentError,
+      );
+    });
+
+    test('NaN in center throws ArgumentError', () {
+      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
+      expect(
+        () => raySphereIntersect(ray, const Vec3(0, double.nan, 0), 1),
+        throwsArgumentError,
+      );
+    });
+
+    test('zero-radius sphere on the ray line succeeds', () {
+      final ray = Ray(const Vec3(0, 0, -5), const Vec3(0, 0, 1));
+      final t = raySphereIntersect(ray, Vec3.zero, 0);
+      expect(t, isNotNull);
+    });
+  });
+
+  group('rayPlaneIntersect — degenerate inputs', () {
+    test('NaN in planePoint throws ArgumentError', () {
+      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
+      expect(
+        () => rayPlaneIntersect(ray, const Vec3(double.nan, 0, 0), const Vec3(0, 1, 0)),
+        throwsArgumentError,
+      );
+    });
+
+    test('NaN in planeNormal throws ArgumentError', () {
+      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
+      expect(
+        () => rayPlaneIntersect(ray, Vec3.zero, const Vec3(0, double.nan, 0)),
+        throwsArgumentError,
+      );
+    });
+
+    test('zero-length normal treats ray as parallel (returns null)', () {
+      final ray = Ray(const Vec3(0, 5, 0), const Vec3(0, -1, 0));
+      final t = rayPlaneIntersect(ray, Vec3.zero, Vec3.zero);
+      // Zero normal means denom = 0 for any direction, so null.
+      expect(t, isNull);
+    });
+  });
+
+  group('sphereNormalAt — degenerate inputs', () {
+    test('NaN in point throws ArgumentError', () {
+      expect(
+        () => sphereNormalAt(const Vec3(double.nan, 0, 0), Vec3.zero),
+        throwsArgumentError,
+      );
+    });
+
+    test('NaN in center throws ArgumentError', () {
+      expect(
+        () => sphereNormalAt(const Vec3(1, 0, 0), const Vec3(0, double.nan, 0)),
+        throwsArgumentError,
+      );
+    });
+  });
 }

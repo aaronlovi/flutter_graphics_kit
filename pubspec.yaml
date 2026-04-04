@@ -1,11 +1,15 @@
 name: flutter_graphics_kit
-description: "A new Flutter package project."
+description: >-
+  A graphics algorithms library for Flutter, porting techniques from
+  "Visual Basic Graphics Programming" by Rod Stephens into reusable Dart code.
+  Covers 2D/3D transformations, curves, fractals, image processing, lighting,
+  ray tracing, and more.
 version: 0.0.1
-homepage:
+repository: https://github.com/aaronlovi/flutter_graphics_kit
 
 environment:
   sdk: ^3.11.3
-  flutter: ">=1.17.0"
+  flutter: ">=3.22.0"
 
 dependencies:
   flutter:
