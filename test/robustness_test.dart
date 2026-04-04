@@ -577,6 +577,82 @@ void main() {
     });
   });
 
+  // ── fractal ────────────────────────────────────────────────────────────
+
+  group('computeFractal — invalid inputs', () {
+    test('negative width throws ArgumentError', () {
+      expect(
+        () => computeFractal(
+          width: -1, height: 10,
+          xMin: -2, xMax: 2, yMin: -2, yMax: 2,
+          maxIterations: 10,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('negative height throws ArgumentError', () {
+      expect(
+        () => computeFractal(
+          width: 10, height: -1,
+          xMin: -2, xMax: 2, yMin: -2, yMax: 2,
+          maxIterations: 10,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    for (final (desc, xMin, xMax, yMin, yMax) in [
+      ('NaN xMin', double.nan, 2.0, -2.0, 2.0),
+      ('NaN xMax', -2.0, double.nan, -2.0, 2.0),
+      ('NaN yMin', -2.0, 2.0, double.nan, 2.0),
+      ('NaN yMax', -2.0, 2.0, -2.0, double.nan),
+      ('infinity xMin', double.infinity, 2.0, -2.0, 2.0),
+      ('negativeInfinity yMax', -2.0, 2.0, -2.0, double.negativeInfinity),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(
+          () => computeFractal(
+            width: 10, height: 10,
+            xMin: xMin, xMax: xMax, yMin: yMin, yMax: yMax,
+            maxIterations: 10,
+          ),
+          throwsArgumentError,
+        );
+      });
+    }
+
+    for (final (desc, maxIter) in [
+      ('maxIterations=0', 0),
+      ('maxIterations=-1', -1),
+      ('maxIterations=-100', -100),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(
+          () => computeFractal(
+            width: 10, height: 10,
+            xMin: -2, xMax: 2, yMin: -2, yMax: 2,
+            maxIterations: maxIter,
+          ),
+          throwsArgumentError,
+        );
+      });
+    }
+  });
+
+  group('renderFractal — invalid inputs', () {
+    test('empty palette throws ArgumentError', () {
+      final result = FractalResult(
+        iterations: Int32List.fromList([5]),
+        magnitudeSquared: Float64List.fromList([10.0]),
+        width: 1,
+        height: 1,
+        maxIterations: 100,
+      );
+      expect(() => renderFractal(result, []), throwsArgumentError);
+    });
+  });
+
   // ── fill_pattern ───────────────────────────────────────────────────────────
 
   group('FillPattern — degenerate inputs', () {

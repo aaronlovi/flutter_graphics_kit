@@ -71,6 +71,25 @@ import 'ch9/sprites_demo.dart';
 import 'ch9/tween_end_demo.dart';
 import 'ch9/tween_rob_demo.dart';
 import 'ch9/tween_smo_demo.dart';
+import 'ch10/bin_tree_demo.dart';
+import 'ch10/bin_tree2_demo.dart';
+import 'ch10/chaos_demo.dart';
+import 'ch10/flake_demo.dart';
+import 'ch10/flake2_demo.dart';
+import 'ch10/flake_an1_demo.dart';
+import 'ch10/flake_an2_demo.dart';
+import 'ch10/hilbert_demo.dart';
+import 'ch10/julia_demo.dart';
+import 'ch10/mand_demo.dart';
+import 'ch10/peano_demo.dart';
+import 'ch10/pickover_demo.dart';
+import 'ch10/rnd_tree_demo.dart';
+import 'ch10/sierp_demo.dart';
+import 'ch10/sierp_box_demo.dart';
+import 'ch10/sierp_g_demo.dart';
+import 'ch10/sierp_g2_demo.dart';
+import 'ch10/tile_demo.dart';
+import 'ch10/tile_hex_demo.dart';
 
 class Demo {
   final String title;
@@ -488,6 +507,106 @@ final List<DemoChapter> chapters = [
         title: 'Tween Smooth',
         subtitle: 'Smooth cubic Hermite interpolation between polyline keyframes',
         builder: (_) => const TweenSmoDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 10: Fractals & Recursion',
+    demos: [
+      Demo(
+        title: 'Binary Tree',
+        subtitle: 'Recursive fractal tree with adjustable depth and branching angle',
+        builder: (_) => const BinTreeDemo(),
+      ),
+      Demo(
+        title: 'Binary Tree 2',
+        subtitle: 'Fractal tree with length scale, angle spread, and optional tapering',
+        builder: (_) => const BinTree2Demo(),
+      ),
+      Demo(
+        title: 'Chaos Game',
+        subtitle: 'Iterative fractal generation with preset anchor configurations',
+        builder: (_) => const ChaosDemo(),
+      ),
+      Demo(
+        title: 'Koch Snowflake',
+        subtitle: 'Koch curve fractal with adjustable depth and generator angle',
+        builder: (_) => const FlakeDemo(),
+      ),
+      Demo(
+        title: 'Fractal Curves',
+        subtitle: 'Koch snowflake and Gosper curve from preset initiator/generator definitions',
+        builder: (_) => const Flake2Demo(),
+      ),
+      Demo(
+        title: 'Snowflake Animation 1',
+        subtitle: 'Animated Koch snowflake growing through depth levels',
+        builder: (_) => const FlakeAn1Demo(),
+      ),
+      Demo(
+        title: 'Snowflake Animation 2',
+        subtitle: 'Koch snowflake morphing from triangle to fractal at target angle',
+        builder: (_) => const FlakeAn2Demo(),
+      ),
+      Demo(
+        title: 'Hilbert Curve',
+        subtitle: 'Recursive space-filling curve with adjustable depth',
+        builder: (_) => const HilbertDemo(),
+      ),
+      Demo(
+        title: 'Julia Set',
+        subtitle: 'Interactive Julia/Mandelbrot fractal viewer with zoom and color palette',
+        builder: (_) => const JuliaDemo(),
+      ),
+      Demo(
+        title: 'Mandelbrot Set',
+        subtitle: 'Mandelbrot fractal viewer with rubber-band zoom and color palette',
+        builder: (_) => const MandDemo(),
+      ),
+      Demo(
+        title: 'Peano Curve',
+        subtitle: 'Recursive Peano space-filling curve with adjustable depth',
+        builder: (_) => const PeanoDemo(),
+      ),
+      Demo(
+        title: 'Pickover Attractor',
+        subtitle: '3D dynamical system projected onto 2D with adjustable parameters',
+        builder: (_) => const PickoverDemo(),
+      ),
+      Demo(
+        title: 'Random Tree',
+        subtitle: 'Randomized fractal tree with jitter, tapering, and bend controls',
+        builder: (_) => const RndTreeDemo(),
+      ),
+      Demo(
+        title: 'Sierpinski Curve',
+        subtitle: 'Recursive Sierpinski space-filling curve with adjustable depth',
+        builder: (_) => const SierpDemo(),
+      ),
+      Demo(
+        title: 'Sierpinski Carpet',
+        subtitle: 'Recursive square subdivision with centre removal at each depth',
+        builder: (_) => const SierpBoxDemo(),
+      ),
+      Demo(
+        title: 'Sierpinski Gasket',
+        subtitle: 'Triangle fractal by recursive centre-triangle erasure',
+        builder: (_) => const SierpGDemo(),
+      ),
+      Demo(
+        title: 'Sierpinski Gasket Curve',
+        subtitle: 'Recursive curve tracing the Sierpinski triangle outline',
+        builder: (_) => const SierpG2Demo(),
+      ),
+      Demo(
+        title: 'Tile Patterns',
+        subtitle: 'Procedural tile patterns repeated in a grid',
+        builder: (_) => const TileDemo(),
+      ),
+      Demo(
+        title: 'Hexagonal Tiles',
+        subtitle: 'Six interlocking hexagonal and diamond tiling patterns',
+        builder: (_) => const TileHexDemo(),
       ),
     ],
   ),
