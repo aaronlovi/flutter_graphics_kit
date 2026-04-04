@@ -12,11 +12,22 @@
 /// final pixelY = yMapper.map(dataValue);
 /// ```
 class RangeMapper {
+  /// The lower bound of the input range.
   final double inputMin;
+
+  /// The upper bound of the input range.
   final double inputMax;
+
+  /// The lower bound of the output range.
   final double outputMin;
+
+  /// The upper bound of the output range.
   final double outputMax;
 
+  /// Creates a mapper from the input range [[inputMin], [inputMax]] to the
+  /// output range [[outputMin], [outputMax]].
+  ///
+  /// Throws [ArgumentError] if either range has zero width.
   RangeMapper({
     required this.inputMin,
     required this.inputMax,

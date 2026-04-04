@@ -87,11 +87,15 @@ Offset scalePointAround(
   );
 }
 
-/// A rectangle paired with a color.
+/// A rectangle paired with a color, used for batch drawing of filled shapes.
 class ColoredRect {
+  /// The axis-aligned rectangle bounds.
   final Rect rect;
+
+  /// The fill color.
   final Color color;
 
+  /// Creates a colored rectangle.
   const ColoredRect({required this.rect, required this.color});
 }
 

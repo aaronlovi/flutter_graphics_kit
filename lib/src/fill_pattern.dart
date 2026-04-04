@@ -2,13 +2,28 @@ import 'dart:ui';
 
 /// Hatch fill patterns for use with [Canvas], inspired by VB6's FillStyle.
 enum FillPattern {
+  /// Solid fill — the entire rectangle is filled with the paint color.
   solid,
+
+  /// Transparent — no fill is drawn.
   transparent,
+
+  /// Horizontal lines spaced evenly across the rectangle.
   horizontalLines,
+
+  /// Vertical lines spaced evenly across the rectangle.
   verticalLines,
+
+  /// Diagonal lines running from lower-left to upper-right.
   upwardDiagonal,
+
+  /// Diagonal lines running from upper-left to lower-right.
   downwardDiagonal,
+
+  /// Horizontal and vertical lines forming a grid.
   cross,
+
+  /// Diagonal lines in both directions forming an X pattern.
   diagonalCross,
 }
 
