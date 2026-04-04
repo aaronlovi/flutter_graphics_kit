@@ -25,10 +25,14 @@ class Light1Demo extends StatefulWidget {
   static const _dragSensitivity = 0.005;
 
   // --- Light sources ---
-  static const _whiteLight = _LightSource(-300, 500, 1000, 255, 255, 255);
-  static const _redLightSrc = _LightSource(-200, 200, 1000, 255, 0, 0);
-  static const _greenLightSrc = _LightSource(300, -500, 300, 0, 255, 0);
-  static const _blueLightSrc = _LightSource(1000, 300, -300, 0, 0, 255);
+  static final _whiteLight =
+      LightSource(position: const Vec3(-300, 500, 1000), r: 255, g: 255, b: 255);
+  static final _redLightSrc =
+      LightSource(position: const Vec3(-200, 200, 1000), r: 255, g: 0, b: 0);
+  static final _greenLightSrc =
+      LightSource(position: const Vec3(300, -500, 300), r: 0, g: 255, b: 0);
+  static final _blueLightSrc =
+      LightSource(position: const Vec3(1000, 300, -300), r: 0, g: 0, b: 255);
 
   // --- Geometry constants ---
   static const _tetraOffset = 0.75;
@@ -262,14 +266,6 @@ class _Point3D {
   _Point3D(this.x, this.y, this.z);
 }
 
-/// A light source with position and RGB intensity.
-class _LightSource {
-  final double x, y, z;
-  final double ir, ig, ib;
-
-  const _LightSource(this.x, this.y, this.z, this.ir, this.ig, this.ib);
-}
-
 /// A 3D polygon face with diffuse reflection coefficients.
 class _Face3D {
   final List<_Point3D> points;
@@ -343,35 +339,14 @@ class _Face3D {
   }
 
   /// Computes the diffuse surface color from all light sources.
-  Color surfaceColor(List<_LightSource> lights) {
+  Color surfaceColor(List<LightSource> lights) {
     final (nx, ny, nz) = _unitNormal;
-    var r = 0.0;
-    var g = 0.0;
-    var b = 0.0;
-
-    for (final light in lights) {
-      var lx = light.x - points[0].x;
-      var ly = light.y - points[0].y;
-      var lz = light.z - points[0].z;
-      final len = sqrt(lx * lx + ly * ly + lz * lz);
-      if (len == 0) continue;
-      lx /= len;
-      ly /= len;
-      lz /= len;
-
-      final nDotL = nx * lx + ny * ly + nz * lz;
-      if (nDotL <= 0) continue;
-
-      r += light.ir * diffuseKr * nDotL;
-      g += light.ig * diffuseKg * nDotL;
-      b += light.ib * diffuseKb * nDotL;
-    }
-
-    return Color.fromARGB(
-      255,
-      r.round().clamp(0, 255),
-      g.round().clamp(0, 255),
-      b.round().clamp(0, 255),
+    final p = points[0];
+    return computeDiffuseLighting(
+      point: Vec3(p.x, p.y, p.z),
+      normal: Vec3(nx, ny, nz),
+      lights: lights,
+      diffuseCoefficients: Vec3(diffuseKr, diffuseKg, diffuseKb),
     );
   }
 }
@@ -473,7 +448,7 @@ class _LitSolidPainter extends CustomPainter {
   // Light sources
   // ---------------------------------------------------------------------------
 
-  List<_LightSource> _buildLightSources() => [
+  List<LightSource> _buildLightSources() => [
     if (whiteLight) Light1Demo._whiteLight,
     if (redLight) Light1Demo._redLightSrc,
     if (greenLight) Light1Demo._greenLightSrc,
@@ -607,7 +582,7 @@ class _LitSolidPainter extends CustomPainter {
     Canvas canvas,
     Size size,
     List<_Solid3D> solids,
-    List<_LightSource> lights,
+    List<LightSource> lights,
   ) {
     // Compute eye position in Cartesian.
     final eyeY = eyeR * sin(eyePhi);
@@ -673,435 +648,75 @@ class _LitSolidPainter extends CustomPainter {
   }
 
   // ---------------------------------------------------------------------------
-  // Geometry builders
+  // Geometry builders — using library solid geometry
   // ---------------------------------------------------------------------------
 
-  _Solid3D _buildTetrahedron(double cx, double cy, double cz, double s) {
-    final solid = _Solid3D();
-    final bigS = sqrt(6) * s;
-    final a = bigS / sqrt(3);
-    final b = -a / 2;
-    final c = a * sqrt(2) - 1;
-    final d = bigS / 2;
-
-    const diff = Light1Demo._tetraDiffuse;
-    solid.addFace([
-      (cx, cy + c, cz),
-      (cx + a, cy - 1, cz),
-      (cx + b, cy - 1, cz - d),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx, cy + c, cz),
-      (cx + b, cy - 1, cz - d),
-      (cx + b, cy - 1, cz + d),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx, cy + c, cz),
-      (cx + b, cy - 1, cz + d),
-      (cx + a, cy - 1, cz),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx + a, cy - 1, cz),
-      (cx + b, cy - 1, cz + d),
-      (cx + b, cy - 1, cz - d),
-    ], diff.$1, diff.$2, diff.$3);
-
+  /// Converts a [SolidGeometry] into a [_Solid3D] with the given diffuse
+  /// coefficients, applying optional uniform [scale] and offset.
+  static _Solid3D _fromGeometry(
+    SolidGeometry geometry, {
+    required (double, double, double) diffuse,
+    double scale = 1.0,
+    double cx = 0.0,
+    double cy = 0.0,
+    double cz = 0.0,
+    bool convex = true,
+  }) {
+    final solid = _Solid3D()..isConvex = convex;
+    final verts = geometry.vertices;
+    for (final face in geometry.faces) {
+      solid.addFace(
+        [
+          for (final i in face)
+            (cx + verts[i].x * scale, cy + verts[i].y * scale,
+                cz + verts[i].z * scale),
+        ],
+        diffuse.$1, diffuse.$2, diffuse.$3,
+      );
+    }
     return solid;
   }
 
-  _Solid3D _buildCube(double cx, double cy, double cz, double s) {
-    final solid = _Solid3D();
-    final h = s / 2;
-    const diff = Light1Demo._cubeDiffuse;
+  _Solid3D _buildTetrahedron(double cx, double cy, double cz, double s) =>
+      _fromGeometry(buildTetrahedron(),
+          diffuse: Light1Demo._tetraDiffuse, scale: s, cx: cx, cy: cy, cz: cz);
 
-    // Top
-    solid.addFace([
-      (cx + h, cy + h, cz + h),
-      (cx + h, cy + h, cz - h),
-      (cx - h, cy + h, cz - h),
-      (cx - h, cy + h, cz + h),
-    ], diff.$1, diff.$2, diff.$3);
-    // +X
-    solid.addFace([
-      (cx + h, cy + h, cz + h),
-      (cx + h, cy - h, cz + h),
-      (cx + h, cy - h, cz - h),
-      (cx + h, cy + h, cz - h),
-    ], diff.$1, diff.$2, diff.$3);
-    // +Z
-    solid.addFace([
-      (cx + h, cy + h, cz + h),
-      (cx - h, cy + h, cz + h),
-      (cx - h, cy - h, cz + h),
-      (cx + h, cy - h, cz + h),
-    ], diff.$1, diff.$2, diff.$3);
-    // -X
-    solid.addFace([
-      (cx - h, cy - h, cz - h),
-      (cx - h, cy - h, cz + h),
-      (cx - h, cy + h, cz + h),
-      (cx - h, cy + h, cz - h),
-    ], diff.$1, diff.$2, diff.$3);
-    // -Z
-    solid.addFace([
-      (cx - h, cy - h, cz - h),
-      (cx - h, cy + h, cz - h),
-      (cx + h, cy + h, cz - h),
-      (cx + h, cy - h, cz - h),
-    ], diff.$1, diff.$2, diff.$3);
-    // Bottom
-    solid.addFace([
-      (cx - h, cy - h, cz - h),
-      (cx + h, cy - h, cz - h),
-      (cx + h, cy - h, cz + h),
-      (cx - h, cy - h, cz + h),
-    ], diff.$1, diff.$2, diff.$3);
+  _Solid3D _buildCube(double cx, double cy, double cz, double s) =>
+      _fromGeometry(buildCube(),
+          diffuse: Light1Demo._cubeDiffuse, scale: s / 2,
+          cx: cx, cy: cy, cz: cz);
 
-    return solid;
-  }
+  _Solid3D _buildOctahedron(double cx, double cy, double cz, double s) =>
+      _fromGeometry(buildOctahedron(),
+          diffuse: Light1Demo._octaDiffuse, scale: s,
+          cx: cx, cy: cy, cz: cz);
 
-  _Solid3D _buildOctahedron(double cx, double cy, double cz, double s) {
-    final solid = _Solid3D();
-    const diff = Light1Demo._octaDiffuse;
+  _Solid3D _buildDodecahedron(double cx, double cy, double cz, double s) =>
+      _fromGeometry(buildDodecahedron(),
+          diffuse: Light1Demo._dodecaDiffuse, scale: s,
+          cx: cx, cy: cy, cz: cz);
 
-    // Top 4 faces
-    solid.addFace([
-      (cx, cy + s, cz), (cx + s, cy, cz), (cx, cy, cz - s),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx, cy + s, cz), (cx, cy, cz - s), (cx - s, cy, cz),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx, cy + s, cz), (cx - s, cy, cz), (cx, cy, cz + s),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx, cy + s, cz), (cx, cy, cz + s), (cx + s, cy, cz),
-    ], diff.$1, diff.$2, diff.$3);
-
-    // Bottom 4 faces
-    solid.addFace([
-      (cx, cy - s, cz), (cx + s, cy, cz), (cx, cy, cz + s),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx, cy - s, cz), (cx, cy, cz + s), (cx - s, cy, cz),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx, cy - s, cz), (cx - s, cy, cz), (cx, cy, cz - s),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx, cy - s, cz), (cx, cy, cz - s), (cx + s, cy, cz),
-    ], diff.$1, diff.$2, diff.$3);
-
-    return solid;
-  }
-
-  _Solid3D _buildDodecahedron(double cx, double cy, double cz, double s) {
-    final solid = _Solid3D();
-    const diff = Light1Demo._dodecaDiffuse;
-
-    const theta1Frac = 0.4;
-    const theta2Frac = 0.8;
-    final t1 = pi * theta1Frac;
-    final t2 = pi * theta2Frac;
-    final s1 = sin(t1);
-    final c1 = cos(t1);
-    final s2 = sin(t2);
-    final c2 = cos(t2);
-
-    final mVal = 1 - (2 - 2 * c1 - 4 * s1 * s1) / (2 * c1 - 2);
-    final nVal =
-        sqrt((2 - 2 * c1) - mVal * mVal) * (1 + (1 - c2) / (c1 - c2));
-    final r = 2 / nVal * s;
-    final a = r * s1;
-    final b = r * s2;
-    final c = r * c1;
-    final d = r * c2;
-
-    final xVal =
-        (r * r * (2 - 2 * c1) - 4 * a * a) / (2 * c - 2 * r);
-    final yVal = sqrt(r * r * (2 - 2 * c1) - (r - xVal) * (r - xVal));
-    final y2 = yVal * (1 - c2) / (c1 - c2);
-
-    // Top face
-    solid.addFace([
-      (cx + c, cy + s, cz - a),
-      (cx + d, cy + s, cz - b),
-      (cx + d, cy + s, cz + b),
-      (cx + c, cy + s, cz + a),
-      (cx + r, cy + s, cz),
-    ], diff.$1, diff.$2, diff.$3);
-
-    // Top ring - 5 faces
-    solid.addFace([
-      (cx + c, cy + s, cz + a),
-      (cx + xVal * c1, cy + s - yVal, cz + xVal * s1),
-      (cx - xVal * c2, cy + s - y2, cz + xVal * s2),
-      (cx + xVal, cy + s - yVal, cz),
-      (cx + r, cy + s, cz),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx + c, cy + s, cz + a),
-      (cx + d, cy + s, cz + b),
-      (cx + xVal * c2, cy + s - yVal, cz + xVal * s2),
-      (cx - xVal * c1, cy + s - y2, cz + xVal * s1),
-      (cx + xVal * c1, cy + s - yVal, cz + xVal * s1),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx + d, cy + s, cz + b),
-      (cx + d, cy + s, cz - b),
-      (cx + xVal * c2, cy + s - yVal, cz - xVal * s2),
-      (cx - xVal, cy + s - y2, cz),
-      (cx + xVal * c2, cy + s - yVal, cz + xVal * s2),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx + d, cy + s, cz - b),
-      (cx + c, cy + s, cz - a),
-      (cx + xVal * c1, cy + s - yVal, cz - xVal * s1),
-      (cx - xVal * c1, cy + s - y2, cz - xVal * s1),
-      (cx + xVal * c2, cy + s - yVal, cz - xVal * s2),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx + c, cy + s, cz - a),
-      (cx + r, cy + s, cz),
-      (cx + xVal, cy + s - yVal, cz),
-      (cx - xVal * c2, cy + s - y2, cz - xVal * s2),
-      (cx + xVal * c1, cy + s - yVal, cz - xVal * s1),
-    ], diff.$1, diff.$2, diff.$3);
-
-    // Bottom ring - 5 faces
-    solid.addFace([
-      (cx - d, cy - s, cz - b),
-      (cx - xVal * c2, cy + s - y2, cz - xVal * s2),
-      (cx + xVal, cy + s - yVal, cz),
-      (cx - xVal * c2, cy + s - y2, cz + xVal * s2),
-      (cx - d, cy - s, cz + b),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx - d, cy - s, cz + b),
-      (cx - xVal * c2, cy + s - y2, cz + xVal * s2),
-      (cx + xVal * c1, cy + s - yVal, cz + xVal * s1),
-      (cx - xVal * c1, cy + s - y2, cz + xVal * s1),
-      (cx - c, cy - s, cz + a),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx - c, cy - s, cz + a),
-      (cx - xVal * c1, cy + s - y2, cz + xVal * s1),
-      (cx + xVal * c2, cy + s - yVal, cz + xVal * s2),
-      (cx - xVal, cy + s - y2, cz),
-      (cx - r, cy - s, cz),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx - r, cy - s, cz),
-      (cx - xVal, cy + s - y2, cz),
-      (cx + xVal * c2, cy + s - yVal, cz - xVal * s2),
-      (cx - xVal * c1, cy + s - y2, cz - xVal * s1),
-      (cx - c, cy - s, cz - a),
-    ], diff.$1, diff.$2, diff.$3);
-    solid.addFace([
-      (cx - c, cy - s, cz - a),
-      (cx - xVal * c1, cy + s - y2, cz - xVal * s1),
-      (cx + xVal * c1, cy + s - yVal, cz - xVal * s1),
-      (cx - xVal * c2, cy + s - y2, cz - xVal * s2),
-      (cx - d, cy - s, cz - b),
-    ], diff.$1, diff.$2, diff.$3);
-
-    // Bottom face
-    solid.addFace([
-      (cx - d, cy - s, cz - b),
-      (cx - d, cy - s, cz + b),
-      (cx - c, cy - s, cz + a),
-      (cx - r, cy - s, cz),
-      (cx - c, cy - s, cz - a),
-    ], diff.$1, diff.$2, diff.$3);
-
-    return solid;
-  }
-
-  _Solid3D _buildIcosahedron(double cx, double cy, double cz, double s) {
-    final solid = _Solid3D();
-    const diff = Light1Demo._icosaDiffuse;
-
-    const theta1Frac = 0.4;
-    const theta2Frac = 0.8;
-    final t1 = pi * theta1Frac;
-    final t2 = pi * theta2Frac;
-    final s1v = sin(t1);
-    final c1v = cos(t1);
-    final s2v = sin(t2);
-    final c2v = cos(t2);
-    final r = 2 /
-        (2 * sqrt(1 - 2 * c1v) +
-            sqrt(0.75 * (2 - 2 * c1v) - 2 * c2v - c2v * c2v - 1)) *
-        s;
-    final sLen = r * sqrt(2 - 2 * c1v);
-    final h = s - sqrt(sLen * sLen - r * r);
-    final a = r * s1v;
-    final b = r * s2v;
-    final c = r * c1v;
-    final d = r * c2v;
-
-    // Top 5
-    solid.addFace([(cx, cy + s, cz), (cx + c, cy + h, cz + a), (cx + r, cy + h, cz)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx, cy + s, cz), (cx + r, cy + h, cz), (cx + c, cy + h, cz - a)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx, cy + s, cz), (cx + c, cy + h, cz - a), (cx + d, cy + h, cz - b)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx, cy + s, cz), (cx + d, cy + h, cz - b), (cx + d, cy + h, cz + b)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx, cy + s, cz), (cx + d, cy + h, cz + b), (cx + c, cy + h, cz + a)], diff.$1, diff.$2, diff.$3);
-
-    // Upper middle 5
-    solid.addFace([(cx + r, cy + h, cz), (cx + c, cy + h, cz + a), (cx - d, cy - h, cz + b)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx + c, cy + h, cz + a), (cx + d, cy + h, cz + b), (cx - c, cy - h, cz + a)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx + d, cy + h, cz + b), (cx + d, cy + h, cz - b), (cx - r, cy - h, cz)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx + d, cy + h, cz - b), (cx + c, cy + h, cz - a), (cx - c, cy - h, cz - a)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx + c, cy + h, cz - a), (cx + r, cy + h, cz), (cx - d, cy - h, cz - b)], diff.$1, diff.$2, diff.$3);
-
-    // Lower middle 5
-    solid.addFace([(cx + r, cy + h, cz), (cx - d, cy - h, cz + b), (cx - d, cy - h, cz - b)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx + c, cy + h, cz + a), (cx - c, cy - h, cz + a), (cx - d, cy - h, cz + b)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx + d, cy + h, cz + b), (cx - r, cy - h, cz), (cx - c, cy - h, cz + a)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx + d, cy + h, cz - b), (cx - c, cy - h, cz - a), (cx - r, cy - h, cz)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx + c, cy + h, cz - a), (cx - d, cy - h, cz - b), (cx - c, cy - h, cz - a)], diff.$1, diff.$2, diff.$3);
-
-    // Bottom 5
-    solid.addFace([(cx, cy - s, cz), (cx - d, cy - h, cz + b), (cx - c, cy - h, cz + a)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx, cy - s, cz), (cx - c, cy - h, cz + a), (cx - r, cy - h, cz)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx, cy - s, cz), (cx - r, cy - h, cz), (cx - c, cy - h, cz - a)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx, cy - s, cz), (cx - c, cy - h, cz - a), (cx - d, cy - h, cz - b)], diff.$1, diff.$2, diff.$3);
-    solid.addFace([(cx, cy - s, cz), (cx - d, cy - h, cz - b), (cx - d, cy - h, cz + b)], diff.$1, diff.$2, diff.$3);
-
-    return solid;
-  }
+  _Solid3D _buildIcosahedron(double cx, double cy, double cz, double s) =>
+      _fromGeometry(buildIcosahedron(),
+          diffuse: Light1Demo._icosaDiffuse, scale: s,
+          cx: cx, cy: cy, cz: cz);
 
   _Solid3D _buildSphere(
-    double cx,
-    double cy,
-    double cz,
-    double radius,
-    int numH,
-    int numV,
-  ) {
-    final solid = _Solid3D();
-    const diff = Light1Demo._sphereDiffuse;
-    final dTheta = 2 * pi / numH;
-    final dPhi = pi / numV;
-
-    var theta1 = 0.0;
-    for (var t = 0; t < numH; t++) {
-      final theta2 = theta1 + dTheta;
-      var phi1 = -pi / 2;
-      var x11 = 0.0, y11 = -radius, z11 = 0.0;
-      var x21 = 0.0, y21 = -radius, z21 = 0.0;
-
-      for (var p = 0; p < numV; p++) {
-        final phi2 = phi1 + dPhi;
-        final y12 = radius * sin(phi2);
-        final r12 = radius * cos(phi2);
-        final x12 = r12 * cos(theta1);
-        final z12 = r12 * sin(theta1);
-
-        final y22 = radius * sin(phi2);
-        final r22 = radius * cos(phi2);
-        final x22 = r22 * cos(theta2);
-        final z22 = r22 * sin(theta2);
-
-        if (p == 0) {
-          // Bottom triangle
-          solid.addFace([
-            (cx + x11, cy + y11, cz + z11),
-            (cx + x12, cy + y12, cz + z12),
-            (cx + x22, cy + y22, cz + z22),
-          ], diff.$1, diff.$2, diff.$3);
-        } else if (p == numV - 1) {
-          // Top triangle
-          solid.addFace([
-            (cx + x11, cy + y11, cz + z11),
-            (cx + x12, cy + y12, cz + z12),
-            (cx + x21, cy + y21, cz + z21),
-          ], diff.$1, diff.$2, diff.$3);
-        } else {
-          // Middle quad
-          solid.addFace([
-            (cx + x11, cy + y11, cz + z11),
-            (cx + x12, cy + y12, cz + z12),
-            (cx + x22, cy + y22, cz + z22),
-            (cx + x21, cy + y21, cz + z21),
-          ], diff.$1, diff.$2, diff.$3);
-        }
-
-        x11 = x12;
-        y11 = y12;
-        z11 = z12;
-        x21 = x22;
-        y21 = y22;
-        z21 = z22;
-        phi1 = phi2;
-      }
-      theta1 = theta2;
-    }
-
-    return solid;
-  }
+    double cx, double cy, double cz,
+    double radius, int numH, int numV,
+  ) =>
+      _fromGeometry(
+        buildSphere(radius: radius, latDivisions: numV, lonDivisions: numH),
+        diffuse: Light1Demo._sphereDiffuse, cx: cx, cy: cy, cz: cz,
+      );
 
   List<_Solid3D> _buildStellateOctahedron() {
     const s = Light1Demo._stellateScale;
-    const diff = Light1Demo._stellateDiffuse;
-
-    // 8 faces of the stellate octahedron, each is a tetrahedron-like pyramid
-    // built from one face of an octahedron extruded outward.
-    final faces = <(double, double, double, double, double, double, double, double, double)>[
-      (0, s, 0, 0, 0, s, s, 0, 0),
-      (0, s, 0, s, 0, 0, 0, 0, -s),
-      (0, s, 0, 0, 0, -s, -s, 0, 0),
-      (0, s, 0, -s, 0, 0, 0, 0, s),
-      (0, -s, 0, s, 0, 0, 0, 0, s),
-      (0, -s, 0, 0, 0, -s, s, 0, 0),
-      (0, -s, 0, -s, 0, 0, 0, 0, -s),
-      (0, -s, 0, 0, 0, s, -s, 0, 0),
-    ];
-
-    final solids = <_Solid3D>[];
-    for (final f in faces) {
-      final solid = _Solid3D()..isConvex = false;
-
-      // Build stellate pyramid from the 3 base points.
-      final x1 = f.$1, y1 = f.$2, z1 = f.$3;
-      final x2 = f.$4, y2 = f.$5, z2 = f.$6;
-      final x3 = f.$7, y3 = f.$8, z3 = f.$9;
-
-      // Centre of the triangle
-      final cx0 = (x1 + x2 + x3) / 3;
-      final cy0 = (y1 + y2 + y3) / 3;
-      final cz0 = (z1 + z2 + z3) / 3;
-
-      // Normal via cross product
-      final ax = x2 - x1, ay = y2 - y1, az = z2 - z1;
-      final bx = x3 - x2, by = y3 - y2, bz = z3 - z2;
-      var nx = ay * bz - az * by;
-      var ny = az * bx - ax * bz;
-      var nz = ax * by - ay * bx;
-      final nLen = sqrt(nx * nx + ny * ny + nz * nz);
-      if (nLen > 0) {
-        nx = nx / nLen * s;
-        ny = ny / nLen * s;
-        nz = nz / nLen * s;
-      }
-
-      // Apex point
-      final px = cx0 + nx, py = cy0 + ny, pz = cz0 + nz;
-
-      // Three triangular faces of the pyramid
-      solid.addFace([
-        (x1, y1, z1), (x2, y2, z2), (px, py, pz),
-      ], diff.$1, diff.$2, diff.$3);
-      solid.addFace([
-        (x2, y2, z2), (x3, y3, z3), (px, py, pz),
-      ], diff.$1, diff.$2, diff.$3);
-      solid.addFace([
-        (x3, y3, z3), (x1, y1, z1), (px, py, pz),
-      ], diff.$1, diff.$2, diff.$3);
-
-      solids.add(solid);
-    }
-
-    return solids;
+    final base = buildOctahedron();
+    final scaledVertices = [for (final v in base.vertices) v * s];
+    final stellate = buildStellateSolid(scaledVertices, base.faces, s);
+    // Return as a single non-convex solid.
+    return [_fromGeometry(stellate,
+        diffuse: Light1Demo._stellateDiffuse, convex: false)];
   }
 }

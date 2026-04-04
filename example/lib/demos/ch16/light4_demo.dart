@@ -663,370 +663,97 @@ class _Light4Painter extends CustomPainter {
   }
 
   // ---------------------------------------------------------------------------
-  // Solid builders
+  // Solid builders — using library solid geometry
   // ---------------------------------------------------------------------------
+
+  /// Converts a [SolidGeometry] into a [_Solid], applying optional uniform
+  /// [scale] and offset, with the given diffuse/ambient coefficients.
+  static _Solid _fromGeometry(
+    SolidGeometry geometry, {
+    double scale = 1.0,
+    double cx = 0.0,
+    double cy = 0.0,
+    double cz = 0.0,
+    double diffuseR = 1,
+    double diffuseG = 1,
+    double diffuseB = 1,
+    double ambientR = 1,
+    double ambientG = 1,
+    double ambientB = 1,
+  }) {
+    final verts = [
+      for (final v in geometry.vertices)
+        _Vertex(cx + v.x * scale, cy + v.y * scale, cz + v.z * scale),
+    ];
+    final faces = [for (final face in geometry.faces) _Face(face)];
+    return _Solid(
+      vertices: verts,
+      faces: faces,
+      diffuseR: diffuseR, diffuseG: diffuseG, diffuseB: diffuseB,
+      ambientR: ambientR, ambientG: ambientG, ambientB: ambientB,
+    );
+  }
 
   static _Solid _tetrahedron(
     double cx, double cy, double cz, double scale,
-  ) {
-    final s = sqrt(6.0) * scale;
-    final a = s / sqrt(3.0);
-    final b = -a / 2;
-    final c = a * sqrt(2.0) - 1;
-    final d = s / 2;
-
-    final verts = [
-      _Vertex(cx, cy + c, cz),
-      _Vertex(cx + a, cy - 1, cz),
-      _Vertex(cx + b, cy - 1, cz - d),
-      _Vertex(cx + b, cy - 1, cz + d),
-    ];
-    final faces = [
-      _Face([0, 1, 2]),
-      _Face([0, 2, 3]),
-      _Face([0, 3, 1]),
-      _Face([1, 3, 2]),
-    ];
-
-    return _Solid(
-      vertices: verts,
-      faces: faces,
-      diffuseR: 1, diffuseG: 0.5, diffuseB: 0.5,
-      ambientR: 1, ambientG: 0.5, ambientB: 0.5,
-    );
-  }
+  ) =>
+      _fromGeometry(buildTetrahedron(),
+          scale: scale, cx: cx, cy: cy, cz: cz,
+          diffuseR: 1, diffuseG: 0.5, diffuseB: 0.5,
+          ambientR: 1, ambientG: 0.5, ambientB: 0.5);
 
   static _Solid _cube(
     double cx, double cy, double cz, double scale,
-  ) {
-    final s = scale / 2;
-    final verts = [
-      _Vertex(cx + s, cy + s, cz + s),  // 0
-      _Vertex(cx + s, cy + s, cz - s),  // 1
-      _Vertex(cx - s, cy + s, cz - s),  // 2
-      _Vertex(cx - s, cy + s, cz + s),  // 3
-      _Vertex(cx + s, cy - s, cz + s),  // 4
-      _Vertex(cx + s, cy - s, cz - s),  // 5
-      _Vertex(cx - s, cy - s, cz - s),  // 6
-      _Vertex(cx - s, cy - s, cz + s),  // 7
-    ];
-    final faces = [
-      _Face([0, 1, 2, 3]), // top
-      _Face([0, 4, 5, 1]), // +X
-      _Face([0, 3, 7, 4]), // +Z
-      _Face([6, 7, 3, 2]), // -X
-      _Face([6, 2, 1, 5]), // -Z
-      _Face([6, 5, 4, 7]), // bottom
-    ];
-
-    return _Solid(
-      vertices: verts,
-      faces: faces,
-      diffuseR: 0.5, diffuseG: 1, diffuseB: 0.5,
-      ambientR: 0.5, ambientG: 1, ambientB: 0.5,
-    );
-  }
+  ) =>
+      _fromGeometry(buildCube(),
+          scale: scale / 2, cx: cx, cy: cy, cz: cz,
+          diffuseR: 0.5, diffuseG: 1, diffuseB: 0.5,
+          ambientR: 0.5, ambientG: 1, ambientB: 0.5);
 
   static _Solid _octahedron(
     double cx, double cy, double cz, double scale,
-  ) {
-    final verts = [
-      _Vertex(cx, cy + scale, cz),       // 0 top
-      _Vertex(cx + scale, cy, cz),       // 1
-      _Vertex(cx, cy, cz - scale),       // 2
-      _Vertex(cx - scale, cy, cz),       // 3
-      _Vertex(cx, cy, cz + scale),       // 4
-      _Vertex(cx, cy - scale, cz),       // 5 bottom
-    ];
-    final faces = [
-      // Top
-      _Face([0, 1, 2]),
-      _Face([0, 2, 3]),
-      _Face([0, 3, 4]),
-      _Face([0, 4, 1]),
-      // Bottom
-      _Face([5, 1, 4]),
-      _Face([5, 4, 3]),
-      _Face([5, 3, 2]),
-      _Face([5, 2, 1]),
-    ];
-
-    return _Solid(
-      vertices: verts,
-      faces: faces,
-      diffuseR: 0.5, diffuseG: 0.5, diffuseB: 1,
-      ambientR: 0.5, ambientG: 0.5, ambientB: 1,
-    );
-  }
+  ) =>
+      _fromGeometry(buildOctahedron(),
+          scale: scale, cx: cx, cy: cy, cz: cz,
+          diffuseR: 0.5, diffuseG: 0.5, diffuseB: 1,
+          ambientR: 0.5, ambientG: 0.5, ambientB: 1);
 
   static _Solid _dodecahedron(
     double cx, double cy, double cz, double scale,
-  ) {
-    const theta1 = pi * 0.4;
-    const theta2 = pi * 0.8;
-    final s1 = sin(theta1);
-    final c1 = cos(theta1);
-    final s2 = sin(theta2);
-    final c2 = cos(theta2);
-
-    final mVal = 1 - (2 - 2 * c1 - 4 * s1 * s1) / (2 * c1 - 2);
-    final nVal = sqrt((2 - 2 * c1) - mVal * mVal) * (1 + (1 - c2) / (c1 - c2));
-    final r = 2 / nVal * scale;
-    final a = r * s1;
-    final b = r * s2;
-    final c = r * c1;
-    final d = r * c2;
-
-    final xv = (r * r * (2 - 2 * c1) - 4 * a * a) / (2 * c - 2 * r);
-    final yv = sqrt(r * sqrt(2 - 2 * c1) * r * sqrt(2 - 2 * c1) - (r - xv) * (r - xv));
-    final y2 = yv * (1 - c2) / (c1 - c2);
-
-    // 20 vertices for a dodecahedron.
-    final verts = [
-      // Top pentagon (0-4)
-      _Vertex(cx + r, cy + scale, cz),
-      _Vertex(cx + c, cy + scale, cz + a),
-      _Vertex(cx + d, cy + scale, cz + b),
-      _Vertex(cx + d, cy + scale, cz - b),
-      _Vertex(cx + c, cy + scale, cz - a),
-      // Upper middle ring (5-9)
-      _Vertex(cx + xv, cy + scale - yv, cz),
-      _Vertex(cx + xv * c1, cy + scale - yv, cz + xv * s1),
-      _Vertex(cx + xv * c2, cy + scale - yv, cz + xv * s2),
-      _Vertex(cx + xv * c2, cy + scale - yv, cz - xv * s2),
-      _Vertex(cx + xv * c1, cy + scale - yv, cz - xv * s1),
-      // Lower middle ring (10-14)
-      _Vertex(cx - xv * c2, cy + scale - y2, cz + xv * s2),
-      _Vertex(cx - xv * c1, cy + scale - y2, cz + xv * s1),
-      _Vertex(cx - xv, cy + scale - y2, cz),
-      _Vertex(cx - xv * c1, cy + scale - y2, cz - xv * s1),
-      _Vertex(cx - xv * c2, cy + scale - y2, cz - xv * s2),
-      // Bottom pentagon (15-19)
-      _Vertex(cx - r, cy - scale, cz),
-      _Vertex(cx - c, cy - scale, cz + a),
-      _Vertex(cx - d, cy - scale, cz + b),
-      _Vertex(cx - d, cy - scale, cz - b),
-      _Vertex(cx - c, cy - scale, cz - a),
-    ];
-
-    final faces = [
-      // Top
-      _Face([4, 3, 2, 1, 0]),
-      // Upper sides
-      _Face([1, 6, 10, 5, 0]),
-      _Face([1, 2, 7, 11, 6]),
-      _Face([2, 3, 8, 12, 7]),
-      _Face([3, 4, 9, 13, 8]),
-      _Face([4, 0, 5, 14, 9]),
-      // Lower sides
-      _Face([17, 10, 5, 14, 18]),
-      _Face([16, 11, 6, 10, 17]),
-      _Face([15, 12, 7, 11, 16]),
-      _Face([19, 13, 8, 12, 15]),
-      _Face([18, 14, 9, 13, 19]),
-      // Bottom
-      _Face([18, 17, 16, 15, 19]),
-    ];
-
-    return _Solid(
-      vertices: verts,
-      faces: faces,
-      diffuseR: 1, diffuseG: 1, diffuseB: 0.5,
-      ambientR: 1, ambientG: 1, ambientB: 0.5,
-    );
-  }
+  ) =>
+      _fromGeometry(buildDodecahedron(),
+          scale: scale, cx: cx, cy: cy, cz: cz,
+          diffuseR: 1, diffuseG: 1, diffuseB: 0.5,
+          ambientR: 1, ambientG: 1, ambientB: 0.5);
 
   static _Solid _icosahedron(
     double cx, double cy, double cz, double scale,
-  ) {
-    const theta1 = pi * 0.4;
-    const theta2 = pi * 0.8;
-    final s1 = sin(theta1);
-    final c1 = cos(theta1);
-    final s2 = sin(theta2);
-    final c2 = cos(theta2);
-
-    final r = 2 / (2 * sqrt(1 - 2 * c1) +
-        sqrt(3 / 4 * (2 - 2 * c1) - 2 * c2 - c2 * c2 - 1)) * scale;
-    final sLen = r * sqrt(2 - 2 * c1);
-    final h = scale - sqrt(sLen * sLen - r * r);
-    final a = r * s1;
-    final b = r * s2;
-    final c = r * c1;
-    final d = r * c2;
-
-    final verts = [
-      // Top (0)
-      _Vertex(cx, cy + scale, cz),
-      // Upper ring (1-5)
-      _Vertex(cx + r, cy + h, cz),
-      _Vertex(cx + c, cy + h, cz + a),
-      _Vertex(cx + d, cy + h, cz + b),
-      _Vertex(cx + d, cy + h, cz - b),
-      _Vertex(cx + c, cy + h, cz - a),
-      // Lower ring (6-10)
-      _Vertex(cx - d, cy - h, cz + b),
-      _Vertex(cx - c, cy - h, cz + a),
-      _Vertex(cx - r, cy - h, cz),
-      _Vertex(cx - c, cy - h, cz - a),
-      _Vertex(cx - d, cy - h, cz - b),
-      // Bottom (11)
-      _Vertex(cx, cy - scale, cz),
-    ];
-
-    final faces = [
-      // Top cap
-      _Face([0, 2, 1]),
-      _Face([0, 1, 5]),
-      _Face([0, 5, 4]),
-      _Face([0, 4, 3]),
-      _Face([0, 3, 2]),
-      // Upper middle
-      _Face([1, 2, 6]),
-      _Face([2, 3, 7]),
-      _Face([3, 4, 8]),
-      _Face([4, 5, 9]),
-      _Face([5, 1, 10]),
-      // Lower middle
-      _Face([1, 6, 10]),
-      _Face([2, 7, 6]),
-      _Face([3, 8, 7]),
-      _Face([4, 9, 8]),
-      _Face([5, 10, 9]),
-      // Bottom cap
-      _Face([11, 6, 7]),
-      _Face([11, 7, 8]),
-      _Face([11, 8, 9]),
-      _Face([11, 9, 10]),
-      _Face([11, 10, 6]),
-    ];
-
-    return _Solid(
-      vertices: verts,
-      faces: faces,
-      diffuseR: 0.5, diffuseG: 1, diffuseB: 1,
-      ambientR: 0.5, ambientG: 1, ambientB: 1,
-    );
-  }
+  ) =>
+      _fromGeometry(buildIcosahedron(),
+          scale: scale, cx: cx, cy: cy, cz: cz,
+          diffuseR: 0.5, diffuseG: 1, diffuseB: 1,
+          ambientR: 0.5, ambientG: 1, ambientB: 1);
 
   static _Solid _sphere(
     double cx, double cy, double cz,
     double radius, int numHorizontal, int numVertical,
-  ) {
-    final verts = <_Vertex>[];
-    final faces = <_Face>[];
-
-    final dTheta = 2 * pi / numHorizontal;
-    final dPhi = pi / numVertical;
-
-    // Build vertex grid: [theta][phi]
-    // For each theta, we have numVertical+1 vertices from bottom to top.
-    final vertexGrid = List.generate(
-      numHorizontal,
-      (_) => List.filled(numVertical + 1, 0),
-    );
-
-    for (var t = 0; t < numHorizontal; t++) {
-      final theta = t * dTheta;
-      for (var p = 0; p <= numVertical; p++) {
-        final phi = -pi / 2 + p * dPhi;
-        final y = radius * sin(phi);
-        final r = radius * cos(phi);
-        final x = r * cos(theta);
-        final z = r * sin(theta);
-        vertexGrid[t][p] = verts.length;
-        verts.add(_Vertex(cx + x, cy + y, cz + z));
-      }
-    }
-
-    // Build faces.
-    for (var t = 0; t < numHorizontal; t++) {
-      final t2 = (t + 1) % numHorizontal;
-      for (var p = 0; p < numVertical; p++) {
-        final i00 = vertexGrid[t][p];
-        final i01 = vertexGrid[t][p + 1];
-        final i10 = vertexGrid[t2][p];
-        final i11 = vertexGrid[t2][p + 1];
-
-        if (p == 0) {
-          // Bottom triangle.
-          faces.add(_Face([i00, i01, i11]));
-        } else if (p == numVertical - 1) {
-          // Top triangle.
-          faces.add(_Face([i00, i01, i10]));
-        } else {
-          // Middle quad.
-          faces.add(_Face([i00, i01, i11, i10]));
-        }
-      }
-    }
-
-    return _Solid(vertices: verts, faces: faces);
-  }
+  ) =>
+      _fromGeometry(
+        buildSphere(
+          radius: radius,
+          latDivisions: numVertical,
+          lonDivisions: numHorizontal,
+        ),
+        cx: cx, cy: cy, cz: cz,
+      );
 
   static List<_Solid> _stellateOctahedron(double scale) {
-    // A stellate octahedron is made of 8 tetrahedra, one for each face
-    // of the octahedron, using the three vertices of that face plus a
-    // spike point extended outward.
-    final solids = <_Solid>[];
-
-    // The 8 face configurations from the VB6 source.
-    final configs = [
-      (0.0, scale, 0.0, 0.0, 0.0, scale, scale, 0.0, 0.0),
-      (0.0, scale, 0.0, scale, 0.0, 0.0, 0.0, 0.0, -scale),
-      (0.0, scale, 0.0, 0.0, 0.0, -scale, -scale, 0.0, 0.0),
-      (0.0, scale, 0.0, -scale, 0.0, 0.0, 0.0, 0.0, scale),
-      (0.0, -scale, 0.0, scale, 0.0, 0.0, 0.0, 0.0, scale),
-      (0.0, -scale, 0.0, 0.0, 0.0, -scale, scale, 0.0, 0.0),
-      (0.0, -scale, 0.0, -scale, 0.0, 0.0, 0.0, 0.0, -scale),
-      (0.0, -scale, 0.0, 0.0, 0.0, scale, -scale, 0.0, 0.0),
-    ];
-
-    for (final (ay, az, ax, by, bz, bx, cy2, cz, cx2) in configs) {
-      // The VB6 "Stellate" method creates a tetrahedron from three corner
-      // vertices (a, b, c) and a spike vertex at their centroid + outward normal.
-      final v0 = _Vertex(ax, ay, az);
-      final v1 = _Vertex(bx, by, bz);
-      final v2 = _Vertex(cx2, cy2, cz);
-
-      // Centroid of the base triangle.
-      final cenX = (ax + bx + cx2) / 3;
-      final cenY = (ay + by + cy2) / 3;
-      final cenZ = (az + bz + cz) / 3;
-
-      // Normal of the base triangle.
-      final e1x = bx - ax, e1y = by - ay, e1z = bz - az;
-      final e2x = cx2 - ax, e2y = cy2 - ay, e2z = cz - az;
-      var nx = e1y * e2z - e1z * e2y;
-      var ny = e1z * e2x - e1x * e2z;
-      var nz = e1x * e2y - e1y * e2x;
-      final nLen = sqrt(nx * nx + ny * ny + nz * nz);
-      if (nLen > 0) {
-        nx /= nLen;
-        ny /= nLen;
-        nz /= nLen;
-      }
-
-      // Spike vertex: centroid + normal * scale.
-      final v3 = _Vertex(cenX + nx * scale, cenY + ny * scale, cenZ + nz * scale);
-
-      final verts = [v0, v1, v2, v3];
-      final faces = [
-        _Face([3, 0, 1]),
-        _Face([3, 1, 2]),
-        _Face([3, 2, 0]),
-        _Face([0, 2, 1]),
-      ];
-
-      solids.add(_Solid(
-        vertices: verts,
-        faces: faces,
+    final base = buildOctahedron();
+    final scaledVertices = [for (final v in base.vertices) v * scale];
+    final stellate = buildStellateSolid(scaledVertices, base.faces, scale);
+    return [_fromGeometry(stellate,
         diffuseR: 1, diffuseG: 0.5, diffuseB: 1,
-        ambientR: 1, ambientG: 0.5, ambientB: 1,
-      ));
-    }
-
-    return solids;
+        ambientR: 1, ambientG: 0.5, ambientB: 1)];
   }
 
   @override

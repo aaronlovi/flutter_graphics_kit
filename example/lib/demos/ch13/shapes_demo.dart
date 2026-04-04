@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
-
 import '../../widgets/compact_radio_group.dart';
 
 /// Replicates vb_reference/Ch13/Shapes.frm — 3D wireframe rendering of platonic
@@ -212,214 +211,52 @@ class _Wireframe {
     segments.add(_Segment(p1, p2));
   }
 
-  /// Stellate: build a pyramid of height [l] over a polygon base.
-  void stellate(double l, List<List<double>> coords) {
-    // Centre of polygon
-    var cx = 0.0, cy = 0.0, cz = 0.0;
-    for (final c in coords) {
-      cx += c[0]; cy += c[1]; cz += c[2];
-    }
-    cx /= coords.length;
-    cy /= coords.length;
-    cz /= coords.length;
+}
 
-    // Normal via cross product of first two edges
-    final ax = coords[1][0] - coords[0][0];
-    final ay = coords[1][1] - coords[0][1];
-    final az = coords[1][2] - coords[0][2];
-    final bx = coords[2][0] - coords[1][0];
-    final by = coords[2][1] - coords[1][1];
-    final bz = coords[2][2] - coords[1][2];
-    var nx = ay * bz - az * by;
-    var ny = az * bx - ax * bz;
-    var nz = ax * by - ay * bx;
-
-    // Scale normal to length l
-    final nLen = sqrt(nx * nx + ny * ny + nz * nz);
-    if (nLen > 0) {
-      nx = nx / nLen * l;
-      ny = ny / nLen * l;
-      nz = nz / nLen * l;
-    }
-
-    // Apex
-    final px = cx + nx, py = cy + ny, pz = cz + nz;
-
-    // Build triangular faces
-    for (var i = 0; i < coords.length; i++) {
-      final c1 = coords[i];
-      final c2 = coords[(i + 1) % coords.length];
-      addSegment(c1[0], c1[1], c1[2], c2[0], c2[1], c2[2]);
-      addSegment(c1[0], c1[1], c1[2], px, py, pz);
+/// Converts a [SolidGeometry] into a [_Wireframe] by extracting unique edges,
+/// with optional uniform [scale] and offset ([cx], [cy], [cz]).
+_Wireframe _wireframeFromGeometry(
+  SolidGeometry geometry, {
+  double scale = 1.0,
+  double cx = 0.0,
+  double cy = 0.0,
+  double cz = 0.0,
+}) {
+  final w = _Wireframe();
+  // Add all vertices as points, applying scale and offset.
+  for (final v in geometry.vertices) {
+    w.points.add([cx + v.x * scale, cy + v.y * scale, cz + v.z * scale]);
+  }
+  // Extract unique edges from faces.
+  final edgeSet = <int>{};
+  final vertexCount = geometry.vertices.length;
+  for (final face in geometry.faces) {
+    for (var i = 0; i < face.length; i++) {
+      final a = face[i];
+      final b = face[(i + 1) % face.length];
+      final key = a < b ? a * vertexCount + b : b * vertexCount + a;
+      if (edgeSet.add(key)) {
+        w.segments.add(_Segment(a, b));
+      }
     }
   }
-}
-
-_Wireframe _buildTetrahedron(double sideLength) {
-  final w = _Wireframe();
-  final s = sqrt(6) * sideLength;
-  final a = s / sqrt(3);
-  final b = -a / 2;
-  final c = a * sqrt(2) - 1;
-  final d = s / 2;
-  w.addSegment(0, c, 0, a, -1, 0);
-  w.addSegment(0, c, 0, b, -1, d);
-  w.addSegment(0, c, 0, b, -1, -d);
-  w.addSegment(b, -1, -d, b, -1, d);
-  w.addSegment(b, -1, d, a, -1, 0);
-  w.addSegment(a, -1, 0, b, -1, -d);
   return w;
 }
 
-_Wireframe _buildCube(double cx, double cy, double cz, double side) {
-  final w = _Wireframe();
-  final s2 = side / 2;
-  // Front face
-  w.addSegment(cx + s2, cy + s2, cz + s2, cx + s2, cy - s2, cz + s2);
-  w.addSegment(cx + s2, cy - s2, cz + s2, cx - s2, cy - s2, cz + s2);
-  w.addSegment(cx - s2, cy - s2, cz + s2, cx - s2, cy + s2, cz + s2);
-  w.addSegment(cx - s2, cy + s2, cz + s2, cx + s2, cy + s2, cz + s2);
-  // Back face
-  w.addSegment(cx + s2, cy + s2, cz - s2, cx + s2, cy - s2, cz - s2);
-  w.addSegment(cx + s2, cy - s2, cz - s2, cx - s2, cy - s2, cz - s2);
-  w.addSegment(cx - s2, cy - s2, cz - s2, cx - s2, cy + s2, cz - s2);
-  w.addSegment(cx - s2, cy + s2, cz - s2, cx + s2, cy + s2, cz - s2);
-  // Connecting edges
-  w.addSegment(cx + s2, cy + s2, cz + s2, cx + s2, cy + s2, cz - s2);
-  w.addSegment(cx + s2, cy - s2, cz + s2, cx + s2, cy - s2, cz - s2);
-  w.addSegment(cx - s2, cy - s2, cz + s2, cx - s2, cy - s2, cz - s2);
-  w.addSegment(cx - s2, cy + s2, cz + s2, cx - s2, cy + s2, cz - s2);
-  return w;
-}
+_Wireframe _buildTetrahedronWireframe(double scale) =>
+    _wireframeFromGeometry(buildTetrahedron(), scale: scale);
 
-_Wireframe _buildOctahedron(double s) {
-  final w = _Wireframe();
-  w.addSegment(0, s, 0, s, 0, 0);
-  w.addSegment(0, s, 0, -s, 0, 0);
-  w.addSegment(0, s, 0, 0, 0, s);
-  w.addSegment(0, s, 0, 0, 0, -s);
-  w.addSegment(0, -s, 0, s, 0, 0);
-  w.addSegment(0, -s, 0, -s, 0, 0);
-  w.addSegment(0, -s, 0, 0, 0, s);
-  w.addSegment(0, -s, 0, 0, 0, -s);
-  w.addSegment(0, 0, s, s, 0, 0);
-  w.addSegment(0, 0, s, -s, 0, 0);
-  w.addSegment(0, 0, -s, s, 0, 0);
-  w.addSegment(0, 0, -s, -s, 0, 0);
-  return w;
-}
+_Wireframe _buildCubeWireframe(double cx, double cy, double cz, double side) =>
+    _wireframeFromGeometry(buildCube(), scale: side / 2, cx: cx, cy: cy, cz: cz);
 
-_Wireframe _buildDodecahedron(double sideScale) {
-  final w = _Wireframe();
-  const theta1 = pi * 0.4;
-  const theta2 = pi * 0.8;
-  final s1 = sin(theta1), c1 = cos(theta1);
-  final s2 = sin(theta2), c2 = cos(theta2);
+_Wireframe _buildOctahedronWireframe(double s) =>
+    _wireframeFromGeometry(buildOctahedron(), scale: s);
 
-  final m = 1 - (2 - 2 * c1 - 4 * s1 * s1) / (2 * c1 - 2);
-  final n = sqrt((2 - 2 * c1) - m * m) * (1 + (1 - c2) / (c1 - c2));
-  final r = 2 / n * sideScale;
-  final s = r * sqrt(2 - 2 * c1);
-  final a = r * s1, b = r * s2, c = r * c1, d = r * c2;
+_Wireframe _buildDodecahedronWireframe(double sideScale) =>
+    _wireframeFromGeometry(buildDodecahedron(), scale: sideScale);
 
-  final x = (r * r * (2 - 2 * c1) - 4 * a * a) / (2 * c - 2 * r);
-  final y = sqrt(s * s - (r - x) * (r - x));
-  final y2 = y * (1 - c2) / (c1 - c2);
-
-  // Top face
-  w.addSegment(r, sideScale, 0, c, sideScale, a);
-  w.addSegment(c, sideScale, a, d, sideScale, b);
-  w.addSegment(d, sideScale, b, d, sideScale, -b);
-  w.addSegment(d, sideScale, -b, c, sideScale, -a);
-  w.addSegment(c, sideScale, -a, r, sideScale, 0);
-
-  // Top downward edges
-  w.addSegment(r, sideScale, 0, x, sideScale - y, 0);
-  w.addSegment(c, sideScale, a, x * c1, sideScale - y, x * s1);
-  w.addSegment(c, sideScale, -a, x * c1, sideScale - y, -x * s1);
-  w.addSegment(d, sideScale, b, x * c2, sideScale - y, x * s2);
-  w.addSegment(d, sideScale, -b, x * c2, sideScale - y, -x * s2);
-
-  // Middle edges
-  w.addSegment(x, sideScale - y, 0, -x * c2, sideScale - y2, -x * s2);
-  w.addSegment(x, sideScale - y, 0, -x * c2, sideScale - y2, x * s2);
-  w.addSegment(x * c1, sideScale - y, x * s1, -x * c2, sideScale - y2, x * s2);
-  w.addSegment(x * c1, sideScale - y, x * s1, -x * c1, sideScale - y2, x * s1);
-  w.addSegment(x * c2, sideScale - y, x * s2, -x * c1, sideScale - y2, x * s1);
-  w.addSegment(x * c2, sideScale - y, x * s2, -x, sideScale - y2, 0);
-  w.addSegment(x * c2, sideScale - y, -x * s2, -x, sideScale - y2, 0);
-  w.addSegment(x * c2, sideScale - y, -x * s2, -x * c1, sideScale - y2, -x * s1);
-  w.addSegment(x * c1, sideScale - y, -x * s1, -x * c1, sideScale - y2, -x * s1);
-  w.addSegment(x * c1, sideScale - y, -x * s1, -x * c2, sideScale - y2, -x * s2);
-
-  // Bottom upward edges
-  w.addSegment(-r, -sideScale, 0, -x, sideScale - y2, 0);
-  w.addSegment(-c, -sideScale, a, -x * c1, sideScale - y2, x * s1);
-  w.addSegment(-d, -sideScale, b, -x * c2, sideScale - y2, x * s2);
-  w.addSegment(-d, -sideScale, -b, -x * c2, sideScale - y2, -x * s2);
-  w.addSegment(-c, -sideScale, -a, -x * c1, sideScale - y2, -x * s1);
-
-  // Bottom face
-  w.addSegment(-r, -sideScale, 0, -c, -sideScale, a);
-  w.addSegment(-c, -sideScale, a, -d, -sideScale, b);
-  w.addSegment(-d, -sideScale, b, -d, -sideScale, -b);
-  w.addSegment(-d, -sideScale, -b, -c, -sideScale, -a);
-  w.addSegment(-c, -sideScale, -a, -r, -sideScale, 0);
-
-  return w;
-}
-
-_Wireframe _buildIcosahedron(double sideScale) {
-  final w = _Wireframe();
-  const theta1 = pi * 0.4;
-  const theta2 = pi * 0.8;
-  final s1 = sin(theta1), c1 = cos(theta1);
-  final s2 = sin(theta2), c2 = cos(theta2);
-
-  final r = 2 / (2 * sqrt(1 - 2 * c1) +
-      sqrt(3 / 4 * (2 - 2 * c1) - 2 * c2 - c2 * c2 - 1)) * sideScale;
-  final s = r * sqrt(2 - 2 * c1);
-  final h = 1 - sqrt(s * s - r * r);
-  final a = r * s1, b = r * s2, c = r * c1, d = r * c2;
-
-  // Top pentagon
-  w.addSegment(r, h, 0, c, h, a);
-  w.addSegment(c, h, a, d, h, b);
-  w.addSegment(d, h, b, d, h, -b);
-  w.addSegment(d, h, -b, c, h, -a);
-  w.addSegment(c, h, -a, r, h, 0);
-  // Top to bottom point
-  w.addSegment(r, h, 0, 0, -sideScale, 0);
-  w.addSegment(c, h, a, 0, -sideScale, 0);
-  w.addSegment(d, h, b, 0, -sideScale, 0);
-  w.addSegment(d, h, -b, 0, -sideScale, 0);
-  w.addSegment(c, h, -a, 0, -sideScale, 0);
-  // Bottom pentagon
-  w.addSegment(-r, -h, 0, -c, -h, a);
-  w.addSegment(-c, -h, a, -d, -h, b);
-  w.addSegment(-d, -h, b, -d, -h, -b);
-  w.addSegment(-d, -h, -b, -c, -h, -a);
-  w.addSegment(-c, -h, -a, -r, -h, 0);
-  // Bottom to top point
-  w.addSegment(-r, -h, 0, 0, sideScale, 0);
-  w.addSegment(-c, -h, a, 0, sideScale, 0);
-  w.addSegment(-d, -h, b, 0, sideScale, 0);
-  w.addSegment(-d, -h, -b, 0, sideScale, 0);
-  w.addSegment(-c, -h, -a, 0, sideScale, 0);
-  // Middle edges
-  w.addSegment(r, h, 0, -d, -h, b);
-  w.addSegment(r, h, 0, -d, -h, -b);
-  w.addSegment(c, h, a, -d, -h, b);
-  w.addSegment(c, h, a, -c, -h, a);
-  w.addSegment(d, h, b, -c, -h, a);
-  w.addSegment(d, h, b, -r, -h, 0);
-  w.addSegment(d, h, -b, -r, -h, 0);
-  w.addSegment(d, h, -b, -c, -h, -a);
-  w.addSegment(c, h, -a, -c, -h, -a);
-  w.addSegment(c, h, -a, -d, -h, -b);
-
-  return w;
-}
+_Wireframe _buildIcosahedronWireframe(double sideScale) =>
+    _wireframeFromGeometry(buildIcosahedron(), scale: sideScale);
 
 _Wireframe _buildEightCubes() {
   final w = _Wireframe();
@@ -428,7 +265,7 @@ _Wireframe _buildEightCubes() {
   for (final sx in [-1.0, 1.0]) {
     for (final sy in [-1.0, 1.0]) {
       for (final sz in [-1.0, 1.0]) {
-        final sub = _buildCube(sx * o, sy * o, sz * o, s);
+        final sub = _buildCubeWireframe(sx * o, sy * o, sz * o, s);
         for (final seg in sub.segments) {
           final p1 = sub.points[seg.p1];
           final p2 = sub.points[seg.p2];
@@ -440,18 +277,11 @@ _Wireframe _buildEightCubes() {
   return w;
 }
 
-_Wireframe _buildStellateOctahedron(double s) {
-  final w = _Wireframe();
-  // 8 triangular faces of an octahedron, each stellated outward
-  w.stellate(s, [[0, s, 0], [0, 0, s], [s, 0, 0]]);
-  w.stellate(s, [[0, s, 0], [s, 0, 0], [0, 0, -s]]);
-  w.stellate(s, [[0, s, 0], [0, 0, -s], [-s, 0, 0]]);
-  w.stellate(s, [[0, s, 0], [-s, 0, 0], [0, 0, s]]);
-  w.stellate(s, [[0, -s, 0], [s, 0, 0], [0, 0, s]]);
-  w.stellate(s, [[0, -s, 0], [0, 0, -s], [s, 0, 0]]);
-  w.stellate(s, [[0, -s, 0], [-s, 0, 0], [0, 0, -s]]);
-  w.stellate(s, [[0, -s, 0], [0, 0, s], [-s, 0, 0]]);
-  return w;
+_Wireframe _buildStellateOctahedronWireframe(double s) {
+  final base = buildOctahedron();
+  final scaledVertices = [for (final v in base.vertices) v * s];
+  final stellate = buildStellateSolid(scaledVertices, base.faces, s);
+  return _wireframeFromGeometry(stellate);
 }
 
 _Wireframe _buildSurfaceSplash() {
@@ -576,50 +406,21 @@ _Wireframe _buildSurfaceHillAndHole() {
   return w;
 }
 
-_Wireframe _buildSphere(double cx, double cy, double cz, double radius,
-    int numH, int numV) {
-  final w = _Wireframe();
-  final dtheta = 2 * pi / numH;
-  final dphi = pi / numV;
-
-  var theta1 = 0.0;
-  for (var t = 0; t < numH; t++) {
-    final theta2 = theta1 + dtheta;
-    var phi1 = -pi / 2;
-    var x11 = 0.0, y11 = -radius, z11 = 0.0;
-    var x21 = 0.0, y21 = -radius, z21 = 0.0;
-
-    for (var p = 1; p <= numV; p++) {
-      final phi2 = phi1 + dphi;
-      final y12 = radius * sin(phi2);
-      final rr = radius * cos(phi2);
-      final x12 = rr * cos(theta1);
-      final z12 = rr * sin(theta1);
-      final y22 = radius * sin(phi2);
-      final x22 = rr * cos(theta2);
-      final z22 = rr * sin(theta2);
-
-      // Vertical edge (theta1 direction)
-      w.addSegment(cx + x11, cy + y11, cz + z11,
-                   cx + x12, cy + y12, cz + z12);
-      // Horizontal edge: bottom triangle connects to theta2,
-      // all other rows connect to the previous theta2 point.
-      if (p == 1) {
-        w.addSegment(cx + x11, cy + y11, cz + z11,
-                     cx + x22, cy + y22, cz + z22);
-      } else {
-        w.addSegment(cx + x11, cy + y11, cz + z11,
-                     cx + x21, cy + y21, cz + z21);
-      }
-
-      x11 = x12; y11 = y12; z11 = z12;
-      x21 = x22; y21 = y22; z21 = z22;
-      phi1 = phi2;
-    }
-    theta1 = theta2;
-  }
-  return w;
-}
+_Wireframe _buildSphereWireframe(
+  double cx, double cy, double cz,
+  double radius,
+  int numH, int numV,
+) =>
+    _wireframeFromGeometry(
+      buildSphere(
+        radius: radius,
+        latDivisions: numV,
+        lonDivisions: numH,
+      ),
+      cx: cx,
+      cy: cy,
+      cz: cz,
+    );
 
 // ---------------------------------------------------------------------------
 // Painter
@@ -680,19 +481,19 @@ class _ShapesPainter extends CustomPainter {
   _Wireframe _buildWireframe() {
     switch (shape) {
       case _Shape3D.tetrahedron:
-        return _buildTetrahedron(ShapesDemo._tetrahedronScale);
+        return _buildTetrahedronWireframe(ShapesDemo._tetrahedronScale);
       case _Shape3D.cube:
-        return _buildCube(0, 0, 0, ShapesDemo._cubeSize);
+        return _buildCubeWireframe(0, 0, 0, ShapesDemo._cubeSize);
       case _Shape3D.octahedron:
-        return _buildOctahedron(ShapesDemo._octahedronScale);
+        return _buildOctahedronWireframe(ShapesDemo._octahedronScale);
       case _Shape3D.dodecahedron:
-        return _buildDodecahedron(ShapesDemo._dodecahedronScale);
+        return _buildDodecahedronWireframe(ShapesDemo._dodecahedronScale);
       case _Shape3D.icosahedron:
-        return _buildIcosahedron(ShapesDemo._icosahedronScale);
+        return _buildIcosahedronWireframe(ShapesDemo._icosahedronScale);
       case _Shape3D.eightCubes:
         return _buildEightCubes();
       case _Shape3D.stellateOctahedron:
-        return _buildStellateOctahedron(ShapesDemo._stellateScale);
+        return _buildStellateOctahedronWireframe(ShapesDemo._stellateScale);
       case _Shape3D.splash:
         return _buildSurfaceSplash();
       case _Shape3D.waves:
@@ -704,7 +505,7 @@ class _ShapesPainter extends CustomPainter {
       case _Shape3D.hillAndHole:
         return _buildSurfaceHillAndHole();
       case _Shape3D.sphere:
-        return _buildSphere(0, 0, 0, ShapesDemo._sphereRadius,
+        return _buildSphereWireframe(0, 0, 0, ShapesDemo._sphereRadius,
             ShapesDemo._sphereHSegments, ShapesDemo._sphereVSegments);
     }
   }

@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Material;
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
@@ -64,54 +64,29 @@ class GzOrderDemo extends StatefulWidget {
   static const _blueLightIg = 0.0;
   static const _blueLightIb = 200.0;
 
-  // --- Surface function constants ---
+  // --- Surface normal constants (analytical derivatives need these) ---
   static const _splashAmplitude = 0.25;
   static const _splashCosFreq = 3.0;
-
   static const _moundsPeriod = 2 * pi / 4;
   static const _moundsAmplitude = 0.25;
-
-  static const _bowlScale = 0.2;
-  static const _bowlOffset = -5.0;
-
-  static const _ridgesAmplitude1 = 1.0;
-  static const _ridgesPeriod1 = 2 * pi / 16;
-  static const _ridgesAmplitude2 = 2.0;
-  static const _ridgesPeriod2 = 2 * pi / 4;
-  static const _ridgesDampDiv = 3.0;
-
-  static const _randomRidgesNoiseAmp = 0.25;
-
   static const _holesHalfOffset = -2.5;
-  static const _holesBaseAmplitude = 2.0;
   static const _holesSmoothing = 0.1;
-
   static const _coneAmplitude = 2.0;
   static const _coneScaleFactor = 2.0;
-
   static const _saddleDivisor = 10.0;
-
   static const _monkeySaddleInputScale = 1.5;
-  static const _monkeySaddleCubicDiv = 3.0;
   static const _monkeySaddleDivisor = 50.0;
-
   static const _hillHoleNumerator = -5.0;
-
   static const _canyonXFreq = 1.5;
   static const _canyonZCubicDiv = 30.0;
-
-  static const _pitOffset = -3.0;
   static const _pitQuadDiv = 10.0;
   static const _pitSinFreq = 2.0;
   static const _pitSinAmp = 0.5;
-
   static const _volcanoRadiusSquared = 9.0;
   static const _volcanoDivisor = 10.0;
-
-  static const _sphereMarginSteps = 3;
   static const _sphereRadiusSq =
-      (_gridMin + _sphereMarginSteps * _gridStep) *
-      (_gridMin + _sphereMarginSteps * _gridStep);
+      (_gridMin + 3 * _gridStep) *
+      (_gridMin + 3 * _gridStep);
 
   // --- Drawing constants ---
   static const _controlPanelWidth = 200.0;
@@ -121,27 +96,6 @@ class GzOrderDemo extends StatefulWidget {
 
   @override
   State<GzOrderDemo> createState() => _GzOrderDemoState();
-}
-
-/// The 14 mathematical surfaces available for display.
-enum _SurfaceType {
-  splash('Splash'),
-  mounds('Mounds'),
-  bowl('Bowl'),
-  ridges('Ridges'),
-  randomRidges('Randomized Ridges'),
-  hemisphere('Hemisphere'),
-  holes('Holes'),
-  cone('Cone'),
-  saddle('Saddle'),
-  monkeySaddle('Monkey Saddle'),
-  hillAndHole('Hill and Hole'),
-  canyons('Canyons'),
-  pit('Pit'),
-  volcano('Volcano');
-
-  const _SurfaceType(this.label);
-  final String label;
 }
 
 /// Named light sources the user can toggle.
@@ -159,7 +113,7 @@ class _GzOrderDemoState extends State<GzOrderDemo> {
   final double _eyeR = GzOrderDemo._defaultEyeR;
   double _eyeTheta = GzOrderDemo._defaultEyeTheta;
   double _eyePhi = GzOrderDemo._defaultEyePhi;
-  _SurfaceType _surface = _SurfaceType.splash;
+  SurfaceType _surface = SurfaceType.splash;
   final Set<_LightName> _enabledLights = {_LightName.white};
 
   @override
@@ -186,10 +140,10 @@ class _GzOrderDemoState extends State<GzOrderDemo> {
             children: [
               _buildLightToggles(),
               const SizedBox(height: 8),
-              CompactRadioGroup<_SurfaceType>(
+              CompactRadioGroup<SurfaceType>(
                 label: 'Surface',
                 value: _surface,
-                items: _SurfaceType.values,
+                items: SurfaceType.values,
                 nameOf: (s) => s.label,
                 onChanged: (s) => setState(() => _surface = s),
               ),
@@ -300,15 +254,8 @@ class _GzOrderDemoState extends State<GzOrderDemo> {
 // Painter
 // =============================================================================
 
-/// A light source defined by position and RGB intensity.
-class _LightSource {
-  final double x, y, z;
-  final double ir, ig, ib;
-  const _LightSource(this.x, this.y, this.z, this.ir, this.ig, this.ib);
-}
-
 class _GouraudSurfacePainter extends CustomPainter {
-  final _SurfaceType surface;
+  final SurfaceType surface;
   final double eyeR;
   final double eyeTheta;
   final double eyePhi;
@@ -364,38 +311,38 @@ class _GouraudSurfacePainter extends CustomPainter {
   // Light sources
   // ---------------------------------------------------------------------------
 
-  List<_LightSource> _buildLightSources() {
-    final sources = <_LightSource>[];
+  List<LightSource> _buildLightSources() {
+    final sources = <LightSource>[];
     if (enabledLights.contains(_LightName.white)) {
-      sources.add(const _LightSource(
-        GzOrderDemo._whiteLightX, GzOrderDemo._whiteLightY,
-        GzOrderDemo._whiteLightZ,
-        GzOrderDemo._whiteLightIr, GzOrderDemo._whiteLightIg,
-        GzOrderDemo._whiteLightIb,
+      sources.add(LightSource(
+        position: const Vec3(GzOrderDemo._whiteLightX, GzOrderDemo._whiteLightY,
+            GzOrderDemo._whiteLightZ),
+        r: GzOrderDemo._whiteLightIr, g: GzOrderDemo._whiteLightIg,
+        b: GzOrderDemo._whiteLightIb,
       ));
     }
     if (enabledLights.contains(_LightName.red)) {
-      sources.add(const _LightSource(
-        GzOrderDemo._redLightX, GzOrderDemo._redLightY,
-        GzOrderDemo._redLightZ,
-        GzOrderDemo._redLightIr, GzOrderDemo._redLightIg,
-        GzOrderDemo._redLightIb,
+      sources.add(LightSource(
+        position: const Vec3(GzOrderDemo._redLightX, GzOrderDemo._redLightY,
+            GzOrderDemo._redLightZ),
+        r: GzOrderDemo._redLightIr, g: GzOrderDemo._redLightIg,
+        b: GzOrderDemo._redLightIb,
       ));
     }
     if (enabledLights.contains(_LightName.green)) {
-      sources.add(const _LightSource(
-        GzOrderDemo._greenLightX, GzOrderDemo._greenLightY,
-        GzOrderDemo._greenLightZ,
-        GzOrderDemo._greenLightIr, GzOrderDemo._greenLightIg,
-        GzOrderDemo._greenLightIb,
+      sources.add(LightSource(
+        position: const Vec3(GzOrderDemo._greenLightX, GzOrderDemo._greenLightY,
+            GzOrderDemo._greenLightZ),
+        r: GzOrderDemo._greenLightIr, g: GzOrderDemo._greenLightIg,
+        b: GzOrderDemo._greenLightIb,
       ));
     }
     if (enabledLights.contains(_LightName.blue)) {
-      sources.add(const _LightSource(
-        GzOrderDemo._blueLightX, GzOrderDemo._blueLightY,
-        GzOrderDemo._blueLightZ,
-        GzOrderDemo._blueLightIr, GzOrderDemo._blueLightIg,
-        GzOrderDemo._blueLightIb,
+      sources.add(LightSource(
+        position: const Vec3(GzOrderDemo._blueLightX, GzOrderDemo._blueLightY,
+            GzOrderDemo._blueLightZ),
+        r: GzOrderDemo._blueLightIr, g: GzOrderDemo._blueLightIg,
+        b: GzOrderDemo._blueLightIb,
       ));
     }
     return sources;
@@ -422,89 +369,8 @@ class _GouraudSurfacePainter extends CustomPainter {
     return grid;
   }
 
-  double _yValue(double x, double z) {
-    switch (surface) {
-      case _SurfaceType.splash:
-        final d = sqrt(x * x + z * z);
-        return GzOrderDemo._splashAmplitude *
-            cos(GzOrderDemo._splashCosFreq * d);
-
-      case _SurfaceType.mounds:
-        return GzOrderDemo._moundsAmplitude *
-            (cos(GzOrderDemo._moundsPeriod * x) +
-                cos(GzOrderDemo._moundsPeriod * z));
-
-      case _SurfaceType.bowl:
-        return GzOrderDemo._bowlScale * (x * x + z * z) +
-            GzOrderDemo._bowlOffset;
-
-      case _SurfaceType.ridges:
-        return GzOrderDemo._ridgesAmplitude1 *
-                cos(GzOrderDemo._ridgesPeriod1 * x) +
-            GzOrderDemo._ridgesAmplitude2 *
-                cos(GzOrderDemo._ridgesPeriod2 * z) /
-                (z.abs() / GzOrderDemo._ridgesDampDiv + 1);
-
-      case _SurfaceType.randomRidges:
-        return GzOrderDemo._ridgesAmplitude1 *
-                cos(GzOrderDemo._ridgesPeriod1 * x) +
-            GzOrderDemo._ridgesAmplitude2 *
-                cos(GzOrderDemo._ridgesPeriod2 * z) /
-                (z.abs() / GzOrderDemo._ridgesDampDiv + 1) +
-            GzOrderDemo._randomRidgesNoiseAmp * rng.nextDouble();
-
-      case _SurfaceType.hemisphere:
-        final d = x * x + z * z;
-        if (d >= GzOrderDemo._sphereRadiusSq) return 0;
-        return sqrt(GzOrderDemo._sphereRadiusSq - d);
-
-      case _SurfaceType.holes:
-        final x1 = x + GzOrderDemo._holesHalfOffset;
-        final z1 = z + GzOrderDemo._holesHalfOffset;
-        final x2 = x - GzOrderDemo._holesHalfOffset;
-        final z2 = z - GzOrderDemo._holesHalfOffset;
-        return GzOrderDemo._holesBaseAmplitude -
-            1 / (x1 * x1 + z1 * z1 + GzOrderDemo._holesSmoothing) -
-            1 / (x2 * x2 + z1 * z1 + GzOrderDemo._holesSmoothing) -
-            1 / (x1 * x1 + z2 * z2 + GzOrderDemo._holesSmoothing) -
-            1 / (x2 * x2 + z2 * z2 + GzOrderDemo._holesSmoothing);
-
-      case _SurfaceType.cone:
-        final d = GzOrderDemo._coneScaleFactor *
-            (GzOrderDemo._coneAmplitude - sqrt(x * x + z * z));
-        return max(d, -GzOrderDemo._coneAmplitude);
-
-      case _SurfaceType.saddle:
-        return (x * x - z * z) / GzOrderDemo._saddleDivisor;
-
-      case _SurfaceType.monkeySaddle:
-        final x1 = GzOrderDemo._monkeySaddleInputScale * x;
-        final z1 = GzOrderDemo._monkeySaddleInputScale * z;
-        return (x1 * x1 * x1 / GzOrderDemo._monkeySaddleCubicDiv -
-                x1 * z1 * z1) /
-            GzOrderDemo._monkeySaddleDivisor;
-
-      case _SurfaceType.hillAndHole:
-        return GzOrderDemo._hillHoleNumerator * x / (x * x + z * z + 1);
-
-      case _SurfaceType.canyons:
-        return sin(x * GzOrderDemo._canyonXFreq) *
-            z *
-            z *
-            z /
-            GzOrderDemo._canyonZCubicDiv;
-
-      case _SurfaceType.pit:
-        return GzOrderDemo._pitOffset +
-            (x * x + z * z) / GzOrderDemo._pitQuadDiv +
-            sin(GzOrderDemo._pitSinFreq * sqrt(x * x + z * z)) *
-                GzOrderDemo._pitSinAmp;
-
-      case _SurfaceType.volcano:
-        return -(x * x + z * z - GzOrderDemo._volcanoRadiusSquared).abs() /
-            GzOrderDemo._volcanoDivisor;
-    }
-  }
+  double _yValue(double x, double z) =>
+      evaluateSurface(surface, x, z, rng: rng);
 
   // ---------------------------------------------------------------------------
   // Normals (analytical)
@@ -529,7 +395,7 @@ class _GouraudSurfacePainter extends CustomPainter {
     var nz = 0.0;
 
     switch (surface) {
-      case _SurfaceType.splash:
+      case SurfaceType.splash:
         final d2 = x * x + z * z;
         final d = sqrt(d2);
         if (d > 0) {
@@ -542,7 +408,7 @@ class _GouraudSurfacePainter extends CustomPainter {
           nz = sinFactor * z;
         }
 
-      case _SurfaceType.mounds:
+      case SurfaceType.mounds:
         nx = GzOrderDemo._moundsAmplitude *
             GzOrderDemo._moundsPeriod *
             sin(GzOrderDemo._moundsPeriod * x);
@@ -550,7 +416,7 @@ class _GouraudSurfacePainter extends CustomPainter {
             GzOrderDemo._moundsPeriod *
             sin(GzOrderDemo._moundsPeriod * z);
 
-      case _SurfaceType.hemisphere:
+      case SurfaceType.hemisphere:
         final d = x * x + z * z;
         if (d < GzOrderDemo._sphereRadiusSq) {
           final sq = sqrt(GzOrderDemo._sphereRadiusSq - d);
@@ -558,7 +424,7 @@ class _GouraudSurfacePainter extends CustomPainter {
           nz = z / sq;
         }
 
-      case _SurfaceType.holes:
+      case SurfaceType.holes:
         final x1 = x + GzOrderDemo._holesHalfOffset;
         final z1 = z + GzOrderDemo._holesHalfOffset;
         final x2 = x - GzOrderDemo._holesHalfOffset;
@@ -573,7 +439,7 @@ class _GouraudSurfacePainter extends CustomPainter {
             _holesTerm(z2, x1, z2, s) -
             _holesTerm(z2, x2, z2, s);
 
-      case _SurfaceType.cone:
+      case SurfaceType.cone:
         final d = sqrt(x * x + z * z);
         final yVal = GzOrderDemo._coneScaleFactor *
             (GzOrderDemo._coneAmplitude - d);
@@ -582,11 +448,11 @@ class _GouraudSurfacePainter extends CustomPainter {
           nz = GzOrderDemo._coneScaleFactor * z / d;
         }
 
-      case _SurfaceType.saddle:
+      case SurfaceType.saddle:
         nx = -2 * x / GzOrderDemo._saddleDivisor;
         nz = 2 * z / GzOrderDemo._saddleDivisor;
 
-      case _SurfaceType.monkeySaddle:
+      case SurfaceType.monkeySaddle:
         final x1 = GzOrderDemo._monkeySaddleInputScale * x;
         final z1 = GzOrderDemo._monkeySaddleInputScale * z;
         nx = -(GzOrderDemo._monkeySaddleInputScale * x1 * x1 -
@@ -594,14 +460,14 @@ class _GouraudSurfacePainter extends CustomPainter {
             GzOrderDemo._monkeySaddleDivisor;
         nz = (2 * x1 * z1) / GzOrderDemo._monkeySaddleDivisor;
 
-      case _SurfaceType.hillAndHole:
+      case SurfaceType.hillAndHole:
         final denom = x * x + z * z + 1;
         nx = -(GzOrderDemo._hillHoleNumerator * denom -
                 GzOrderDemo._hillHoleNumerator * x * 2 * x) /
             (denom * denom);
         nz = GzOrderDemo._hillHoleNumerator * x / (denom * denom) * 2 * z;
 
-      case _SurfaceType.canyons:
+      case SurfaceType.canyons:
         nx = -GzOrderDemo._canyonXFreq *
             cos(x * GzOrderDemo._canyonXFreq) *
             z *
@@ -611,7 +477,7 @@ class _GouraudSurfacePainter extends CustomPainter {
         nz = 3 * z * z * sin(x * GzOrderDemo._canyonXFreq) /
             GzOrderDemo._canyonZCubicDiv;
 
-      case _SurfaceType.pit:
+      case SurfaceType.pit:
         final d = sqrt(x * x + z * z);
         if (d > 0) {
           final common = -2.0 / GzOrderDemo._pitQuadDiv -
@@ -626,7 +492,7 @@ class _GouraudSurfacePainter extends CustomPainter {
           nz = -2 * z / GzOrderDemo._pitQuadDiv;
         }
 
-      case _SurfaceType.volcano:
+      case SurfaceType.volcano:
         final r2 = x * x + z * z;
         if ((r2 - GzOrderDemo._volcanoRadiusSquared) < 0) {
           nx = 2 * x / GzOrderDemo._volcanoDivisor;
@@ -636,9 +502,9 @@ class _GouraudSurfacePainter extends CustomPainter {
           nz = -2 * z / GzOrderDemo._volcanoDivisor;
         }
 
-      case _SurfaceType.bowl:
-      case _SurfaceType.ridges:
-      case _SurfaceType.randomRidges:
+      case SurfaceType.bowl:
+      case SurfaceType.ridges:
+      case SurfaceType.randomizedRidges:
         // Use numerical normal for surfaces without clean analytical normals
         // in the VB6 source, or where the VB6 omits them.
         return _numericalNormal(x, z);
@@ -678,7 +544,7 @@ class _GouraudSurfacePainter extends CustomPainter {
   List<List<Color>> _computeVertexColors(
     List<List<(double, double, double)>> grid,
     List<List<(double, double, double)>> normals,
-    List<_LightSource> lights,
+    List<LightSource> lights,
     (double, double, double) eye,
   ) =>
       [
@@ -698,6 +564,13 @@ class _GouraudSurfacePainter extends CustomPainter {
           ],
       ];
 
+  static final _material = Material(
+    ambient: const Vec3(1, 1, 1),
+    diffuse: const Vec3(1, 1, 1),
+    specularK: GzOrderDemo._specularK,
+    specularN: GzOrderDemo._specularN,
+  );
+
   Color _vertexColor(
     double hx,
     double hy,
@@ -705,69 +578,17 @@ class _GouraudSurfacePainter extends CustomPainter {
     double nx,
     double ny,
     double nz,
-    List<_LightSource> lights,
+    List<LightSource> lights,
     (double, double, double) eye,
-  ) {
-    var r = 0.0;
-    var g = 0.0;
-    var b = 0.0;
-
-    for (final light in lights) {
-      // Diffuse reflection: unit vector toward light.
-      var lx = light.x - hx;
-      var ly = light.y - hy;
-      var lz = light.z - hz;
-      final lLen = sqrt(lx * lx + ly * ly + lz * lz);
-      if (lLen == 0) continue;
-      lx /= lLen;
-      ly /= lLen;
-      lz /= lLen;
-
-      final nDotL = nx * lx + ny * ly + nz * lz;
-      if (nDotL <= 0) continue;
-
-      // Diffuse component (material K = 1.0 for all channels).
-      r += light.ir * nDotL;
-      g += light.ig * nDotL;
-      b += light.ib * nDotL;
-
-      // Specular reflection.
-      var vx = eye.$1 - hx;
-      var vy = eye.$2 - hy;
-      var vz = eye.$3 - hz;
-      final vLen = sqrt(vx * vx + vy * vy + vz * vz);
-      if (vLen == 0) continue;
-      vx /= vLen;
-      vy /= vLen;
-      vz /= vLen;
-
-      // Mirror vector R = 2*N*(N.L) - L
-      final rx = 2 * nx * nDotL - lx;
-      final ry = 2 * ny * nDotL - ly;
-      final rz = 2 * nz * nDotL - lz;
-
-      final rDotV = rx * vx + ry * vy + rz * vz;
-      if (rDotV > 0) {
-        final spec = GzOrderDemo._specularK *
-            pow(rDotV, GzOrderDemo._specularN);
-        r += light.ir * spec;
-        g += light.ig * spec;
-        b += light.ib * spec;
-      }
-    }
-
-    // Ambient term.
-    r += GzOrderDemo._ambientLight;
-    g += GzOrderDemo._ambientLight;
-    b += GzOrderDemo._ambientLight;
-
-    return Color.fromARGB(
-      255,
-      r.round().clamp(0, 255),
-      g.round().clamp(0, 255),
-      b.round().clamp(0, 255),
-    );
-  }
+  ) =>
+      computePhongLighting(
+        point: Vec3(hx, hy, hz),
+        normal: Vec3(nx, ny, nz),
+        eye: Vec3(eye.$1, eye.$2, eye.$3),
+        lights: lights,
+        material: _material,
+        ambientIntensity: GzOrderDemo._ambientLight,
+      );
 
   // ---------------------------------------------------------------------------
   // Rendering with Vertices (Gouraud interpolation)

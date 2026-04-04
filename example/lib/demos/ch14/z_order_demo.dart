@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
-import '../../utils.dart';
 import '../../widgets/compact_radio_group.dart';
 
 /// Replicates vb_reference/Ch14/ZOrder.frm — 3D surface plotting with z-order
@@ -28,54 +27,6 @@ class ZOrderDemo extends StatefulWidget {
   static const _gridStep = 0.3;
   static const _gridCount = 33; // -2 * _gridMin / _gridStep ≈ 33.33
 
-  // --- Surface function constants ---
-  static const _splashAmplitude = 0.25;
-  static const _splashCosFreq = 3.0;
-
-  static const _moundsPeriod = 2 * pi / 4;
-  static const _moundsAmplitude = 0.25;
-
-  static const _bowlScale = 0.2;
-  static const _bowlOffset = -5.0;
-
-  static const _ridgesAmplitude1 = 1.0;
-  static const _ridgesPeriod1 = 2 * pi / 16;
-  static const _ridgesAmplitude2 = 2.0;
-  static const _ridgesPeriod2 = 2 * pi / 4;
-  static const _ridgesDampDiv = 3.0;
-
-  static const _randomRidgesNoiseAmp = 0.25;
-
-  static const _holesHalfOffset = -2.5; // _gridMin / 2
-  static const _holesBaseAmplitude = 2.0;
-  static const _holesSmoothing = 0.1;
-
-  static const _coneAmplitude = 2.0;
-  static const _coneScaleFactor = 2.0;
-
-  static const _saddleDivisor = 10.0;
-
-  static const _monkeySaddleInputScale = 1.5;
-  static const _monkeySaddleCubicDiv = 3.0;
-  static const _monkeySaddleDivisor = 50.0;
-
-  static const _hillHoleNumerator = -5.0;
-
-  static const _canyonXFreq = 1.5;
-  static const _canyonZCubicDiv = 30.0;
-
-  static const _pitOffset = -3.0;
-  static const _pitQuadDiv = 10.0;
-  static const _pitSinFreq = 2.0;
-  static const _pitSinAmp = 0.5;
-
-  static const _volcanoRadiusSquared = 9.0;
-  static const _volcanoDivisor = 10.0;
-
-  // Hemisphere sphere radius: (gridMin + 3 * gridStep)^2
-  static const _sphereRadiusSq = (_gridMin + 3 * _gridStep) *
-      (_gridMin + 3 * _gridStep);
-
   // --- Drawing constants ---
   static const _wireframeStrokeWidth = 1.0;
   static const _controlPanelWidth = 180.0;
@@ -88,32 +39,11 @@ class ZOrderDemo extends StatefulWidget {
   State<ZOrderDemo> createState() => _ZOrderDemoState();
 }
 
-/// The 14 mathematical surfaces available for display.
-enum _SurfaceType {
-  splash('Splash'),
-  mounds('Mounds'),
-  bowl('Bowl'),
-  ridges('Ridges'),
-  randomRidges('Randomized Ridges'),
-  hemisphere('Hemisphere'),
-  holes('Holes'),
-  cone('Cone'),
-  saddle('Saddle'),
-  monkeySaddle('Monkey Saddle'),
-  hillAndHole('Hill and Hole'),
-  canyons('Canyons'),
-  pit('Pit'),
-  volcano('Volcano');
-
-  const _SurfaceType(this.label);
-  final String label;
-}
-
 class _ZOrderDemoState extends State<ZOrderDemo> {
   final double _eyeR = ZOrderDemo._defaultEyeR;
   double _eyeTheta = ZOrderDemo._defaultEyeTheta;
   double _eyePhi = ZOrderDemo._defaultEyePhi;
-  _SurfaceType _surface = _SurfaceType.splash;
+  SurfaceType _surface = SurfaceType.splash;
   bool _removeHidden = false;
 
   @override
@@ -140,10 +70,10 @@ class _ZOrderDemoState extends State<ZOrderDemo> {
         children: [
           _buildHiddenCheckbox(),
           const SizedBox(height: 8),
-          CompactRadioGroup<_SurfaceType>(
+          CompactRadioGroup<SurfaceType>(
             label: 'Surface',
             value: _surface,
-            items: _SurfaceType.values,
+            items: SurfaceType.values,
             nameOf: (s) => s.label,
             onChanged: (s) => setState(() => _surface = s),
           ),
@@ -233,7 +163,7 @@ class _ZOrderDemoState extends State<ZOrderDemo> {
 // =============================================================================
 
 class _ZOrderSurfacePainter extends CustomPainter {
-  final _SurfaceType surface;
+  final SurfaceType surface;
   final double eyeR;
   final double eyeTheta;
   final double eyePhi;
@@ -284,87 +214,8 @@ class _ZOrderSurfacePainter extends CustomPainter {
   }
 
   /// Evaluates the surface height Y for given (x, z) coordinates.
-  double _yValue(double x, double z) {
-    switch (surface) {
-      case _SurfaceType.splash:
-        final d = sqrt(x * x + z * z);
-        return ZOrderDemo._splashAmplitude * cos(ZOrderDemo._splashCosFreq * d);
-
-      case _SurfaceType.mounds:
-        return ZOrderDemo._moundsAmplitude *
-            (cos(ZOrderDemo._moundsPeriod * x) +
-                cos(ZOrderDemo._moundsPeriod * z));
-
-      case _SurfaceType.bowl:
-        return ZOrderDemo._bowlScale * (x * x + z * z) + ZOrderDemo._bowlOffset;
-
-      case _SurfaceType.ridges:
-        return ZOrderDemo._ridgesAmplitude1 *
-                cos(ZOrderDemo._ridgesPeriod1 * x) +
-            ZOrderDemo._ridgesAmplitude2 *
-                cos(ZOrderDemo._ridgesPeriod2 * z) /
-                (z.abs() / ZOrderDemo._ridgesDampDiv + 1);
-
-      case _SurfaceType.randomRidges:
-        return ZOrderDemo._ridgesAmplitude1 *
-                cos(ZOrderDemo._ridgesPeriod1 * x) +
-            ZOrderDemo._ridgesAmplitude2 *
-                cos(ZOrderDemo._ridgesPeriod2 * z) /
-                (z.abs() / ZOrderDemo._ridgesDampDiv + 1) +
-            ZOrderDemo._randomRidgesNoiseAmp * rng.nextDouble();
-
-      case _SurfaceType.hemisphere:
-        final d = x * x + z * z;
-        if (d >= ZOrderDemo._sphereRadiusSq) return 0;
-        return sqrt(ZOrderDemo._sphereRadiusSq - d);
-
-      case _SurfaceType.holes:
-        final x1 = x + ZOrderDemo._holesHalfOffset;
-        final z1 = z + ZOrderDemo._holesHalfOffset;
-        final x2 = x - ZOrderDemo._holesHalfOffset;
-        final z2 = z - ZOrderDemo._holesHalfOffset;
-        return ZOrderDemo._holesBaseAmplitude -
-            1 / (x1 * x1 + z1 * z1 + ZOrderDemo._holesSmoothing) -
-            1 / (x2 * x2 + z1 * z1 + ZOrderDemo._holesSmoothing) -
-            1 / (x1 * x1 + z2 * z2 + ZOrderDemo._holesSmoothing) -
-            1 / (x2 * x2 + z2 * z2 + ZOrderDemo._holesSmoothing);
-
-      case _SurfaceType.cone:
-        final d = ZOrderDemo._coneScaleFactor *
-            (ZOrderDemo._coneAmplitude - sqrt(x * x + z * z));
-        return max(d, -ZOrderDemo._coneAmplitude);
-
-      case _SurfaceType.saddle:
-        return (x * x - z * z) / ZOrderDemo._saddleDivisor;
-
-      case _SurfaceType.monkeySaddle:
-        final x1 = ZOrderDemo._monkeySaddleInputScale * x;
-        final z1 = ZOrderDemo._monkeySaddleInputScale * z;
-        return (x1 * x1 * x1 / ZOrderDemo._monkeySaddleCubicDiv -
-                x1 * z1 * z1) /
-            ZOrderDemo._monkeySaddleDivisor;
-
-      case _SurfaceType.hillAndHole:
-        return ZOrderDemo._hillHoleNumerator * x / (x * x + z * z + 1);
-
-      case _SurfaceType.canyons:
-        return sin(x * ZOrderDemo._canyonXFreq) *
-            z *
-            z *
-            z /
-            ZOrderDemo._canyonZCubicDiv;
-
-      case _SurfaceType.pit:
-        return ZOrderDemo._pitOffset +
-            (x * x + z * z) / ZOrderDemo._pitQuadDiv +
-            sin(ZOrderDemo._pitSinFreq * sqrt(x * x + z * z)) *
-                ZOrderDemo._pitSinAmp;
-
-      case _SurfaceType.volcano:
-        return -(x * x + z * z - ZOrderDemo._volcanoRadiusSquared).abs() /
-            ZOrderDemo._volcanoDivisor;
-    }
-  }
+  double _yValue(double x, double z) =>
+      evaluateSurface(surface, x, z);
 
   // ---------------------------------------------------------------------------
   // Projection

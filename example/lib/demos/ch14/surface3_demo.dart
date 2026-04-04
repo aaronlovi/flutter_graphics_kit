@@ -28,38 +28,6 @@ class Surface3Demo extends StatefulWidget {
   static const _domainMax = 5.0;
   static const _gridStep = 0.3;
 
-  // --- Surface function constants ---
-  static const _splashAmplitude = 0.25;
-  static const _splashCosFreq = 3.0;
-  static const _moundsAmplitude = 0.25;
-  static const _moundsPeriod = 2 * pi / 4;
-  static const _bowlScale = 0.2;
-  static const _bowlOffset = -5.0;
-  static const _ridgesAmplitude1 = 1.0;
-  static const _ridgesAmplitude2 = 2.0;
-  static const _ridgesPeriod = 2 * pi / 16;
-  static const _ridgesDamping = 3.0;
-  static const _ridgesDampingOffset = 1.0;
-  static const _randomRidgesNoise = 0.25;
-  static const _holesAmplitude = 2.0;
-  static const _holesSingularityGuard = 0.1;
-  static const _coneAmplitude = 2.0;
-  static const _coneSteepness = 2.0;
-  static const _saddleScale = 10.0;
-  static const _monkeySaddleInputScale = 1.5;
-  static const _monkeySaddleOutputScale = 50.0;
-  static const _monkeySaddleCubicDiv = 3.0;
-  static const _hillHoleNumerator = -5.0;
-  static const _hillHoleSmoothing = 1.0;
-  static const _canyonXFreq = 1.5;
-  static const _canyonZCubeDiv = 30.0;
-  static const _pitOffset = -3.0;
-  static const _pitQuadScale = 10.0;
-  static const _pitSinFreq = 2.0;
-  static const _pitSinAmplitude = 0.5;
-  static const _volcanoRadius = 9.0;
-  static const _volcanoScale = 10.0;
-
   // --- Hemisphere sphere radius offset (grid cells from domain edge) ---
   static const _hemisphereEdgeOffset = 3;
 
@@ -84,28 +52,8 @@ class Surface3Demo extends StatefulWidget {
   State<Surface3Demo> createState() => _Surface3DemoState();
 }
 
-enum _SurfaceType {
-  splash('Splash'),
-  mounds('Mounds'),
-  bowl('Bowl'),
-  ridges('Ridges'),
-  randomRidges('Randomized Ridges'),
-  hemisphere('Hemisphere'),
-  holes('Holes'),
-  cone('Cone'),
-  saddle('Saddle'),
-  monkeySaddle('Monkey Saddle'),
-  hillAndHole('Hill and Hole'),
-  canyons('Canyons'),
-  pit('Pit'),
-  volcano('Volcano');
-
-  const _SurfaceType(this.label);
-  final String label;
-}
-
 class _Surface3DemoState extends State<Surface3Demo> {
-  _SurfaceType _selectedSurface = _SurfaceType.splash;
+  SurfaceType _selectedSurface = SurfaceType.splash;
   double _eyeTheta = Surface3Demo._defaultEyeTheta;
   double _eyePhi = Surface3Demo._defaultEyePhi;
   bool _showData = false;
@@ -147,10 +95,10 @@ class _Surface3DemoState extends State<Surface3Demo> {
             onChanged: (v) => setState(() => _sampleFraction = v),
           ),
           const SizedBox(height: 4),
-          CompactRadioGroup<_SurfaceType>(
+          CompactRadioGroup<SurfaceType>(
             label: 'Surface',
             value: _selectedSurface,
-            items: _SurfaceType.values,
+            items: SurfaceType.values,
             nameOf: (s) => s.label,
             onChanged: (s) => setState(() => _selectedSurface = s),
           ),
@@ -241,7 +189,7 @@ class _Surface3DemoState extends State<Surface3Demo> {
 // ---------------------------------------------------------------------------
 
 class _SurfacePainter extends CustomPainter {
-  final _SurfaceType surfaceType;
+  final SurfaceType surfaceType;
   final double eyeR;
   final double eyeTheta;
   final double eyePhi;
@@ -356,7 +304,8 @@ class _SurfacePainter extends CustomPainter {
     for (var i = 0; i < numSamples; i++) {
       final x = sampleRng.nextDouble() * (xMax - xMin) + xMin;
       final z = sampleRng.nextDouble() * (xMax - xMin) + xMin;
-      final y = _yValue(x, z, sphereRadiusSq, sampleRng);
+      final y = evaluateSurface(surfaceType, x, z,
+          rng: sampleRng, sphereRadiusSquared: sphereRadiusSq);
       points.add((x, y, z));
     }
     return points;
@@ -413,89 +362,6 @@ class _SurfacePainter extends CustomPainter {
     });
 
     return (grid, numX, numZ);
-  }
-
-  double _yValue(double x, double z, double sphereRadiusSq, Random r) {
-    switch (surfaceType) {
-      case _SurfaceType.splash:
-        final d = sqrt(x * x + z * z);
-        return Surface3Demo._splashAmplitude *
-            cos(Surface3Demo._splashCosFreq * d);
-
-      case _SurfaceType.mounds:
-        return Surface3Demo._moundsAmplitude *
-            (cos(Surface3Demo._moundsPeriod * x) +
-                cos(Surface3Demo._moundsPeriod * z));
-
-      case _SurfaceType.bowl:
-        return Surface3Demo._bowlScale * (x * x + z * z) +
-            Surface3Demo._bowlOffset;
-
-      case _SurfaceType.ridges:
-        return Surface3Demo._ridgesAmplitude1 *
-                cos(Surface3Demo._ridgesPeriod * x) +
-            Surface3Demo._ridgesAmplitude2 *
-                cos(Surface3Demo._moundsPeriod * z) /
-                (z.abs() / Surface3Demo._ridgesDamping + Surface3Demo._ridgesDampingOffset);
-
-      case _SurfaceType.randomRidges:
-        return Surface3Demo._ridgesAmplitude1 *
-                cos(Surface3Demo._ridgesPeriod * x) +
-            Surface3Demo._ridgesAmplitude2 *
-                cos(Surface3Demo._moundsPeriod * z) /
-                (z.abs() / Surface3Demo._ridgesDamping + Surface3Demo._ridgesDampingOffset) +
-            Surface3Demo._randomRidgesNoise * r.nextDouble();
-
-      case _SurfaceType.hemisphere:
-        final d = x * x + z * z;
-        if (d >= sphereRadiusSq) return 0;
-        return sqrt(sphereRadiusSq - d);
-
-      case _SurfaceType.holes:
-        const halfMin = Surface3Demo._domainMin / 2;
-        final x1 = x + halfMin;
-        final z1 = z + halfMin;
-        final x2 = x - halfMin;
-        final z2 = z - halfMin;
-        return Surface3Demo._holesAmplitude -
-            1 / (x1 * x1 + z1 * z1 + Surface3Demo._holesSingularityGuard) -
-            1 / (x2 * x2 + z1 * z1 + Surface3Demo._holesSingularityGuard) -
-            1 / (x1 * x1 + z2 * z2 + Surface3Demo._holesSingularityGuard) -
-            1 / (x2 * x2 + z2 * z2 + Surface3Demo._holesSingularityGuard);
-
-      case _SurfaceType.cone:
-        final d = Surface3Demo._coneSteepness *
-            (Surface3Demo._coneAmplitude - sqrt(x * x + z * z));
-        return max(d, -Surface3Demo._coneAmplitude);
-
-      case _SurfaceType.saddle:
-        return (x * x - z * z) / Surface3Demo._saddleScale;
-
-      case _SurfaceType.monkeySaddle:
-        final x1 = Surface3Demo._monkeySaddleInputScale * x;
-        final z1 = Surface3Demo._monkeySaddleInputScale * z;
-        return (x1 * x1 * x1 / Surface3Demo._monkeySaddleCubicDiv -
-                x1 * z1 * z1) /
-            Surface3Demo._monkeySaddleOutputScale;
-
-      case _SurfaceType.hillAndHole:
-        return Surface3Demo._hillHoleNumerator * x /
-            (x * x + z * z + Surface3Demo._hillHoleSmoothing);
-
-      case _SurfaceType.canyons:
-        return sin(x * Surface3Demo._canyonXFreq) * z * z * z /
-            Surface3Demo._canyonZCubeDiv;
-
-      case _SurfaceType.pit:
-        return Surface3Demo._pitOffset +
-            (x * x + z * z) / Surface3Demo._pitQuadScale +
-            sin(Surface3Demo._pitSinFreq * sqrt(x * x + z * z)) *
-                Surface3Demo._pitSinAmplitude;
-
-      case _SurfaceType.volcano:
-        return -(x * x + z * z - Surface3Demo._volcanoRadius).abs() /
-            Surface3Demo._volcanoScale;
-    }
   }
 
   @override

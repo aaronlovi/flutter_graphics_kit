@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Material;
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
@@ -34,14 +34,14 @@ class GouraudDemo extends StatefulWidget {
   static const _ambientCoefficient = 1.0;
 
   // --- Light source definitions ---
-  static const _whiteLightSrc =
-      _LightSource(-300, 500, 1000, 200, 200, 200);
-  static const _redLightSrc =
-      _LightSource(-200, 200, 1000, 200, 0, 0);
-  static const _greenLightSrc =
-      _LightSource(300, -500, 300, 0, 200, 0);
-  static const _blueLightSrc =
-      _LightSource(1000, 300, -300, 0, 0, 200);
+  static final _whiteLightSrc =
+      LightSource(position: const Vec3(-300, 500, 1000), r: 200, g: 200, b: 200);
+  static final _redLightSrc =
+      LightSource(position: const Vec3(-200, 200, 1000), r: 200, g: 0, b: 0);
+  static final _greenLightSrc =
+      LightSource(position: const Vec3(300, -500, 300), r: 0, g: 200, b: 0);
+  static final _blueLightSrc =
+      LightSource(position: const Vec3(1000, 300, -300), r: 0, g: 0, b: 200);
 
   // --- Drawing ---
   static const _controlPanelWidth = 180.0;
@@ -49,9 +49,6 @@ class GouraudDemo extends StatefulWidget {
   static const _hintColor = Color(0xFF666666);
   static const _marginFraction = 0.05;
   static const _pixelScale = 100.0;
-  static const _reflectionVectorScale = 2.0;
-  static const _maxColorChannel = 255;
-
   @override
   State<GouraudDemo> createState() => _GouraudDemoState();
 }
@@ -65,13 +62,6 @@ enum _SphereDetail {
   const _SphereDetail(this.label, this.divisions);
   final String label;
   final int divisions;
-}
-
-/// A point light source with position and RGB intensity.
-class _LightSource {
-  final double x, y, z;
-  final int ir, ig, ib;
-  const _LightSource(this.x, this.y, this.z, this.ir, this.ig, this.ib);
 }
 
 class _GouraudDemoState extends State<GouraudDemo> {
@@ -193,7 +183,7 @@ class _GouraudDemoState extends State<GouraudDemo> {
     ),
   );
 
-  List<_LightSource> get _activeLights => [
+  List<LightSource> get _activeLights => [
     if (_whiteLightOn) GouraudDemo._whiteLightSrc,
     if (_redLightOn) GouraudDemo._redLightSrc,
     if (_greenLightOn) GouraudDemo._greenLightSrc,
@@ -235,7 +225,7 @@ class _GouraudPainter extends CustomPainter {
   final double eyeR;
   final double eyeTheta;
   final double eyePhi;
-  final List<_LightSource> lights;
+  final List<LightSource> lights;
 
   const _GouraudPainter({
     required this.detail,
@@ -259,7 +249,7 @@ class _GouraudPainter extends CustomPainter {
       oldDelegate.eyePhi != eyePhi ||
       !_lightsEqual(oldDelegate.lights, lights);
 
-  bool _lightsEqual(List<_LightSource> a, List<_LightSource> b) {
+  bool _lightsEqual(List<LightSource> a, List<LightSource> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (!identical(a[i], b[i])) return false;
@@ -320,7 +310,7 @@ class _GouraudPainter extends CustomPainter {
     return facets;
   }
 
-  _Vec3 _sphereVertex(double radius, double theta, double phi) => _Vec3(
+  Vec3 _sphereVertex(double radius, double theta, double phi) => Vec3(
     radius * cos(phi) * cos(theta),
     radius * sin(phi),
     radius * cos(phi) * sin(theta),
@@ -444,92 +434,44 @@ class _GouraudPainter extends CustomPainter {
   /// Computes the Gouraud colour at a vertex using diffuse + specular +
   /// ambient lighting, matching the VB6 CalculateSurfaceColor function.
   Color _calculateVertexColor(
-    _Vec3 point,
-    _Vec3 normal,
+    Vec3 point,
+    Vec3 normal,
     double eyeX,
     double eyeY,
     double eyeZ,
-  ) {
-    var r = 0.0;
-    var g = 0.0;
-    var b = 0.0;
+  ) =>
+      computePhongLighting(
+        point: point,
+        normal: normal,
+        eye: Vec3(eyeX, eyeY, eyeZ),
+        lights: lights,
+        material: _material,
+        ambientIntensity: GouraudDemo._ambientLight.toDouble(),
+      );
 
-    for (final light in lights) {
-      // Unit vector towards the light.
-      var lx = light.x - point.x;
-      var ly = light.y - point.y;
-      var lz = light.z - point.z;
-      final lLen = sqrt(lx * lx + ly * ly + lz * lz);
-      lx /= lLen;
-      ly /= lLen;
-      lz /= lLen;
-
-      final nDotL = normal.x * lx + normal.y * ly + normal.z * lz;
-      if (nDotL <= 0) continue;
-
-      // Diffuse component.
-      r += light.ir * GouraudDemo._diffuseCoefficient * nDotL;
-      g += light.ig * GouraudDemo._diffuseCoefficient * nDotL;
-      b += light.ib * GouraudDemo._diffuseCoefficient * nDotL;
-
-      // Specular component (Phong reflection model).
-      var vx = eyeX - point.x;
-      var vy = eyeY - point.y;
-      var vz = eyeZ - point.z;
-      final vLen = sqrt(vx * vx + vy * vy + vz * vz);
-      vx /= vLen;
-      vy /= vLen;
-      vz /= vLen;
-
-      // Mirror vector R = 2 * N * (N . L) - L.
-      final rx = GouraudDemo._reflectionVectorScale * normal.x * nDotL - lx;
-      final ry = GouraudDemo._reflectionVectorScale * normal.y * nDotL - ly;
-      final rz = GouraudDemo._reflectionVectorScale * normal.z * nDotL - lz;
-
-      final rDotV = rx * vx + ry * vy + rz * vz;
-      if (rDotV > 0) {
-        final specular =
-            GouraudDemo._specularK * pow(rDotV, GouraudDemo._specularN);
-        r += light.ir * specular;
-        g += light.ig * specular;
-        b += light.ib * specular;
-      }
-    }
-
-    // Add ambient.
-    r += GouraudDemo._ambientLight * GouraudDemo._ambientCoefficient;
-    g += GouraudDemo._ambientLight * GouraudDemo._ambientCoefficient;
-    b += GouraudDemo._ambientLight * GouraudDemo._ambientCoefficient;
-
-    return Color.fromARGB(
-      GouraudDemo._maxColorChannel,
-      r.round().clamp(0, GouraudDemo._maxColorChannel),
-      g.round().clamp(0, GouraudDemo._maxColorChannel),
-      b.round().clamp(0, GouraudDemo._maxColorChannel),
-    );
-  }
+  static final _material = Material(
+    ambient: const Vec3(
+      GouraudDemo._ambientCoefficient,
+      GouraudDemo._ambientCoefficient,
+      GouraudDemo._ambientCoefficient,
+    ),
+    diffuse: const Vec3(
+      GouraudDemo._diffuseCoefficient,
+      GouraudDemo._diffuseCoefficient,
+      GouraudDemo._diffuseCoefficient,
+    ),
+    specularK: GouraudDemo._specularK,
+    specularN: GouraudDemo._specularN.toDouble(),
+  );
 }
 
 // =============================================================================
 // Data classes
 // =============================================================================
 
-/// Simple 3D vector.
-class _Vec3 {
-  final double x, y, z;
-  const _Vec3(this.x, this.y, this.z);
-
-  /// Returns a unit-length version of this vector.
-  _Vec3 get normalized {
-    final len = sqrt(x * x + y * y + z * z);
-    if (len == 0) return this;
-    return _Vec3(x / len, y / len, z / len);
-  }
-}
-
 /// A triangular facet with world-space vertices and unit normals.
 class _Facet {
-  final List<_Vec3> vertices;
-  final List<_Vec3> normals;
+  final List<Vec3> vertices;
+  final List<Vec3> normals;
   const _Facet({required this.vertices, required this.normals});
 }

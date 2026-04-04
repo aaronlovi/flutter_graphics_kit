@@ -212,11 +212,11 @@ class _TransDemoState extends State<TransDemo> {
   List<Segment3D> _buildSurface() {
     final curvePoints = _createCurve();
     final transforms = _createTransformations();
-    return _sweepCurve(curvePoints, transforms);
+    return sweepCurve(curve: curvePoints, transforms: transforms);
   }
 
-  /// Creates the 2D profile curve as a list of 3D points (in the XZ plane).
-  List<(double, double, double)> _createCurve() {
+  /// Creates the 2D profile curve as (x, z) pairs in the XZ plane.
+  List<(double, double)> _createCurve() {
     switch (_selectedCurve) {
       case _CurveShape.lineSegment:
         return _curveLineSegment();
@@ -239,98 +239,98 @@ class _TransDemoState extends State<TransDemo> {
     }
   }
 
-  List<(double, double, double)> _curveLineSegment() => [
-    (-TransDemo._lineExtent, 0, 0),
-    (TransDemo._lineExtent, 0, 0),
+  List<(double, double)> _curveLineSegment() => [
+    (-TransDemo._lineExtent, 0),
+    (TransDemo._lineExtent, 0),
   ];
 
-  List<(double, double, double)> _curveSquare() {
+  List<(double, double)> _curveSquare() {
     const e = TransDemo._squareExtent;
-    return [(-e, 0, -e), (-e, 0, e), (e, 0, e), (e, 0, -e), (-e, 0, -e)];
+    return [(-e, -e), (-e, e), (e, e), (e, -e), (-e, -e)];
   }
 
-  List<(double, double, double)> _curveOffCenterSquare() {
+  List<(double, double)> _curveOffCenterSquare() {
     const lo = TransDemo._offSquareMin;
     const hi = TransDemo._offSquareMax;
-    return [(lo, 0, lo), (lo, 0, hi), (hi, 0, hi), (hi, 0, lo), (lo, 0, lo)];
+    return [(lo, lo), (lo, hi), (hi, hi), (hi, lo), (lo, lo)];
   }
 
-  List<(double, double, double)> _curveCircle() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveCircle() {
+    final points = <(double, double)>[];
     const r = TransDemo._circleRadius;
     const steps = TransDemo._circleSegments;
     final dTheta = 2 * pi / steps;
     for (var i = 0; i < steps; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r * sin(theta)));
+      points.add((r * cos(theta), r * sin(theta)));
     }
-    points.add((r, 0.0, 0.0)); // close
+    points.add((r, 0.0)); // close
     return points;
   }
 
-  List<(double, double, double)> _curveOffCenterCircle() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveOffCenterCircle() {
+    final points = <(double, double)>[];
     const r = TransDemo._offCircleRadius;
     const offset = TransDemo._offCircleOffset;
     const steps = TransDemo._circleSegments;
     final dTheta = 2 * pi / steps;
     for (var i = 0; i < steps; i++) {
       final theta = i * dTheta;
-      points.add((offset + r * cos(theta), 0.0, offset + r * sin(theta)));
+      points.add((offset + r * cos(theta), offset + r * sin(theta)));
     }
-    points.add((offset + r, 0.0, offset)); // close
+    points.add((offset + r, offset)); // close
     return points;
   }
 
-  List<(double, double, double)> _curveStar() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveStar() {
+    final points = <(double, double)>[];
     const rOuter = TransDemo._starOuterRadius;
     const rInner = TransDemo._starInnerRadius;
     const n = TransDemo._starPoints;
     final dTheta = 2 * pi / n / 2;
     var theta = pi;
     for (var i = 0; i < n; i++) {
-      points.add((rOuter * cos(theta), 0.0, rOuter * sin(theta)));
+      points.add((rOuter * cos(theta), rOuter * sin(theta)));
       theta += dTheta;
-      points.add((rInner * cos(theta), 0.0, rInner * sin(theta)));
+      points.add((rInner * cos(theta), rInner * sin(theta)));
       theta += dTheta;
     }
-    points.add((rOuter * cos(pi), 0.0, rOuter * sin(pi))); // close
+    points.add((rOuter * cos(pi), rOuter * sin(pi))); // close
     return points;
   }
 
-  List<(double, double, double)> _curveSemicircle() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveSemicircle() {
+    final points = <(double, double)>[];
     const r = TransDemo._semicircleRadius;
     const steps = TransDemo._circleSegments ~/ 2; // half circle
     final dTheta = pi / steps;
     for (var i = 0; i <= steps; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r * sin(theta)));
+      points.add((r * cos(theta), r * sin(theta)));
     }
     return points;
   }
 
-  List<(double, double, double)> _curveHexagon() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveHexagon() {
+    final points = <(double, double)>[];
     const r = TransDemo._hexagonRadius;
     const sides = TransDemo._hexagonSides;
     final dTheta = 2 * pi / sides;
     for (var i = 0; i <= sides; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r * sin(theta)));
+      points.add((r * cos(theta), r * sin(theta)));
     }
     return points;
   }
 
-  List<(double, double, double)> _curveOffCenterHexagon() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveOffCenterHexagon() {
+    final points = <(double, double)>[];
     const r = TransDemo._offHexRadius;
     const sides = TransDemo._hexagonSides;
     final dTheta = 2 * pi / sides;
     for (var i = 0; i <= sides; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r + r * sin(theta)));
+      points.add((r * cos(theta), r + r * sin(theta)));
     }
     return points;
   }
@@ -450,64 +450,4 @@ class _TransDemoState extends State<TransDemo> {
     return result;
   }
 
-  // ---------------------------------------------------------------------------
-  // Sweep algorithm
-  // ---------------------------------------------------------------------------
-
-  /// Sweeps the curve through the transformations, connecting successive copies
-  /// with lateral segments to form a wireframe surface.
-  ///
-  /// This replicates the VB6 Transformed3d.Transform method:
-  /// 1. Draw the original curve.
-  /// 2. For each transformation, apply it cumulatively to the curve points.
-  /// 3. Draw the transformed curve and connect it to the previous copy.
-  List<Segment3D> _sweepCurve(
-    List<(double, double, double)> curvePoints,
-    List<Matrix4x4> transforms,
-  ) {
-    if (curvePoints.length < 2) return [];
-
-    final segments = <Segment3D>[];
-
-    // Draw the original curve.
-    for (var j = 0; j < curvePoints.length - 1; j++) {
-      final (x1, y1, z1) = curvePoints[j];
-      final (x2, y2, z2) = curvePoints[j + 1];
-      segments.add(Segment3D(x1, y1, z1, x2, y2, z2));
-    }
-
-    // Working copy of current (cumulatively transformed) points.
-    // VB6 applies each transformation to the *original* coords cumulatively:
-    // trans[i].M is applied to coord, storing into trans. Then the next
-    // transformation is applied to coord again (not trans). So each transform
-    // is independent, not cumulative. The curve at step i = transform_i(original).
-    var prevPoints = List<(double, double, double)>.from(curvePoints);
-
-    for (final mat in transforms) {
-      final newPoints = <(double, double, double)>[];
-      for (final (ox, oy, oz) in curvePoints) {
-        newPoints.add(mat.apply3d(ox, oy, oz));
-      }
-
-      // Connect previous curve to new curve (lateral segments) and draw
-      // the new curve segments.
-      for (var j = 0; j < curvePoints.length; j++) {
-        final (px, py, pz) = prevPoints[j];
-        final (nx, ny, nz) = newPoints[j];
-        // Lateral connector from previous to new.
-        segments.add(Segment3D(px, py, pz, nx, ny, nz));
-      }
-
-      // Draw the new curve.
-      for (var j = 0; j < newPoints.length - 1; j++) {
-        final (x1, y1, z1) = newPoints[j];
-        final (x2, y2, z2) = newPoints[j + 1];
-        segments.add(Segment3D(x1, y1, z1, x2, y2, z2));
-      }
-
-      prevPoints = newPoints;
-    }
-
-    return segments;
-  }
 }

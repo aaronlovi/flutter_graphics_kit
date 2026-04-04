@@ -194,63 +194,31 @@ class _ExtrudeDemoState extends State<ExtrudeDemo> {
 // Extrusion geometry builder
 // ---------------------------------------------------------------------------
 
-/// Generates the extruded wireframe by sweeping curve points along path points.
-/// Returns a list of [Segment3D] ready for projection.
+/// Converts path points to translation transforms and sweeps the curve using
+/// the library's [sweepCurve].
 List<Segment3D> _buildExtrusion(
-  List<(double, double, double)> curvePoints,
+  List<(double, double)> curvePoints,
   List<(double, double, double)> pathPoints,
 ) {
-  final segments = <Segment3D>[];
+  if (pathPoints.length < 2) return [];
 
   final (px0, py0, pz0) = pathPoints[0];
 
-  // Draw translated copies of the curve at each path point.
-  for (final (px, py, pz) in pathPoints) {
-    final xoff = px - px0;
-    final yoff = py - py0;
-    final zoff = pz - pz0;
-
-    for (var j = 0; j < curvePoints.length - 1; j++) {
-      final (cx1, cy1, cz1) = curvePoints[j];
-      final (cx2, cy2, cz2) = curvePoints[j + 1];
-      segments.add(Segment3D(
-        cx1 + xoff, cy1 + yoff, cz1 + zoff,
-        cx2 + xoff, cy2 + yoff, cz2 + zoff,
-      ));
-    }
-  }
-
-  // Draw connecting segments along the path for each curve point.
-  var prevXoff = 0.0;
-  var prevYoff = 0.0;
-  var prevZoff = 0.0;
-
+  // Convert path offsets (relative to first point) to translation matrices.
+  final transforms = <Matrix4x4>[];
   for (var i = 1; i < pathPoints.length; i++) {
     final (px, py, pz) = pathPoints[i];
-    final xoff = px - px0;
-    final yoff = py - py0;
-    final zoff = pz - pz0;
-
-    for (final (cx, cy, cz) in curvePoints) {
-      segments.add(Segment3D(
-        cx + prevXoff, cy + prevYoff, cz + prevZoff,
-        cx + xoff, cy + yoff, cz + zoff,
-      ));
-    }
-
-    prevXoff = xoff;
-    prevYoff = yoff;
-    prevZoff = zoff;
+    transforms.add(Matrix4x4.translate(px - px0, py - py0, pz - pz0));
   }
 
-  return segments;
+  return sweepCurve(curve: curvePoints, transforms: transforms);
 }
 
 // ---------------------------------------------------------------------------
 // Curve generators
 // ---------------------------------------------------------------------------
 
-List<(double, double, double)> _buildCurvePoints(_CurveShape shape) {
+List<(double, double)> _buildCurvePoints(_CurveShape shape) {
   switch (shape) {
     case _CurveShape.square:
       return _buildSquareCurve();
@@ -269,46 +237,46 @@ List<(double, double, double)> _buildCurvePoints(_CurveShape shape) {
   }
 }
 
-List<(double, double, double)> _buildSquareCurve() {
+List<(double, double)> _buildSquareCurve() {
   const e = ExtrudeDemo._curveSquareExtent;
-  return [(-e, 0, -e), (-e, 0, e), (e, 0, e), (e, 0, -e), (-e, 0, -e)];
+  return [(-e, -e), (-e, e), (e, e), (e, -e), (-e, -e)];
 }
 
-List<(double, double, double)> _buildRectangleCurve() {
+List<(double, double)> _buildRectangleCurve() {
   const w = ExtrudeDemo._curveRectWidth;
   const h = ExtrudeDemo._curveRectHeight;
-  return [(-w, 0, -h), (-w, 0, h), (w, 0, h), (w, 0, -h), (-w, 0, -h)];
+  return [(-w, -h), (-w, h), (w, h), (w, -h), (-w, -h)];
 }
 
-List<(double, double, double)> _buildSemicircleCurve() {
+List<(double, double)> _buildSemicircleCurve() {
   const r = ExtrudeDemo._curveSemiCircleRadius;
   const dtheta = ExtrudeDemo._fineAngleStep;
-  final points = <(double, double, double)>[(r, 0, 0)];
+  final points = <(double, double)>[(r, 0)];
   for (var theta = dtheta; theta <= pi; theta += dtheta) {
-    points.add((r * cos(theta), 0, r * sin(theta)));
+    points.add((r * cos(theta), r * sin(theta)));
   }
   return points;
 }
 
-List<(double, double, double)> _buildCircleCurve(double r, double dtheta) {
-  final points = <(double, double, double)>[(r, 0, 0)];
+List<(double, double)> _buildCircleCurve(double r, double dtheta) {
+  final points = <(double, double)>[(r, 0)];
   for (var theta = dtheta;
       theta <= 2 * pi - dtheta + ExtrudeDemo._circleLoopEpsilon;
       theta += dtheta) {
-    points.add((r * cos(theta), 0, r * sin(theta)));
+    points.add((r * cos(theta), r * sin(theta)));
   }
-  points.add((r, 0, 0));
+  points.add((r, 0));
   return points;
 }
 
-List<(double, double, double)> _buildSineWaveCurve() {
+List<(double, double)> _buildSineWaveCurve() {
   const r = ExtrudeDemo._curveSineAmplitude;
   const dtheta = ExtrudeDemo._fineAngleStep;
-  final points = <(double, double, double)>[];
+  final points = <(double, double)>[];
   for (var theta = ExtrudeDemo._sineWaveStartAngle;
       theta <= ExtrudeDemo._sineWaveEndAngle;
       theta += dtheta) {
-    points.add((r * sin(theta), 0, ExtrudeDemo._curveSineTScale * theta));
+    points.add((r * sin(theta), ExtrudeDemo._curveSineTScale * theta));
   }
   return points;
 }

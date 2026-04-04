@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Material;
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
@@ -267,14 +267,6 @@ class _Solid3D {
   _Solid3D({required this.faces});
 }
 
-/// A positional light source in world space.
-class _LightSource {
-  final double x, y, z;
-  final int r, g, b;
-
-  const _LightSource(this.x, this.y, this.z, this.r, this.g, this.b);
-}
-
 // =============================================================================
 // Painter
 // =============================================================================
@@ -422,32 +414,32 @@ class _LitSolidPainter extends CustomPainter {
   // Lighting
   // ---------------------------------------------------------------------------
 
-  List<_LightSource> _buildLights() {
-    final lights = <_LightSource>[];
-    final intensity = Light3Demo._lightIntensity;
+  List<LightSource> _buildLights() {
+    final lights = <LightSource>[];
+    final i = Light3Demo._lightIntensity.toDouble();
 
     if (whiteLight) {
-      lights.add(_LightSource(
-        _whiteLightPos.$1, _whiteLightPos.$2, _whiteLightPos.$3,
-        intensity, intensity, intensity,
+      lights.add(LightSource(
+        position: Vec3(_whiteLightPos.$1, _whiteLightPos.$2, _whiteLightPos.$3),
+        r: i, g: i, b: i,
       ));
     }
     if (redLight) {
-      lights.add(_LightSource(
-        _redLightPos.$1, _redLightPos.$2, _redLightPos.$3,
-        intensity, 0, 0,
+      lights.add(LightSource(
+        position: Vec3(_redLightPos.$1, _redLightPos.$2, _redLightPos.$3),
+        r: i, g: 0, b: 0,
       ));
     }
     if (greenLight) {
-      lights.add(_LightSource(
-        _greenLightPos.$1, _greenLightPos.$2, _greenLightPos.$3,
-        0, intensity, 0,
+      lights.add(LightSource(
+        position: Vec3(_greenLightPos.$1, _greenLightPos.$2, _greenLightPos.$3),
+        r: 0, g: i, b: 0,
       ));
     }
     if (blueLight) {
-      lights.add(_LightSource(
-        _blueLightPos.$1, _blueLightPos.$2, _blueLightPos.$3,
-        0, 0, intensity,
+      lights.add(LightSource(
+        position: Vec3(_blueLightPos.$1, _blueLightPos.$2, _blueLightPos.$3),
+        r: 0, g: 0, b: i,
       ));
     }
 
@@ -467,54 +459,21 @@ class _LitSolidPainter extends CustomPainter {
   }
 
   /// Computes the color of a face based on ambient + diffuse lighting.
-  Color _computeFaceColor(_Face3D face, List<_LightSource> lights) {
-    final ambient = Light3Demo._ambientIntensity;
-    var totalR = ambient * face.ambientR;
-    var totalG = ambient * face.ambientG;
-    var totalB = ambient * face.ambientB;
-
+  Color _computeFaceColor(_Face3D face, List<LightSource> lights) {
     final c = face.centroid;
     final n = face.normal;
-    final nLen = sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
-    if (nLen == 0) {
-      return Color.fromARGB(
-        255,
-        totalR.round().clamp(0, 255),
-        totalG.round().clamp(0, 255),
-        totalB.round().clamp(0, 255),
-      );
-    }
-
-    final nx = n.x / nLen;
-    final ny = n.y / nLen;
-    final nz = n.z / nLen;
-
-    for (final light in lights) {
-      // Vector from face to light.
-      final lx = light.x - c.x;
-      final ly = light.y - c.y;
-      final lz = light.z - c.z;
-      final lLen = sqrt(lx * lx + ly * ly + lz * lz);
-      if (lLen == 0) continue;
-
-      // Cosine of angle between normal and light direction.
-      final cosAngle = (nx * lx + ny * ly + nz * lz) / lLen;
-      if (cosAngle <= 0) continue;
-
-      // Distance attenuation: intensity falls off as 1 / (1 + dist/Kdist).
-      // Approximate Kdist from face distance to light.
-      final attenuation = cosAngle;
-
-      totalR += attenuation * light.r * face.diffuseR;
-      totalG += attenuation * light.g * face.diffuseG;
-      totalB += attenuation * light.b * face.diffuseB;
-    }
-
-    return Color.fromARGB(
-      255,
-      totalR.round().clamp(0, 255),
-      totalG.round().clamp(0, 255),
-      totalB.round().clamp(0, 255),
+    return computePhongLighting(
+      point: Vec3(c.x, c.y, c.z),
+      normal: Vec3(n.x, n.y, n.z),
+      eye: Vec3.zero, // unused when specularK == 0
+      lights: lights,
+      material: Material(
+        ambient: Vec3(face.ambientR, face.ambientG, face.ambientB),
+        diffuse: Vec3(face.diffuseR, face.diffuseG, face.diffuseB),
+        specularK: 0,
+        specularN: 1,
+      ),
+      ambientIntensity: Light3Demo._ambientIntensity.toDouble(),
     );
   }
 
@@ -595,403 +554,67 @@ class _LitSolidPainter extends CustomPainter {
   // Solid generators
   // ---------------------------------------------------------------------------
 
-  _Solid3D _tetrahedron(double cx, double cy, double cz, double scale) {
-    final s = sqrt(6.0) * scale;
-    final a = s / sqrt(3.0);
-    final b = -a / 2;
-    final c = a * sqrt(2.0) - 1;
-    final d = s / 2;
-
+  /// Converts a [SolidGeometry] into a [_Solid3D], applying optional uniform
+  /// [scale] and offset, with the given diffuse/ambient coefficients.
+  _Solid3D _fromGeometry(
+    SolidGeometry geometry, {
+    double scale = 1.0,
+    double cx = 0.0,
+    double cy = 0.0,
+    double cz = 0.0,
+    double diffR = 1,
+    double diffG = 1,
+    double diffB = 1,
+  }) {
+    final verts = geometry.vertices;
     return _Solid3D(
       faces: [
-        _face3(
-          cx, cy + c, cz,
-          cx + a, cy - 1, cz,
-          cx + b, cy - 1, cz - d,
-          diffR: 1, diffG: 0.5, diffB: 0.5,
-        ),
-        _face3(
-          cx, cy + c, cz,
-          cx + b, cy - 1, cz - d,
-          cx + b, cy - 1, cz + d,
-          diffR: 1, diffG: 0.5, diffB: 0.5,
-        ),
-        _face3(
-          cx, cy + c, cz,
-          cx + b, cy - 1, cz + d,
-          cx + a, cy - 1, cz,
-          diffR: 1, diffG: 0.5, diffB: 0.5,
-        ),
-        _face3(
-          cx + a, cy - 1, cz,
-          cx + b, cy - 1, cz + d,
-          cx + b, cy - 1, cz - d,
-          diffR: 1, diffG: 0.5, diffB: 0.5,
-        ),
+        for (final face in geometry.faces)
+          _faceN(
+            [
+              for (final i in face)
+                _Point3(cx + verts[i].x * scale, cy + verts[i].y * scale,
+                    cz + verts[i].z * scale),
+            ],
+            diffR: diffR, diffG: diffG, diffB: diffB,
+          ),
       ],
     );
   }
 
-  _Solid3D _cube(double cx, double cy, double cz, double scale) {
-    final s2 = scale / 2;
-    const dr = 0.5;
-    const dg = 1.0;
-    const db = 0.5;
+  _Solid3D _tetrahedron(double cx, double cy, double cz, double scale) =>
+      _fromGeometry(buildTetrahedron(),
+          scale: scale, cx: cx, cy: cy, cz: cz,
+          diffR: 1, diffG: 0.5, diffB: 0.5);
 
-    return _Solid3D(
-      faces: [
-        // Top
-        _face4(
-          cx + s2, cy + s2, cz + s2,
-          cx + s2, cy + s2, cz - s2,
-          cx - s2, cy + s2, cz - s2,
-          cx - s2, cy + s2, cz + s2,
-          diffR: dr, diffG: dg, diffB: db,
-        ),
-        // Positive X
-        _face4(
-          cx + s2, cy + s2, cz + s2,
-          cx + s2, cy - s2, cz + s2,
-          cx + s2, cy - s2, cz - s2,
-          cx + s2, cy + s2, cz - s2,
-          diffR: dr, diffG: dg, diffB: db,
-        ),
-        // Positive Z
-        _face4(
-          cx + s2, cy + s2, cz + s2,
-          cx - s2, cy + s2, cz + s2,
-          cx - s2, cy - s2, cz + s2,
-          cx + s2, cy - s2, cz + s2,
-          diffR: dr, diffG: dg, diffB: db,
-        ),
-        // Negative X
-        _face4(
-          cx - s2, cy - s2, cz - s2,
-          cx - s2, cy - s2, cz + s2,
-          cx - s2, cy + s2, cz + s2,
-          cx - s2, cy + s2, cz - s2,
-          diffR: dr, diffG: dg, diffB: db,
-        ),
-        // Negative Z
-        _face4(
-          cx - s2, cy - s2, cz - s2,
-          cx - s2, cy + s2, cz - s2,
-          cx + s2, cy + s2, cz - s2,
-          cx + s2, cy - s2, cz - s2,
-          diffR: dr, diffG: dg, diffB: db,
-        ),
-        // Bottom
-        _face4(
-          cx - s2, cy - s2, cz - s2,
-          cx + s2, cy - s2, cz - s2,
-          cx + s2, cy - s2, cz + s2,
-          cx - s2, cy - s2, cz + s2,
-          diffR: dr, diffG: dg, diffB: db,
-        ),
-      ],
-    );
-  }
+  _Solid3D _cube(double cx, double cy, double cz, double scale) =>
+      _fromGeometry(buildCube(),
+          scale: scale / 2, cx: cx, cy: cy, cz: cz,
+          diffR: 0.5, diffG: 1, diffB: 0.5);
 
-  _Solid3D _octahedron(double cx, double cy, double cz, double s) {
-    const dr = 0.5;
-    const dg = 0.5;
-    const db = 1.0;
+  _Solid3D _octahedron(double cx, double cy, double cz, double s) =>
+      _fromGeometry(buildOctahedron(),
+          scale: s, cx: cx, cy: cy, cz: cz,
+          diffR: 0.5, diffG: 0.5, diffB: 1);
 
-    return _Solid3D(
-      faces: [
-        // Top 4
-        _face3(cx, cy + s, cz, cx + s, cy, cz, cx, cy, cz - s,
-            diffR: dr, diffG: dg, diffB: db),
-        _face3(cx, cy + s, cz, cx, cy, cz - s, cx - s, cy, cz,
-            diffR: dr, diffG: dg, diffB: db),
-        _face3(cx, cy + s, cz, cx - s, cy, cz, cx, cy, cz + s,
-            diffR: dr, diffG: dg, diffB: db),
-        _face3(cx, cy + s, cz, cx, cy, cz + s, cx + s, cy, cz,
-            diffR: dr, diffG: dg, diffB: db),
-        // Bottom 4
-        _face3(cx, cy - s, cz, cx + s, cy, cz, cx, cy, cz + s,
-            diffR: dr, diffG: dg, diffB: db),
-        _face3(cx, cy - s, cz, cx, cy, cz + s, cx - s, cy, cz,
-            diffR: dr, diffG: dg, diffB: db),
-        _face3(cx, cy - s, cz, cx - s, cy, cz, cx, cy, cz - s,
-            diffR: dr, diffG: dg, diffB: db),
-        _face3(cx, cy - s, cz, cx, cy, cz - s, cx + s, cy, cz,
-            diffR: dr, diffG: dg, diffB: db),
-      ],
-    );
-  }
+  _Solid3D _dodecahedron(double cx, double cy, double cz, double s) =>
+      _fromGeometry(buildDodecahedron(),
+          scale: s, cx: cx, cy: cy, cz: cz,
+          diffR: 1, diffG: 1, diffB: 0.5);
 
-  _Solid3D _dodecahedron(double cx, double cy, double cz, double s) {
-    final theta1 = pi * 0.4;
-    final theta2 = pi * 0.8;
-    final s1 = sin(theta1);
-    final c1 = cos(theta1);
-    final s2 = sin(theta2);
-    final c2 = cos(theta2);
-
-    final mVal = 1 - (2 - 2 * c1 - 4 * s1 * s1) / (2 * c1 - 2);
-    final nVal = sqrt((2 - 2 * c1) - mVal * mVal) *
-        (1 + (1 - c2) / (c1 - c2));
-    final r = 2 / nVal * s;
-    final a = r * s1;
-    final b = r * s2;
-    final c = r * c1;
-    final d = r * c2;
-
-    final x = (r * r * (2 - 2 * c1) - 4 * a * a) / (2 * c - 2 * r);
-    final sLen = r * sqrt(2 - 2 * c1);
-    final y = sqrt(sLen * sLen - (r - x) * (r - x));
-    final y2 = y * (1 - c2) / (c1 - c2);
-
-    const dr = 1.0;
-    const dg = 1.0;
-    const db = 0.5;
-
-    final faces = <_Face3D>[];
-
-    // Top pentagon
-    faces.add(_faceN([
-      _Point3(cx + c, cy + s, cz - a),
-      _Point3(cx + d, cy + s, cz - b),
-      _Point3(cx + d, cy + s, cz + b),
-      _Point3(cx + c, cy + s, cz + a),
-      _Point3(cx + r, cy + s, cz),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    // Top ring (5 pentagons)
-    faces.add(_faceN([
-      _Point3(cx + c, cy + s, cz + a),
-      _Point3(cx + x * c1, cy + s - y, cz + x * s1),
-      _Point3(cx - x * c2, cy + s - y2, cz + x * s2),
-      _Point3(cx + x, cy + s - y, cz),
-      _Point3(cx + r, cy + s, cz),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    faces.add(_faceN([
-      _Point3(cx + c, cy + s, cz + a),
-      _Point3(cx + d, cy + s, cz + b),
-      _Point3(cx + x * c2, cy + s - y, cz + x * s2),
-      _Point3(cx - x * c1, cy + s - y2, cz + x * s1),
-      _Point3(cx + x * c1, cy + s - y, cz + x * s1),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    faces.add(_faceN([
-      _Point3(cx + d, cy + s, cz + b),
-      _Point3(cx + d, cy + s, cz - b),
-      _Point3(cx + x * c2, cy + s - y, cz - x * s2),
-      _Point3(cx - x, cy + s - y2, cz),
-      _Point3(cx + x * c2, cy + s - y, cz + x * s2),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    faces.add(_faceN([
-      _Point3(cx + d, cy + s, cz - b),
-      _Point3(cx + c, cy + s, cz - a),
-      _Point3(cx + x * c1, cy + s - y, cz - x * s1),
-      _Point3(cx - x * c1, cy + s - y2, cz - x * s1),
-      _Point3(cx + x * c2, cy + s - y, cz - x * s2),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    faces.add(_faceN([
-      _Point3(cx + c, cy + s, cz - a),
-      _Point3(cx + r, cy + s, cz),
-      _Point3(cx + x, cy + s - y, cz),
-      _Point3(cx - x * c2, cy + s - y2, cz - x * s2),
-      _Point3(cx + x * c1, cy + s - y, cz - x * s1),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    // Bottom ring (5 pentagons)
-    faces.add(_faceN([
-      _Point3(cx - d, cy - s, cz - b),
-      _Point3(cx - x * c2, cy + s - y2, cz - x * s2),
-      _Point3(cx + x, cy + s - y, cz),
-      _Point3(cx - x * c2, cy + s - y2, cz + x * s2),
-      _Point3(cx - d, cy - s, cz + b),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    faces.add(_faceN([
-      _Point3(cx - d, cy - s, cz + b),
-      _Point3(cx - x * c2, cy + s - y2, cz + x * s2),
-      _Point3(cx + x * c1, cy + s - y, cz + x * s1),
-      _Point3(cx - x * c1, cy + s - y2, cz + x * s1),
-      _Point3(cx - c, cy - s, cz + a),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    faces.add(_faceN([
-      _Point3(cx - c, cy - s, cz + a),
-      _Point3(cx - x * c1, cy + s - y2, cz + x * s1),
-      _Point3(cx + x * c2, cy + s - y, cz + x * s2),
-      _Point3(cx - x, cy + s - y2, cz),
-      _Point3(cx - r, cy - s, cz),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    faces.add(_faceN([
-      _Point3(cx - r, cy - s, cz),
-      _Point3(cx - x, cy + s - y2, cz),
-      _Point3(cx + x * c2, cy + s - y, cz - x * s2),
-      _Point3(cx - x * c1, cy + s - y2, cz - x * s1),
-      _Point3(cx - c, cy - s, cz - a),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    faces.add(_faceN([
-      _Point3(cx - c, cy - s, cz - a),
-      _Point3(cx - x * c1, cy + s - y2, cz - x * s1),
-      _Point3(cx + x * c1, cy + s - y, cz - x * s1),
-      _Point3(cx - x * c2, cy + s - y2, cz - x * s2),
-      _Point3(cx - d, cy - s, cz - b),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    // Bottom pentagon
-    faces.add(_faceN([
-      _Point3(cx - d, cy - s, cz - b),
-      _Point3(cx - d, cy - s, cz + b),
-      _Point3(cx - c, cy - s, cz + a),
-      _Point3(cx - r, cy - s, cz),
-      _Point3(cx - c, cy - s, cz - a),
-    ], diffR: dr, diffG: dg, diffB: db));
-
-    return _Solid3D(faces: faces);
-  }
-
-  _Solid3D _icosahedron(double cx, double cy, double cz, double s) {
-    final theta1 = pi * 0.4;
-    final theta2 = pi * 0.8;
-    final s1 = sin(theta1);
-    final c1 = cos(theta1);
-    final s2 = sin(theta2);
-    final c2 = cos(theta2);
-    final r = 2 /
-        (2 * sqrt(1 - 2 * c1) +
-            sqrt(3 / 4 * (2 - 2 * c1) - 2 * c2 - c2 * c2 - 1)) *
-        s;
-    final sLen = r * sqrt(2 - 2 * c1);
-    final h = s - sqrt(sLen * sLen - r * r);
-    final a = r * s1;
-    final b = r * s2;
-    final c = r * c1;
-    final d = r * c2;
-
-    const dr = 0.5;
-    const dg = 1.0;
-    const db = 1.0;
-
-    final faces = <_Face3D>[];
-
-    // Top 5 triangles
-    faces.add(_face3(cx, cy + s, cz, cx + c, cy + h, cz + a,
-        cx + r, cy + h, cz, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx, cy + s, cz, cx + r, cy + h, cz,
-        cx + c, cy + h, cz - a, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx, cy + s, cz, cx + c, cy + h, cz - a,
-        cx + d, cy + h, cz - b, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx, cy + s, cz, cx + d, cy + h, cz - b,
-        cx + d, cy + h, cz + b, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx, cy + s, cz, cx + d, cy + h, cz + b,
-        cx + c, cy + h, cz + a, diffR: dr, diffG: dg, diffB: db));
-
-    // Upper middle 5
-    faces.add(_face3(cx + r, cy + h, cz, cx + c, cy + h, cz + a,
-        cx - d, cy - h, cz + b, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx + c, cy + h, cz + a, cx + d, cy + h, cz + b,
-        cx - c, cy - h, cz + a, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx + d, cy + h, cz + b, cx + d, cy + h, cz - b,
-        cx - r, cy - h, cz, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx + d, cy + h, cz - b, cx + c, cy + h, cz - a,
-        cx - c, cy - h, cz - a, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx + c, cy + h, cz - a, cx + r, cy + h, cz,
-        cx - d, cy - h, cz - b, diffR: dr, diffG: dg, diffB: db));
-
-    // Lower middle 5
-    faces.add(_face3(cx + r, cy + h, cz, cx - d, cy - h, cz + b,
-        cx - d, cy - h, cz - b, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx + c, cy + h, cz + a, cx - c, cy - h, cz + a,
-        cx - d, cy - h, cz + b, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx + d, cy + h, cz + b, cx - r, cy - h, cz,
-        cx - c, cy - h, cz + a, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx + d, cy + h, cz - b, cx - c, cy - h, cz - a,
-        cx - r, cy - h, cz, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx + c, cy + h, cz - a, cx - d, cy - h, cz - b,
-        cx - c, cy - h, cz - a, diffR: dr, diffG: dg, diffB: db));
-
-    // Bottom 5
-    faces.add(_face3(cx, cy - s, cz, cx - d, cy - h, cz + b,
-        cx - c, cy - h, cz + a, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx, cy - s, cz, cx - c, cy - h, cz + a,
-        cx - r, cy - h, cz, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx, cy - s, cz, cx - r, cy - h, cz,
-        cx - c, cy - h, cz - a, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx, cy - s, cz, cx - c, cy - h, cz - a,
-        cx - d, cy - h, cz - b, diffR: dr, diffG: dg, diffB: db));
-    faces.add(_face3(cx, cy - s, cz, cx - d, cy - h, cz - b,
-        cx - d, cy - h, cz + b, diffR: dr, diffG: dg, diffB: db));
-
-    return _Solid3D(faces: faces);
-  }
+  _Solid3D _icosahedron(double cx, double cy, double cz, double s) =>
+      _fromGeometry(buildIcosahedron(),
+          scale: s, cx: cx, cy: cy, cz: cz,
+          diffR: 0.5, diffG: 1, diffB: 1);
 
   _Solid3D _sphere(
     double cx, double cy, double cz,
     double radius, int numH, int numV,
-  ) {
-    final faces = <_Face3D>[];
-    final dTheta = 2 * pi / numH;
-    final dPhi = pi / numV;
-
-    for (var t = 0; t < numH; t++) {
-      final theta1 = t * dTheta;
-      final theta2 = theta1 + dTheta;
-      var phi1 = -pi / 2;
-
-      var x11 = 0.0, y11 = -radius, z11 = 0.0;
-      var x21 = 0.0, y21 = -radius, z21 = 0.0;
-
-      for (var p = 0; p < numV; p++) {
-        final phi2 = phi1 + dPhi;
-
-        final y12 = radius * sin(phi2);
-        final r12 = radius * cos(phi2);
-        final x12 = r12 * cos(theta1);
-        final z12 = r12 * sin(theta1);
-
-        final y22 = radius * sin(phi2);
-        final r22 = radius * cos(phi2);
-        final x22 = r22 * cos(theta2);
-        final z22 = r22 * sin(theta2);
-
-        if (p == 0) {
-          // Bottom triangle
-          faces.add(_face3(
-            cx + x11, cy + y11, cz + z11,
-            cx + x12, cy + y12, cz + z12,
-            cx + x22, cy + y22, cz + z22,
-          ));
-        } else if (p == numV - 1) {
-          // Top triangle
-          faces.add(_face3(
-            cx + x11, cy + y11, cz + z11,
-            cx + x12, cy + y12, cz + z12,
-            cx + x21, cy + y21, cz + z21,
-          ));
-        } else {
-          // Middle quad
-          faces.add(_face4(
-            cx + x11, cy + y11, cz + z11,
-            cx + x12, cy + y12, cz + z12,
-            cx + x22, cy + y22, cz + z22,
-            cx + x21, cy + y21, cz + z21,
-          ));
-        }
-
-        x11 = x12;
-        y11 = y12;
-        z11 = z12;
-        x21 = x22;
-        y21 = y22;
-        z21 = z22;
-        phi1 = phi2;
-      }
-    }
-
-    return _Solid3D(faces: faces);
-  }
+  ) =>
+      _fromGeometry(
+        buildSphere(radius: radius, latDivisions: numV, lonDivisions: numH),
+        cx: cx, cy: cy, cz: cz,
+      );
 
   List<_Solid3D> _stellateOctahedron(double s) {
     const dr = 1.0;
@@ -1049,30 +672,6 @@ class _LitSolidPainter extends CustomPainter {
   }) =>
       _Face3D(
         vertices: [_Point3(x0, y0, z0), _Point3(x1, y1, z1), _Point3(x2, y2, z2)],
-        diffuseR: diffR,
-        diffuseG: diffG,
-        diffuseB: diffB,
-        ambientR: diffR,
-        ambientG: diffG,
-        ambientB: diffB,
-      );
-
-  _Face3D _face4(
-    double x0, double y0, double z0,
-    double x1, double y1, double z1,
-    double x2, double y2, double z2,
-    double x3, double y3, double z3, {
-    double diffR = 1,
-    double diffG = 1,
-    double diffB = 1,
-  }) =>
-      _Face3D(
-        vertices: [
-          _Point3(x0, y0, z0),
-          _Point3(x1, y1, z1),
-          _Point3(x2, y2, z2),
-          _Point3(x3, y3, z3),
-        ],
         diffuseR: diffR,
         diffuseG: diffG,
         diffuseB: diffB,

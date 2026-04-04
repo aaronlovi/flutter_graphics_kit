@@ -265,9 +265,9 @@ class _Trans2DemoState extends State<Trans2Demo> {
   /// Builds the complete set of 3D quadrilateral faces by sweeping the curve
   /// through transformations.
   List<_Face3D> _buildFaces() {
-    final curvePoints = _createCurve();
+    final curve2d = _createCurve();
     final transforms = _createTransformations();
-    return _sweepCurveAsFaces(curvePoints, transforms);
+    return _sweepCurveAsFaces(curve2d, transforms);
   }
 
   /// Projects 3D faces through the camera matrix, performing backface culling.
@@ -334,7 +334,7 @@ class _Trans2DemoState extends State<Trans2Demo> {
   // Curve generation (identical shapes to Ch14 Trans)
   // ---------------------------------------------------------------------------
 
-  List<(double, double, double)> _createCurve() {
+  List<(double, double)> _createCurve() {
     switch (_selectedCurve) {
       case _CurveShape.lineSegment:
         return _curveLineSegment();
@@ -357,98 +357,98 @@ class _Trans2DemoState extends State<Trans2Demo> {
     }
   }
 
-  List<(double, double, double)> _curveLineSegment() => [
-    (-Trans2Demo._lineExtent, 0, 0),
-    (Trans2Demo._lineExtent, 0, 0),
+  List<(double, double)> _curveLineSegment() => [
+    (-Trans2Demo._lineExtent, 0),
+    (Trans2Demo._lineExtent, 0),
   ];
 
-  List<(double, double, double)> _curveSquare() {
+  List<(double, double)> _curveSquare() {
     const e = Trans2Demo._squareExtent;
-    return [(-e, 0, -e), (-e, 0, e), (e, 0, e), (e, 0, -e), (-e, 0, -e)];
+    return [(-e, -e), (-e, e), (e, e), (e, -e), (-e, -e)];
   }
 
-  List<(double, double, double)> _curveOffCenterSquare() {
+  List<(double, double)> _curveOffCenterSquare() {
     const lo = Trans2Demo._offSquareMin;
     const hi = Trans2Demo._offSquareMax;
-    return [(lo, 0, lo), (lo, 0, hi), (hi, 0, hi), (hi, 0, lo), (lo, 0, lo)];
+    return [(lo, lo), (lo, hi), (hi, hi), (hi, lo), (lo, lo)];
   }
 
-  List<(double, double, double)> _curveCircle() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveCircle() {
+    final points = <(double, double)>[];
     const r = Trans2Demo._circleRadius;
     const steps = Trans2Demo._circleSegments;
     final dTheta = 2 * pi / steps;
     for (var i = 0; i < steps; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r * sin(theta)));
+      points.add((r * cos(theta), r * sin(theta)));
     }
-    points.add((r, 0.0, 0.0));
+    points.add((r, 0.0));
     return points;
   }
 
-  List<(double, double, double)> _curveOffCenterCircle() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveOffCenterCircle() {
+    final points = <(double, double)>[];
     const r = Trans2Demo._offCircleRadius;
     const offset = Trans2Demo._offCircleOffset;
     const steps = Trans2Demo._circleSegments;
     final dTheta = 2 * pi / steps;
     for (var i = 0; i < steps; i++) {
       final theta = i * dTheta;
-      points.add((offset + r * cos(theta), 0.0, offset + r * sin(theta)));
+      points.add((offset + r * cos(theta), offset + r * sin(theta)));
     }
-    points.add((offset + r, 0.0, offset));
+    points.add((offset + r, offset));
     return points;
   }
 
-  List<(double, double, double)> _curveStar() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveStar() {
+    final points = <(double, double)>[];
     const rOuter = Trans2Demo._starOuterRadius;
     const rInner = Trans2Demo._starInnerRadius;
     const n = Trans2Demo._starPoints;
     final dTheta = 2 * pi / n / 2;
     var theta = pi;
     for (var i = 0; i < n; i++) {
-      points.add((rOuter * cos(theta), 0.0, rOuter * sin(theta)));
+      points.add((rOuter * cos(theta), rOuter * sin(theta)));
       theta += dTheta;
-      points.add((rInner * cos(theta), 0.0, rInner * sin(theta)));
+      points.add((rInner * cos(theta), rInner * sin(theta)));
       theta += dTheta;
     }
-    points.add((rOuter * cos(pi), 0.0, rOuter * sin(pi)));
+    points.add((rOuter * cos(pi), rOuter * sin(pi)));
     return points;
   }
 
-  List<(double, double, double)> _curveSemicircle() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveSemicircle() {
+    final points = <(double, double)>[];
     const r = Trans2Demo._semicircleRadius;
     const steps = Trans2Demo._circleSegments ~/ 2;
     final dTheta = pi / steps;
     for (var i = 0; i <= steps; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r * sin(theta)));
+      points.add((r * cos(theta), r * sin(theta)));
     }
     return points;
   }
 
-  List<(double, double, double)> _curveHexagon() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveHexagon() {
+    final points = <(double, double)>[];
     const r = Trans2Demo._hexagonRadius;
     const sides = Trans2Demo._hexagonSides;
     final dTheta = 2 * pi / sides;
     for (var i = 0; i <= sides; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r * sin(theta)));
+      points.add((r * cos(theta), r * sin(theta)));
     }
     return points;
   }
 
-  List<(double, double, double)> _curveOffCenterHexagon() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveOffCenterHexagon() {
+    final points = <(double, double)>[];
     const r = Trans2Demo._offHexRadius;
     const sides = Trans2Demo._hexagonSides;
     final dTheta = 2 * pi / sides;
     for (var i = 0; i <= sides; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r + r * sin(theta)));
+      points.add((r * cos(theta), r + r * sin(theta)));
     }
     return points;
   }
@@ -577,23 +577,26 @@ class _Trans2DemoState extends State<Trans2Demo> {
   /// Sweeps the curve through the transformations, producing quadrilateral
   /// faces between successive transformed copies of the curve.
   List<_Face3D> _sweepCurveAsFaces(
-    List<(double, double, double)> curvePoints,
+    List<(double, double)> curvePoints,
     List<Matrix4x4> transforms,
   ) {
     if (curvePoints.length < 2) return [];
 
+    // Convert 2D curve to 3D points in the XZ plane.
+    final curve3d = curvePoints.map((p) => (p.$1, 0.0, p.$2)).toList();
+
     final faces = <_Face3D>[];
-    var prevPoints = List<(double, double, double)>.from(curvePoints);
+    var prevPoints = List<(double, double, double)>.from(curve3d);
 
     for (final mat in transforms) {
       final newPoints = <(double, double, double)>[];
-      for (final (ox, oy, oz) in curvePoints) {
+      for (final (ox, oy, oz) in curve3d) {
         newPoints.add(mat.apply3d(ox, oy, oz));
       }
 
       // Create a quad face for each pair of adjacent curve points between
       // the previous and new transformed copies.
-      for (var j = 0; j < curvePoints.length - 1; j++) {
+      for (var j = 0; j < curve3d.length - 1; j++) {
         faces.add(_Face3D(
           prevPoints[j],
           prevPoints[j + 1],

@@ -34,38 +34,6 @@ class Surface4Demo extends StatefulWidget {
   static const _dataZMax = 5.0;
   static const _numRandomPoints = 277; // NumX * NumZ / 4 from VB6
 
-  // --- Surface function constants ---
-  static const _splashAmplitude = 0.25;
-  static const _splashFrequency = 3.0;
-  static const _moundsAmplitude = 0.25;
-  static const _moundsPeriod = 2 * pi / 4;
-  static const _bowlScale = 0.2;
-  static const _bowlOffset = -5.0;
-  static const _ridgesAmplitude1 = 1.0;
-  static const _ridgesAmplitude2 = 2.0;
-  static const _ridgesPeriod1 = 2 * pi / 16;
-  static const _ridgesPeriod2 = 2 * pi / 4;
-  static const _ridgesDampDiv = 3.0;
-  static const _randomRidgesNoise = 0.25;
-  static const _sphereRadiusOffset = 3.0;
-  static const _holesAmplitude = 2.0;
-  static const _holesSmoothing = 0.1;
-  static const _holesHalfOffset = 2.5; // Xmin / 2
-  static const _coneScale = 2.0;
-  static const _saddleDivisor = 10.0;
-  static const _monkeySaddleInputScale = 1.5;
-  static const _monkeySaddleCubicDiv = 3.0;
-  static const _monkeySaddleOutputDiv = 50.0;
-  static const _hillHoleNumerator = -5.0;
-  static const _canyonXFrequency = 1.5;
-  static const _canyonZCubeDiv = 30.0;
-  static const _pitOffset = -3.0;
-  static const _pitQuadScale = 0.1;
-  static const _pitWaveFrequency = 2.0;
-  static const _pitWaveAmplitude = 0.5;
-  static const _volcanoThreshold = 9.0;
-  static const _volcanoScale = 0.1;
-
   // --- Projection / drawing constants ---
   static const _projectionScale = 35.0;
   static const _wireframeStrokeWidth = 1.0;
@@ -81,29 +49,8 @@ class Surface4Demo extends StatefulWidget {
   State<Surface4Demo> createState() => _Surface4DemoState();
 }
 
-/// The 14 mathematical surface types from the VB6 original.
-enum _SurfaceType {
-  splash('Splash'),
-  mounds('Mounds'),
-  bowl('Bowl'),
-  ridges('Ridges'),
-  randomRidges('Randomized Ridges'),
-  hemisphere('Hemisphere'),
-  holes('Holes'),
-  cone('Cone'),
-  saddle('Saddle'),
-  monkeySaddle('Monkey Saddle'),
-  hillAndHole('Hill and Hole'),
-  canyons('Canyons'),
-  pit('Pit'),
-  volcano('Volcano');
-
-  const _SurfaceType(this.label);
-  final String label;
-}
-
 class _Surface4DemoState extends State<Surface4Demo> {
-  _SurfaceType _selectedSurface = _SurfaceType.splash;
+  SurfaceType _selectedSurface = SurfaceType.splash;
   double _eyeR = Surface4Demo._defaultEyeR;
   double _eyeTheta = Surface4Demo._defaultEyeTheta;
   double _eyePhi = Surface4Demo._defaultEyePhi;
@@ -136,10 +83,10 @@ class _Surface4DemoState extends State<Surface4Demo> {
         children: [
           _buildShowDataCheckbox(),
           const SizedBox(height: 8),
-          CompactRadioGroup<_SurfaceType>(
+          CompactRadioGroup<SurfaceType>(
             label: 'Surface',
             value: _selectedSurface,
-            items: _SurfaceType.values,
+            items: SurfaceType.values,
             nameOf: (s) => s.label,
             onChanged: (s) => setState(() => _selectedSurface = s),
           ),
@@ -244,106 +191,8 @@ class _Point3D {
   const _Point3D(this.x, this.y, this.z);
 }
 
-/// Evaluates the selected surface function at (x, z).
-double _evaluateSurface(
-  _SurfaceType type,
-  double x,
-  double z,
-  double sphereRadius,
-) {
-  switch (type) {
-    case _SurfaceType.splash:
-      final d = sqrt(x * x + z * z);
-      return Surface4Demo._splashAmplitude *
-          cos(Surface4Demo._splashFrequency * d);
-
-    case _SurfaceType.mounds:
-      return Surface4Demo._moundsAmplitude *
-          (cos(Surface4Demo._moundsPeriod * x) +
-              cos(Surface4Demo._moundsPeriod * z));
-
-    case _SurfaceType.bowl:
-      return Surface4Demo._bowlScale * (x * x + z * z) +
-          Surface4Demo._bowlOffset;
-
-    case _SurfaceType.ridges:
-      return Surface4Demo._ridgesAmplitude1 *
-              cos(Surface4Demo._ridgesPeriod1 * x) +
-          Surface4Demo._ridgesAmplitude2 *
-              cos(Surface4Demo._ridgesPeriod2 * z) /
-              (z.abs() / Surface4Demo._ridgesDampDiv + 1);
-
-    case _SurfaceType.randomRidges:
-      return Surface4Demo._ridgesAmplitude1 *
-              cos(Surface4Demo._ridgesPeriod1 * x) +
-          Surface4Demo._ridgesAmplitude2 *
-              cos(Surface4Demo._ridgesPeriod2 * z) /
-              (z.abs() / Surface4Demo._ridgesDampDiv + 1) +
-          Surface4Demo._randomRidgesNoise * rng.nextDouble();
-
-    case _SurfaceType.hemisphere:
-      final d = x * x + z * z;
-      if (d >= sphereRadius) return 0;
-      return sqrt(sphereRadius - d);
-
-    case _SurfaceType.holes:
-      final x1 = x + Surface4Demo._holesHalfOffset;
-      final z1 = z + Surface4Demo._holesHalfOffset;
-      final x2 = x - Surface4Demo._holesHalfOffset;
-      final z2 = z - Surface4Demo._holesHalfOffset;
-      return Surface4Demo._holesAmplitude -
-          1 / (x1 * x1 + z1 * z1 + Surface4Demo._holesSmoothing) -
-          1 / (x2 * x2 + z1 * z1 + Surface4Demo._holesSmoothing) -
-          1 / (x1 * x1 + z2 * z2 + Surface4Demo._holesSmoothing) -
-          1 / (x2 * x2 + z2 * z2 + Surface4Demo._holesSmoothing);
-
-    case _SurfaceType.cone:
-      final d = Surface4Demo._coneScale *
-          (Surface4Demo._holesAmplitude - sqrt(x * x + z * z));
-      return d < -Surface4Demo._holesAmplitude
-          ? -Surface4Demo._holesAmplitude
-          : d;
-
-    case _SurfaceType.saddle:
-      return (x * x - z * z) / Surface4Demo._saddleDivisor;
-
-    case _SurfaceType.monkeySaddle:
-      final x1 = Surface4Demo._monkeySaddleInputScale * x;
-      final z1 = Surface4Demo._monkeySaddleInputScale * z;
-      return (x1 * x1 * x1 / Surface4Demo._monkeySaddleCubicDiv -
-              x1 * z1 * z1) /
-          Surface4Demo._monkeySaddleOutputDiv;
-
-    case _SurfaceType.hillAndHole:
-      return Surface4Demo._hillHoleNumerator * x / (x * x + z * z + 1);
-
-    case _SurfaceType.canyons:
-      return sin(x * Surface4Demo._canyonXFrequency) *
-          z *
-          z *
-          z /
-          Surface4Demo._canyonZCubeDiv;
-
-    case _SurfaceType.pit:
-      final d = sqrt(x * x + z * z);
-      return Surface4Demo._pitOffset +
-          (x * x + z * z) * Surface4Demo._pitQuadScale +
-          sin(Surface4Demo._pitWaveFrequency * d) *
-              Surface4Demo._pitWaveAmplitude;
-
-    case _SurfaceType.volcano:
-      return -(x * x + z * z - Surface4Demo._volcanoThreshold).abs() *
-          Surface4Demo._volcanoScale;
-  }
-}
-
 /// Generates scattered random data points evaluated on the surface.
-List<_Point3D> _generateScatteredData(_SurfaceType type) {
-  final sphereRadius = (Surface4Demo._dataXMin +
-          Surface4Demo._gridSpacing * Surface4Demo._sphereRadiusOffset) *
-      (Surface4Demo._dataXMin +
-          Surface4Demo._gridSpacing * Surface4Demo._sphereRadiusOffset);
-
+List<_Point3D> _generateScatteredData(SurfaceType type) {
   final points = <_Point3D>[];
   for (var i = 0; i < Surface4Demo._numRandomPoints; i++) {
     final x = rng.nextDouble() *
@@ -352,7 +201,7 @@ List<_Point3D> _generateScatteredData(_SurfaceType type) {
     final z = rng.nextDouble() *
             (Surface4Demo._dataZMax - Surface4Demo._dataZMin) +
         Surface4Demo._dataZMin;
-    final y = _evaluateSurface(type, x, z, sphereRadius);
+    final y = evaluateSurface(type, x, z, rng: rng);
     points.add(_Point3D(x, y, z));
   }
   return points;
@@ -388,7 +237,7 @@ int _nearestInQuadrant(
 
 /// Interpolates scattered data onto a regular grid using weighted averaging,
 /// then returns segments for wireframe rendering.
-(List<Segment3D>, List<_Point3D>) _buildSurfaceGrid(_SurfaceType type) {
+(List<Segment3D>, List<_Point3D>) _buildSurfaceGrid(SurfaceType type) {
   final data = _generateScatteredData(type);
 
   // Determine data bounds.
@@ -507,7 +356,7 @@ int _nearestInQuadrant(
 // ---------------------------------------------------------------------------
 
 class _SurfacePainter extends CustomPainter {
-  final _SurfaceType surfaceType;
+  final SurfaceType surfaceType;
   final double eyeR;
   final double eyeTheta;
   final double eyePhi;

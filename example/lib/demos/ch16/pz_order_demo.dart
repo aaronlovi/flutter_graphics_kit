@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Material;
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
@@ -28,40 +28,40 @@ class PzOrderDemo extends StatefulWidget {
   static const _gridStep = 0.3;
   static const _gridCount = 33; // -2 * _gridMin / _gridStep
 
-  // --- Surface function constants ---
+  // --- Available surfaces (VB6 form omits Bowl, Ridges, RandomRidges) ---
+  static const _availableSurfaces = [
+    SurfaceType.splash,
+    SurfaceType.mounds,
+    SurfaceType.hemisphere,
+    SurfaceType.holes,
+    SurfaceType.cone,
+    SurfaceType.saddle,
+    SurfaceType.monkeySaddle,
+    SurfaceType.hillAndHole,
+    SurfaceType.canyons,
+    SurfaceType.pit,
+    SurfaceType.volcano,
+  ];
+
+  // --- Surface normal constants (analytical derivatives need these) ---
   static const _splashAmplitude = 0.25;
   static const _splashCosFreq = 3.0;
-
   static const _moundsPeriod = 2 * pi / 4;
   static const _moundsAmplitude = 0.25;
-
-  static const _holesHalfOffset = -2.5; // _gridMin / 2
-  static const _holesBaseAmplitude = 2.0;
+  static const _holesHalfOffset = -2.5;
   static const _holesSmoothing = 0.1;
-
-  static const _coneAmplitude = 2.0;
-  static const _coneScaleFactor = 2.0;
-
   static const _saddleDivisor = 10.0;
-
   static const _monkeySaddleInputScale = 1.5;
   static const _monkeySaddleCubicDiv = 3.0;
   static const _monkeySaddleDivisor = 50.0;
-
   static const _hillHoleNumerator = -5.0;
-
   static const _canyonXFreq = 1.5;
   static const _canyonZCubicDiv = 30.0;
-
-  static const _pitOffset = -3.0;
   static const _pitQuadDiv = 10.0;
   static const _pitSinFreq = 2.0;
-  static const _pitSinAmp = 0.5;
-
   static const _volcanoRadiusSquared = 9.0;
   static const _volcanoDivisor = 10.0;
-
-  // Hemisphere sphere radius: (gridMin + 3 * gridStep)^2
+  static const _normalEpsilon = 1e-10;
   static const _sphereRadiusSq =
       (_gridMin + 3 * _gridStep) * (_gridMin + 3 * _gridStep);
 
@@ -81,50 +81,18 @@ class PzOrderDemo extends StatefulWidget {
   static const _hintColor = Color(0xFF666666);
   static const _marginFraction = 0.05;
   static const _checkboxSpacing = 6.0;
-  static const _normalEpsilon = 1e-10;
   static const _quadVertexCount = 4;
 
   @override
   State<PzOrderDemo> createState() => _PzOrderDemoState();
 }
 
-/// The 12 mathematical surfaces available for display (matching the VB6 form's
-/// option buttons; Bowl, Ridges, and RandomRidges from VB6 are omitted since
-/// they are not present as radio buttons in the form).
-enum _SurfaceType {
-  splash('Splash'),
-  mounds('Mounds'),
-  hemisphere('Hemisphere'),
-  holes('Holes'),
-  cone('Cone'),
-  saddle('Saddle'),
-  monkeySaddle('Monkey Saddle'),
-  hillAndHole('Hill and Hole'),
-  canyons('Canyons'),
-  pit('Pit'),
-  volcano('Volcano');
-
-  const _SurfaceType(this.label);
-  final String label;
-}
-
-/// Represents a single colored light source at a fixed position.
-class _LightSource {
-  final double x;
-  final double y;
-  final double z;
-  final double ir;
-  final double ig;
-  final double ib;
-
-  const _LightSource(this.x, this.y, this.z, this.ir, this.ig, this.ib);
-}
 
 class _PzOrderDemoState extends State<PzOrderDemo> {
   final double _eyeR = PzOrderDemo._defaultEyeR;
   double _eyeTheta = PzOrderDemo._defaultEyeTheta;
   double _eyePhi = PzOrderDemo._defaultEyePhi;
-  _SurfaceType _surface = _SurfaceType.splash;
+  SurfaceType _surface = SurfaceType.splash;
 
   bool _lightWhite = true;
   bool _lightRed = false;
@@ -155,10 +123,10 @@ class _PzOrderDemoState extends State<PzOrderDemo> {
             children: [
               _buildLightCheckboxes(),
               const SizedBox(height: 8),
-              CompactRadioGroup<_SurfaceType>(
+              CompactRadioGroup<SurfaceType>(
                 label: 'Surface',
                 value: _surface,
-                items: _SurfaceType.values,
+                items: PzOrderDemo._availableSurfaces,
                 nameOf: (s) => s.label,
                 onChanged: (s) => setState(() => _surface = s),
               ),
@@ -275,7 +243,7 @@ class _PzOrderDemoState extends State<PzOrderDemo> {
 // =============================================================================
 
 class _PzOrderPainter extends CustomPainter {
-  final _SurfaceType surface;
+  final SurfaceType surface;
   final double eyeR;
   final double eyeTheta;
   final double eyePhi;
@@ -323,24 +291,32 @@ class _PzOrderPainter extends CustomPainter {
   // Light sources
   // ---------------------------------------------------------------------------
 
-  List<_LightSource> _buildLightSources() {
-    final lights = <_LightSource>[];
+  List<LightSource> _buildLightSources() {
+    final lights = <LightSource>[];
     if (lightWhite) {
-      lights.add(const _LightSource(-30, 50, 100,
-          PzOrderDemo._lightIntensity, PzOrderDemo._lightIntensity,
-          PzOrderDemo._lightIntensity));
+      lights.add(LightSource(
+        position: const Vec3(-30, 50, 100),
+        r: PzOrderDemo._lightIntensity, g: PzOrderDemo._lightIntensity,
+        b: PzOrderDemo._lightIntensity,
+      ));
     }
     if (lightRed) {
-      lights.add(const _LightSource(50, 30, 100,
-          PzOrderDemo._lightIntensity, 0, 0));
+      lights.add(LightSource(
+        position: const Vec3(50, 30, 100),
+        r: PzOrderDemo._lightIntensity, g: 0, b: 0,
+      ));
     }
     if (lightGreen) {
-      lights.add(const _LightSource(30, -50, 100,
-          0, PzOrderDemo._lightIntensity, 0));
+      lights.add(LightSource(
+        position: const Vec3(30, -50, 100),
+        r: 0, g: PzOrderDemo._lightIntensity, b: 0,
+      ));
     }
     if (lightBlue) {
-      lights.add(const _LightSource(-50, -30, 100,
-          0, 0, PzOrderDemo._lightIntensity));
+      lights.add(LightSource(
+        position: const Vec3(-50, -30, 100),
+        r: 0, g: 0, b: PzOrderDemo._lightIntensity,
+      ));
     }
     return lights;
   }
@@ -389,76 +365,14 @@ class _PzOrderPainter extends CustomPainter {
     return normals;
   }
 
-  double _yValue(double x, double z) {
-    switch (surface) {
-      case _SurfaceType.splash:
-        final d = sqrt(x * x + z * z);
-        return PzOrderDemo._splashAmplitude *
-            cos(PzOrderDemo._splashCosFreq * d);
-
-      case _SurfaceType.mounds:
-        return PzOrderDemo._moundsAmplitude *
-            (cos(PzOrderDemo._moundsPeriod * x) +
-                cos(PzOrderDemo._moundsPeriod * z));
-
-      case _SurfaceType.hemisphere:
-        final d = x * x + z * z;
-        if (d >= PzOrderDemo._sphereRadiusSq) return 0;
-        return sqrt(PzOrderDemo._sphereRadiusSq - d);
-
-      case _SurfaceType.holes:
-        final x1 = x + PzOrderDemo._holesHalfOffset;
-        final z1 = z + PzOrderDemo._holesHalfOffset;
-        final x2 = x - PzOrderDemo._holesHalfOffset;
-        final z2 = z - PzOrderDemo._holesHalfOffset;
-        return PzOrderDemo._holesBaseAmplitude -
-            1 / (x1 * x1 + z1 * z1 + PzOrderDemo._holesSmoothing) -
-            1 / (x2 * x2 + z1 * z1 + PzOrderDemo._holesSmoothing) -
-            1 / (x1 * x1 + z2 * z2 + PzOrderDemo._holesSmoothing) -
-            1 / (x2 * x2 + z2 * z2 + PzOrderDemo._holesSmoothing);
-
-      case _SurfaceType.cone:
-        final d = PzOrderDemo._coneScaleFactor *
-            (PzOrderDemo._coneAmplitude - sqrt(x * x + z * z));
-        return max(d, -PzOrderDemo._coneAmplitude);
-
-      case _SurfaceType.saddle:
-        return (x * x - z * z) / PzOrderDemo._saddleDivisor;
-
-      case _SurfaceType.monkeySaddle:
-        final x1 = PzOrderDemo._monkeySaddleInputScale * x;
-        final z1 = PzOrderDemo._monkeySaddleInputScale * z;
-        return (x1 * x1 * x1 / PzOrderDemo._monkeySaddleCubicDiv -
-                x1 * z1 * z1) /
-            PzOrderDemo._monkeySaddleDivisor;
-
-      case _SurfaceType.hillAndHole:
-        return PzOrderDemo._hillHoleNumerator * x / (x * x + z * z + 1);
-
-      case _SurfaceType.canyons:
-        return sin(x * PzOrderDemo._canyonXFreq) *
-            z *
-            z *
-            z /
-            PzOrderDemo._canyonZCubicDiv;
-
-      case _SurfaceType.pit:
-        return PzOrderDemo._pitOffset +
-            (x * x + z * z) / PzOrderDemo._pitQuadDiv +
-            sin(PzOrderDemo._pitSinFreq * sqrt(x * x + z * z)) *
-                PzOrderDemo._pitSinAmp;
-
-      case _SurfaceType.volcano:
-        return -(x * x + z * z - PzOrderDemo._volcanoRadiusSquared).abs() /
-            PzOrderDemo._volcanoDivisor;
-    }
-  }
+  double _yValue(double x, double z) =>
+      evaluateSurface(surface, x, z);
 
   /// Computes the un-normalised surface normal at (x, z).
   /// Ported from the VB6 GetNormal subroutine.
   (double, double, double) _getNormal(double x, double z) {
     switch (surface) {
-      case _SurfaceType.splash:
+      case SurfaceType.splash:
         final d2 = x * x + z * z;
         final d = sqrt(d2);
         if (d < PzOrderDemo._normalEpsilon) return (0, 1, 0);
@@ -469,7 +383,7 @@ class _PzOrderPainter extends CustomPainter {
             d;
         return (sinTerm * 2 * x, 1, sinTerm * 2 * z);
 
-      case _SurfaceType.mounds:
+      case SurfaceType.mounds:
         return (
           PzOrderDemo._moundsAmplitude *
               PzOrderDemo._moundsPeriod *
@@ -480,13 +394,13 @@ class _PzOrderPainter extends CustomPainter {
               sin(PzOrderDemo._moundsPeriod * z),
         );
 
-      case _SurfaceType.hemisphere:
+      case SurfaceType.hemisphere:
         final d = x * x + z * z;
         if (d >= PzOrderDemo._sphereRadiusSq) return (0, 1, 0);
         final sq = sqrt(PzOrderDemo._sphereRadiusSq - d);
         return (x / sq, 1, z / sq);
 
-      case _SurfaceType.holes:
+      case SurfaceType.holes:
         final x1 = x + PzOrderDemo._holesHalfOffset;
         final z1 = z + PzOrderDemo._holesHalfOffset;
         final x2 = x - PzOrderDemo._holesHalfOffset;
@@ -503,16 +417,16 @@ class _PzOrderPainter extends CustomPainter {
             2 * z2 * inv2(x2, z2);
         return (nx, 1.0, nz);
 
-      case _SurfaceType.cone:
+      case SurfaceType.cone:
         final d = sqrt(x * x + z * z);
         if (d < PzOrderDemo._normalEpsilon) return (0, 1, 0);
         return (2 * x / d, 1, 2 * z / d);
 
-      case _SurfaceType.saddle:
+      case SurfaceType.saddle:
         return (-2 * x / PzOrderDemo._saddleDivisor, 1.0,
             2 * z / PzOrderDemo._saddleDivisor);
 
-      case _SurfaceType.monkeySaddle:
+      case SurfaceType.monkeySaddle:
         final x1 = PzOrderDemo._monkeySaddleInputScale * x;
         final z1 = PzOrderDemo._monkeySaddleInputScale * z;
         final nx = -(PzOrderDemo._monkeySaddleInputScale * 3 * x1 * x1 /
@@ -522,7 +436,7 @@ class _PzOrderPainter extends CustomPainter {
         final nz = (2 * x1 * z1) / PzOrderDemo._monkeySaddleDivisor;
         return (nx, 1.0, nz);
 
-      case _SurfaceType.hillAndHole:
+      case SurfaceType.hillAndHole:
         final denom = (x * x + z * z + 1);
         final denom2 = denom * denom;
         final nx = -(PzOrderDemo._hillHoleNumerator * denom -
@@ -531,7 +445,7 @@ class _PzOrderPainter extends CustomPainter {
         final nz = PzOrderDemo._hillHoleNumerator * x / denom2 * 2 * z;
         return (nx, 1.0, nz);
 
-      case _SurfaceType.canyons:
+      case SurfaceType.canyons:
         final nx =
             -PzOrderDemo._canyonXFreq *
             cos(x * PzOrderDemo._canyonXFreq) *
@@ -543,7 +457,7 @@ class _PzOrderPainter extends CustomPainter {
             PzOrderDemo._canyonZCubicDiv;
         return (nx, 1.0, nz);
 
-      case _SurfaceType.pit:
+      case SurfaceType.pit:
         final r = sqrt(x * x + z * z);
         if (r < PzOrderDemo._normalEpsilon) return (0, 1, 0);
         final nx = -2 * x / PzOrderDemo._pitQuadDiv -
@@ -558,7 +472,7 @@ class _PzOrderPainter extends CustomPainter {
                 z;
         return (nx, 1.0, nz);
 
-      case _SurfaceType.volcano:
+      case SurfaceType.volcano:
         final v = x * x + z * z - PzOrderDemo._volcanoRadiusSquared;
         if (v < 0) {
           return (
@@ -573,7 +487,26 @@ class _PzOrderPainter extends CustomPainter {
             -2 * z / PzOrderDemo._volcanoDivisor,
           );
         }
+
+      // Surfaces not displayed by this demo — use numerical normal.
+      case SurfaceType.bowl:
+      case SurfaceType.ridges:
+      case SurfaceType.randomizedRidges:
+        return _numericalNormal(x, z);
     }
+  }
+
+  /// Numerical normal via central differences for surfaces lacking analytical
+  /// normals.
+  (double, double, double) _numericalNormal(double x, double z) {
+    const h = 0.01;
+    final dydx = (_yValue(x + h, z) - _yValue(x - h, z)) / (2 * h);
+    final dydz = (_yValue(x, z + h) - _yValue(x, z - h)) / (2 * h);
+    final nx = -dydx;
+    const ny = 1.0;
+    final nz = -dydz;
+    final len = sqrt(nx * nx + ny * ny + nz * nz);
+    return (nx / len, ny / len, nz / len);
   }
 
   // ---------------------------------------------------------------------------
@@ -593,6 +526,15 @@ class _PzOrderPainter extends CustomPainter {
   // Lighting calculation
   // ---------------------------------------------------------------------------
 
+  static final _material = Material(
+    ambient: const Vec3(PzOrderDemo._ambientK, PzOrderDemo._ambientK,
+        PzOrderDemo._ambientK),
+    diffuse: const Vec3(PzOrderDemo._diffuseK, PzOrderDemo._diffuseK,
+        PzOrderDemo._diffuseK),
+    specularK: PzOrderDemo._specularK,
+    specularN: PzOrderDemo._specularN,
+  );
+
   /// Computes the Phong-lit colour for a surface point with given normal.
   Color _calculateColor(
     double hitX,
@@ -601,72 +543,19 @@ class _PzOrderPainter extends CustomPainter {
     double nx,
     double ny,
     double nz,
-    List<_LightSource> lights,
+    List<LightSource> lights,
     double eyeX,
     double eyeY,
     double eyeZ,
-  ) {
-    var r = 0.0;
-    var g = 0.0;
-    var b = 0.0;
-
-    for (final light in lights) {
-      // Direction from surface to light.
-      var lx = light.x - hitX;
-      var ly = light.y - hitY;
-      var lz = light.z - hitZ;
-      final lLen = sqrt(lx * lx + ly * ly + lz * lz);
-      if (lLen == 0) continue;
-      lx /= lLen;
-      ly /= lLen;
-      lz /= lLen;
-
-      final nDotL = nx * lx + ny * ly + nz * lz;
-      if (nDotL <= 0) continue;
-
-      // Diffuse component.
-      final diffuseFactor = nDotL;
-      r += light.ir * PzOrderDemo._diffuseK * diffuseFactor;
-      g += light.ig * PzOrderDemo._diffuseK * diffuseFactor;
-      b += light.ib * PzOrderDemo._diffuseK * diffuseFactor;
-
-      // Specular component (Phong reflection model).
-      var vx = eyeX - hitX;
-      var vy = eyeY - hitY;
-      var vz = eyeZ - hitZ;
-      final vLen = sqrt(vx * vx + vy * vy + vz * vz);
-      if (vLen == 0) continue;
-      vx /= vLen;
-      vy /= vLen;
-      vz /= vLen;
-
-      // Mirror reflection vector R = 2*N*(N.L) - L.
-      final rx = 2 * nx * nDotL - lx;
-      final ry = 2 * ny * nDotL - ly;
-      final rz = 2 * nz * nDotL - lz;
-
-      final rDotV = rx * vx + ry * vy + rz * vz;
-      if (rDotV > 0) {
-        final specularFactor =
-            PzOrderDemo._specularK * pow(rDotV, PzOrderDemo._specularN);
-        r += light.ir * specularFactor;
-        g += light.ig * specularFactor;
-        b += light.ib * specularFactor;
-      }
-    }
-
-    // Ambient term.
-    r += PzOrderDemo._ambientLight * PzOrderDemo._ambientK;
-    g += PzOrderDemo._ambientLight * PzOrderDemo._ambientK;
-    b += PzOrderDemo._ambientLight * PzOrderDemo._ambientK;
-
-    return Color.fromARGB(
-      255,
-      r.round().clamp(0, 255),
-      g.round().clamp(0, 255),
-      b.round().clamp(0, 255),
-    );
-  }
+  ) =>
+      computePhongLighting(
+        point: Vec3(hitX, hitY, hitZ),
+        normal: Vec3(nx, ny, nz),
+        eye: Vec3(eyeX, eyeY, eyeZ),
+        lights: lights,
+        material: _material,
+        ambientIntensity: PzOrderDemo._ambientLight,
+      );
 
   // ---------------------------------------------------------------------------
   // Rendering
@@ -678,7 +567,7 @@ class _PzOrderPainter extends CustomPainter {
     List<List<(double, double, double)>> grid,
     List<List<(double, double, double)>> normals,
     List<List<(double, double)>> projected,
-    List<_LightSource> lights,
+    List<LightSource> lights,
     double eyeX,
     double eyeY,
     double eyeZ,

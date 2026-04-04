@@ -185,311 +185,87 @@ class _Solid {
 }
 
 // ---------------------------------------------------------------------------
-// Solid builders
+// Solid builders — using library geometry
 // ---------------------------------------------------------------------------
 
-/// Helper to deduplicate points in a solid being built.
-class _SolidBuilder {
-  final List<_Point3D> points = [];
-  final List<_Face3D> faces = [];
-  final Map<String, int> _pointIndex = {};
-
-  int _addPoint(double x, double y, double z) {
-    const p = Depth2Demo._pointKeyPrecision;
-    final key =
-        '${x.toStringAsFixed(p)},${y.toStringAsFixed(p)},${z.toStringAsFixed(p)}';
-    return _pointIndex.putIfAbsent(key, () {
-      points.add(_Point3D(x, y, z));
-      return points.length - 1;
-    });
-  }
-
-  /// Adds a triangular stellate face: a spike raised from a triangle base.
-  /// The spike point is at the centroid + outward normal * [spikeHeight].
-  void addStellate(double spikeHeight, List<List<double>> baseVertices) {
-    // Compute centroid of the base polygon.
-    var cx = 0.0;
-    var cy = 0.0;
-    var cz = 0.0;
-    for (final v in baseVertices) {
-      cx += v[0];
-      cy += v[1];
-      cz += v[2];
-    }
-    cx /= baseVertices.length;
-    cy /= baseVertices.length;
-    cz /= baseVertices.length;
-
-    // Compute outward normal from first two edges.
-    final v0 = baseVertices[0];
-    final v1 = baseVertices[1];
-    final v2 = baseVertices[2];
-    final ax = v1[0] - v0[0];
-    final ay = v1[1] - v0[1];
-    final az = v1[2] - v0[2];
-    final bx = v2[0] - v0[0];
-    final by = v2[1] - v0[1];
-    final bz = v2[2] - v0[2];
-    var nx = ay * bz - az * by;
-    var ny = az * bx - ax * bz;
-    var nz = ax * by - ay * bx;
-    final len = sqrt(nx * nx + ny * ny + nz * nz);
-    if (len > 0) {
-      nx /= len;
-      ny /= len;
-      nz /= len;
-    }
-
-    // Spike point.
-    final sx = cx + nx * spikeHeight;
-    final sy = cy + ny * spikeHeight;
-    final sz = cz + nz * spikeHeight;
-    final spikeIdx = _addPoint(sx, sy, sz);
-
-    // Create a triangular face from each base edge to the spike.
-    for (var i = 0; i < baseVertices.length; i++) {
-      final j = (i + 1) % baseVertices.length;
-      final p0 = _addPoint(
-        baseVertices[i][0],
-        baseVertices[i][1],
-        baseVertices[i][2],
-      );
-      final p1 = _addPoint(
-        baseVertices[j][0],
-        baseVertices[j][1],
-        baseVertices[j][2],
-      );
-      faces.add(_Face3D([p0, p1, spikeIdx]));
-    }
-  }
-
-  /// Adds a simple polygon face (no stellate spike).
-  void addFace(List<List<double>> vertices) {
-    final indices = <int>[];
-    for (final v in vertices) {
-      indices.add(_addPoint(v[0], v[1], v[2]));
-    }
-    faces.add(_Face3D(indices));
-  }
-
-  _Solid build() => _Solid(points: points, faces: faces);
+/// Converts a [SolidGeometry] into a [_Solid], applying optional uniform
+/// [scale].
+_Solid _solidFromGeometry(SolidGeometry geometry, {double scale = 1.0}) {
+  final points = [
+    for (final v in geometry.vertices)
+      _Point3D(v.x * scale, v.y * scale, v.z * scale),
+  ];
+  final faces = [for (final face in geometry.faces) _Face3D(face)];
+  return _Solid(points: points, faces: faces);
 }
 
 /// Stellate octahedron (8 triangular spike faces).
 _Solid _buildStellate8() {
   const s = Depth2Demo._stellate8SideScale;
-  final builder = _SolidBuilder();
-
-  // The 8 faces of the octahedron, each stellated outward.
-  final baseFaces = <List<List<double>>>[
-    [[0, s, 0], [0, 0, s], [s, 0, 0]],
-    [[0, s, 0], [s, 0, 0], [0, 0, -s]],
-    [[0, s, 0], [0, 0, -s], [-s, 0, 0]],
-    [[0, s, 0], [-s, 0, 0], [0, 0, s]],
-    [[0, -s, 0], [s, 0, 0], [0, 0, s]],
-    [[0, -s, 0], [0, 0, -s], [s, 0, 0]],
-    [[0, -s, 0], [-s, 0, 0], [0, 0, -s]],
-    [[0, -s, 0], [0, 0, s], [-s, 0, 0]],
-  ];
-
-  for (final face in baseFaces) {
-    builder.addStellate(s, face);
-  }
-
-  return builder.build();
+  final base = buildOctahedron();
+  final scaledVertices = [for (final v in base.vertices) v * s];
+  return _solidFromGeometry(
+    buildStellateSolid(scaledVertices, base.faces, s),
+  );
 }
 
 /// Stellate dodecahedron (12 pentagonal spike faces).
 _Solid _buildStellate12() {
   const sideScale = Depth2Demo._stellate12SideScale;
   const spikeHeight = sideScale * Depth2Demo._stellateSpikeRatio;
-  final builder = _SolidBuilder();
-
-  const theta1 = pi * 0.4;
-  const theta2 = pi * 0.8;
-  final s1 = sin(theta1);
-  final c1 = cos(theta1);
-  final s2 = sin(theta2);
-  final c2 = cos(theta2);
-
-  final mVal = 1 - (2 - 2 * c1 - 4 * s1 * s1) / (2 * c1 - 2);
-  final nVal =
-      sqrt((2 - 2 * c1) - mVal * mVal) * (1 + (1 - c2) / (c1 - c2));
-  final r = 2 / nVal * sideScale;
-  final sLen = r * sqrt(2 - 2 * c1);
-  final a = r * s1;
-  final b = r * s2;
-  final c = r * c1;
-  final d = r * c2;
-
-  final x = (r * r * (2 - 2 * c1) - 4 * a * a) / (2 * c - 2 * r);
-  final y = sqrt(sLen * sLen - (r - x) * (r - x));
-  final y2 = y * (1 - c2) / (c1 - c2);
-
-  // Top 6 pentagons (from VB6 source).
-  builder.addStellate(spikeHeight, [
-    [c, sideScale, -a],
-    [d, sideScale, -b],
-    [d, sideScale, b],
-    [c, sideScale, a],
-    [r, sideScale, 0],
-  ]);
-  builder.addStellate(spikeHeight, [
-    [c, sideScale, a],
-    [x * c1, sideScale - y, x * s1],
-    [-x * c2, sideScale - y2, x * s2],
-    [x, sideScale - y, 0],
-    [r, sideScale, 0],
-  ]);
-  builder.addStellate(spikeHeight, [
-    [c, sideScale, a],
-    [d, sideScale, b],
-    [x * c2, sideScale - y, x * s2],
-    [-x * c1, sideScale - y2, x * s1],
-    [x * c1, sideScale - y, x * s1],
-  ]);
-  builder.addStellate(spikeHeight, [
-    [d, sideScale, b],
-    [d, sideScale, -b],
-    [x * c2, sideScale - y, -x * s2],
-    [-x, sideScale - y2, 0],
-    [x * c2, sideScale - y, x * s2],
-  ]);
-  builder.addStellate(spikeHeight, [
-    [d, sideScale, -b],
-    [c, sideScale, -a],
-    [x * c1, sideScale - y, -x * s1],
-    [-x * c1, sideScale - y2, -x * s1],
-    [x * c2, sideScale - y, -x * s2],
-  ]);
-  builder.addStellate(spikeHeight, [
-    [c, sideScale, -a],
-    [r, sideScale, 0],
-    [x, sideScale - y, 0],
-    [-x * c2, sideScale - y2, -x * s2],
-    [x * c1, sideScale - y, -x * s1],
-  ]);
-
-  // Bottom 6 pentagons.
-  builder.addStellate(spikeHeight, [
-    [-d, -sideScale, -b],
-    [-x * c2, sideScale - y2, -x * s2],
-    [x, sideScale - y, 0],
-    [-x * c2, sideScale - y2, x * s2],
-    [-d, -sideScale, b],
-  ]);
-  builder.addStellate(spikeHeight, [
-    [-d, -sideScale, b],
-    [-x * c2, sideScale - y2, x * s2],
-    [x * c1, sideScale - y, x * s1],
-    [-x * c1, sideScale - y2, x * s1],
-    [-c, -sideScale, a],
-  ]);
-  builder.addStellate(spikeHeight, [
-    [-c, -sideScale, a],
-    [-x * c1, sideScale - y2, x * s1],
-    [x * c2, sideScale - y, x * s2],
-    [-x, sideScale - y2, 0],
-    [-r, -sideScale, 0],
-  ]);
-  builder.addStellate(spikeHeight, [
-    [-r, -sideScale, 0],
-    [-x, sideScale - y2, 0],
-    [x * c2, sideScale - y, -x * s2],
-    [-x * c1, sideScale - y2, -x * s1],
-    [-c, -sideScale, -a],
-  ]);
-  builder.addStellate(spikeHeight, [
-    [-c, -sideScale, -a],
-    [-x * c1, sideScale - y2, -x * s1],
-    [x * c1, sideScale - y, -x * s1],
-    [-x * c2, sideScale - y2, -x * s2],
-    [-d, -sideScale, -b],
-  ]);
-  builder.addStellate(spikeHeight, [
-    [-d, -sideScale, -b],
-    [-d, -sideScale, b],
-    [-c, -sideScale, a],
-    [-r, -sideScale, 0],
-    [-c, -sideScale, -a],
-  ]);
-
-  return builder.build();
+  final base = buildDodecahedron();
+  final scaledVertices = [for (final v in base.vertices) v * sideScale];
+  return _solidFromGeometry(
+    buildStellateSolid(scaledVertices, base.faces, spikeHeight),
+  );
 }
 
 /// Stellate icosahedron (20 triangular spike faces).
 _Solid _buildStellate20() {
   const sideScale = Depth2Demo._stellate20SideScale;
   const spikeHeight = sideScale * Depth2Demo._stellateSpikeRatio;
-  final builder = _SolidBuilder();
-
-  const theta1 = pi * 0.4;
-  const theta2 = pi * 0.8;
-  final s1 = sin(theta1);
-  final c1 = cos(theta1);
-  final s2 = sin(theta2);
-  final c2 = cos(theta2);
-
-  final r = 2 /
-      (2 * sqrt(1 - 2 * c1) +
-          sqrt(3 / 4 * (2 - 2 * c1) - 2 * c2 - c2 * c2 - 1)) *
-      sideScale;
-  final sLen = r * sqrt(2 - 2 * c1);
-  final h = sideScale - sqrt(sLen * sLen - r * r);
-  final a = r * s1;
-  final b = r * s2;
-  final c = r * c1;
-  final d = r * c2;
-
-  // Top 5 faces.
-  builder.addStellate(spikeHeight, [[0, sideScale, 0], [c, h, a], [r, h, 0]]);
-  builder.addStellate(spikeHeight, [[0, sideScale, 0], [r, h, 0], [c, h, -a]]);
-  builder.addStellate(spikeHeight, [[0, sideScale, 0], [c, h, -a], [d, h, -b]]);
-  builder.addStellate(spikeHeight, [[0, sideScale, 0], [d, h, -b], [d, h, b]]);
-  builder.addStellate(spikeHeight, [[0, sideScale, 0], [d, h, b], [c, h, a]]);
-
-  // Upper middle 5.
-  builder.addStellate(spikeHeight, [[r, h, 0], [c, h, a], [-d, -h, b]]);
-  builder.addStellate(spikeHeight, [[c, h, a], [d, h, b], [-c, -h, a]]);
-  builder.addStellate(spikeHeight, [[d, h, b], [d, h, -b], [-r, -h, 0]]);
-  builder.addStellate(spikeHeight, [[d, h, -b], [c, h, -a], [-c, -h, -a]]);
-  builder.addStellate(spikeHeight, [[c, h, -a], [r, h, 0], [-d, -h, -b]]);
-
-  // Lower middle 5.
-  builder.addStellate(spikeHeight, [[r, h, 0], [-d, -h, b], [-d, -h, -b]]);
-  builder.addStellate(spikeHeight, [[c, h, a], [-c, -h, a], [-d, -h, b]]);
-  builder.addStellate(spikeHeight, [[d, h, b], [-r, -h, 0], [-c, -h, a]]);
-  builder.addStellate(spikeHeight, [[d, h, -b], [-c, -h, -a], [-r, -h, 0]]);
-  builder.addStellate(spikeHeight, [[c, h, -a], [-d, -h, -b], [-c, -h, -a]]);
-
-  // Bottom 5.
-  builder.addStellate(spikeHeight, [[0, -sideScale, 0], [-d, -h, b], [-c, -h, a]]);
-  builder.addStellate(spikeHeight, [[0, -sideScale, 0], [-c, -h, a], [-r, -h, 0]]);
-  builder.addStellate(spikeHeight, [[0, -sideScale, 0], [-r, -h, 0], [-c, -h, -a]]);
-  builder.addStellate(spikeHeight, [[0, -sideScale, 0], [-c, -h, -a], [-d, -h, -b]]);
-  builder.addStellate(spikeHeight, [[0, -sideScale, 0], [-d, -h, -b], [-d, -h, b]]);
-
-  return builder.build();
+  final base = buildIcosahedron();
+  final scaledVertices = [for (final v in base.vertices) v * sideScale];
+  return _solidFromGeometry(
+    buildStellateSolid(scaledVertices, base.faces, spikeHeight),
+  );
 }
 
 /// Figure 15.4b — a non-convex solid with notched top/bottom faces.
 _Solid _buildFig154b() {
   const s = Depth2Demo._fig154bHalf;
-  final builder = _SolidBuilder();
+  // Deduplicate vertices via a map.
+  final points = <_Point3D>[];
+  final faces = <_Face3D>[];
+  final index = <String, int>{};
 
-  builder.addFace([[s, s, s], [-s, s, s], [-s, -s, s], [s, -s, s]]);
-  builder.addFace([[s, s, s], [s, -s, s], [s, -s, -s], [s, s, -s]]);
-  builder.addFace([[s, s, -s], [s, -s, -s], [-s, -s, -s], [-s, s, -s]]);
-  builder.addFace([
+  int pt(double x, double y, double z) {
+    const p = Depth2Demo._pointKeyPrecision;
+    final key =
+        '${x.toStringAsFixed(p)},${y.toStringAsFixed(p)},${z.toStringAsFixed(p)}';
+    return index.putIfAbsent(key, () {
+      points.add(_Point3D(x, y, z));
+      return points.length - 1;
+    });
+  }
+
+  void addFace(List<List<double>> verts) {
+    faces.add(_Face3D([for (final v in verts) pt(v[0], v[1], v[2])]));
+  }
+
+  addFace([[s, s, s], [-s, s, s], [-s, -s, s], [s, -s, s]]);
+  addFace([[s, s, s], [s, -s, s], [s, -s, -s], [s, s, -s]]);
+  addFace([[s, s, -s], [s, -s, -s], [-s, -s, -s], [-s, s, -s]]);
+  addFace([
     [s, s, -s], [-s, s, -s], [0, s, 0], [-s, s, s], [s, s, s],
   ]);
-  builder.addFace([
+  addFace([
     [s, -s, s], [-s, -s, s], [0, -s, 0], [-s, -s, -s], [s, -s, -s],
   ]);
-  builder.addFace([[-s, s, -s], [-s, -s, -s], [0, -s, 0], [0, s, 0]]);
-  builder.addFace([[0, s, 0], [0, -s, 0], [-s, -s, s], [-s, s, s]]);
+  addFace([[-s, s, -s], [-s, -s, -s], [0, -s, 0], [0, s, 0]]);
+  addFace([[0, s, 0], [0, -s, 0], [-s, -s, s], [-s, s, s]]);
 
-  return builder.build();
+  return _Solid(points: points, faces: faces);
 }
 
 // ---------------------------------------------------------------------------

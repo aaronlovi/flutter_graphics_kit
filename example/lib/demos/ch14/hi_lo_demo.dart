@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+import '../../utils.dart';
 import '../../widgets/compact_radio_group.dart';
 
 /// Replicates vb_reference/Ch14/HiLo.frm — 3D surface rendering with the
@@ -28,34 +29,6 @@ class HiLoDemo extends StatefulWidget {
   static const _gridStep = 0.3;
   static const _gridCount = 34; // -2 * _gridMin / _gridStep ≈ 33.3
 
-  // --- Surface function constants ---
-  static const _splashAmplitude = 0.25;
-  static const _splashFrequency = 3.0;
-  static const _moundsPeriod = 2 * pi / 4;
-  static const _bowlScale = 0.2;
-  static const _bowlOffset = -5.0;
-  static const _ridgesAmplitude1 = 1.0;
-  static const _ridgesAmplitude2 = 2.0;
-  static const _ridgesPeriod = 2 * pi / 16;
-  static const _ridgesDampDiv = 3.0;
-  static const _randomRidgesNoise = 0.25;
-  static const _holesSingularityEpsilon = 0.1;
-  static const _coneFactor = 2.0;
-  static const _coneAmplitude = 2.0;
-  static const _saddleDiv = 10.0;
-  static const _monkeyScale = 1.5;
-  static const _monkeyDiv = 50.0;
-  static const _monkeyCubicDiv = 3.0;
-  static const _hillHoleNumerator = -5.0;
-  static const _canyonXFrequency = 1.5;
-  static const _canyonZCubeDiv = 30.0;
-  static const _pitOffset = -3.0;
-  static const _pitQuadDiv = 10.0;
-  static const _pitSinFrequency = 2.0;
-  static const _pitSinAmplitudeDiv = 2.0;
-  static const _volcanoThreshold = 9.0;
-  static const _volcanoDiv = 10.0;
-
   // --- Projection / drawing ---
   static const _projScaleX = 35.0;
   static const _projScaleY = -35.0;
@@ -71,31 +44,11 @@ class HiLoDemo extends StatefulWidget {
   State<HiLoDemo> createState() => _HiLoDemoState();
 }
 
-enum _SurfaceType {
-  splash('Splash'),
-  mounds('Mounds'),
-  bowl('Bowl'),
-  ridges('Ridges'),
-  randomRidges('Randomized Ridges'),
-  hemisphere('Hemisphere'),
-  holes('Holes'),
-  cone('Cone'),
-  saddle('Saddle'),
-  monkeySaddle('Monkey Saddle'),
-  hillAndHole('Hill and Hole'),
-  canyons('Canyons'),
-  pit('Pit'),
-  volcano('Volcano');
-
-  const _SurfaceType(this.label);
-  final String label;
-}
-
 class _HiLoDemoState extends State<HiLoDemo> {
   double _eyeR = HiLoDemo._defaultEyeR;
   double _eyeTheta = HiLoDemo._defaultEyeTheta;
   double _eyePhi = HiLoDemo._defaultEyePhi;
-  _SurfaceType _surface = _SurfaceType.splash;
+  SurfaceType _surface = SurfaceType.splash;
   bool _removeHidden = false;
 
 
@@ -123,10 +76,10 @@ class _HiLoDemoState extends State<HiLoDemo> {
         children: [
           _buildHiddenCheckbox(),
           const SizedBox(height: 8),
-          CompactRadioGroup<_SurfaceType>(
+          CompactRadioGroup<SurfaceType>(
             label: 'Surface',
             value: _surface,
-            items: _SurfaceType.values,
+            items: SurfaceType.values,
             nameOf: (s) => s.label,
             onChanged: (s) => setState(() => _surface = s),
           ),
@@ -222,16 +175,8 @@ class _HiLoPainter extends CustomPainter {
   final double eyeR;
   final double eyeTheta;
   final double eyePhi;
-  final _SurfaceType surface;
+  final SurfaceType surface;
   final bool removeHidden;
-
-  // VB6: SphereRadius = (Xmin + 3 * Dx)^2 = (-5 + 0.9)^2 = 16.81
-  static const _sphereRadiusSqr = 16.81;
-
-  // Hash constants for deterministic pseudo-random in randomized ridges.
-  static const _hashScaleX = 73.856;
-  static const _hashScaleZ = 19.258;
-  static const _hashMask = 0xFFFF;
 
   const _HiLoPainter({
     required this.eyeR,
@@ -305,88 +250,8 @@ class _HiLoPainter extends CustomPainter {
     return grid;
   }
 
-  double _yValue(double x, double z) {
-    switch (surface) {
-      case _SurfaceType.splash:
-        final d = sqrt(x * x + z * z);
-        return HiLoDemo._splashAmplitude * cos(HiLoDemo._splashFrequency * d);
-
-      case _SurfaceType.mounds:
-        return HiLoDemo._splashAmplitude *
-            (cos(HiLoDemo._moundsPeriod * x) + cos(HiLoDemo._moundsPeriod * z));
-
-      case _SurfaceType.bowl:
-        return HiLoDemo._bowlScale * (x * x + z * z) + HiLoDemo._bowlOffset;
-
-      case _SurfaceType.ridges:
-        return HiLoDemo._ridgesAmplitude1 * cos(HiLoDemo._ridgesPeriod * x) +
-            HiLoDemo._ridgesAmplitude2 *
-                cos(HiLoDemo._moundsPeriod * z) /
-                (z.abs() / HiLoDemo._ridgesDampDiv + 1);
-
-      case _SurfaceType.randomRidges:
-        return HiLoDemo._ridgesAmplitude1 * cos(HiLoDemo._ridgesPeriod * x) +
-            HiLoDemo._ridgesAmplitude2 *
-                cos(HiLoDemo._moundsPeriod * z) /
-                (z.abs() / HiLoDemo._ridgesDampDiv + 1) +
-            HiLoDemo._randomRidgesNoise * _pseudoRandom(x, z);
-
-      case _SurfaceType.hemisphere:
-        final d = x * x + z * z;
-        if (d >= _sphereRadiusSqr) return 0;
-        return sqrt(_sphereRadiusSqr - d);
-
-      case _SurfaceType.holes:
-        final halfMin = HiLoDemo._gridMin / 2;
-        final x1 = x + halfMin;
-        final z1 = z + halfMin;
-        final x2 = x - halfMin;
-        final z2 = z - halfMin;
-        return HiLoDemo._ridgesAmplitude2 -
-            1 / (x1 * x1 + z1 * z1 + HiLoDemo._holesSingularityEpsilon) -
-            1 / (x2 * x2 + z1 * z1 + HiLoDemo._holesSingularityEpsilon) -
-            1 / (x1 * x1 + z2 * z2 + HiLoDemo._holesSingularityEpsilon) -
-            1 / (x2 * x2 + z2 * z2 + HiLoDemo._holesSingularityEpsilon);
-
-      case _SurfaceType.cone:
-        final d = HiLoDemo._coneFactor * (HiLoDemo._coneAmplitude - sqrt(x * x + z * z));
-        return max(d, -HiLoDemo._coneAmplitude);
-
-      case _SurfaceType.saddle:
-        return (x * x - z * z) / HiLoDemo._saddleDiv;
-
-      case _SurfaceType.monkeySaddle:
-        final x1 = HiLoDemo._monkeyScale * x;
-        final z1 = HiLoDemo._monkeyScale * z;
-        return (x1 * x1 * x1 / HiLoDemo._monkeyCubicDiv - x1 * z1 * z1) /
-            HiLoDemo._monkeyDiv;
-
-      case _SurfaceType.hillAndHole:
-        return HiLoDemo._hillHoleNumerator * x / (x * x + z * z + 1);
-
-      case _SurfaceType.canyons:
-        return sin(x * HiLoDemo._canyonXFrequency) *
-            z * z * z /
-            HiLoDemo._canyonZCubeDiv;
-
-      case _SurfaceType.pit:
-        final r = sqrt(x * x + z * z);
-        return HiLoDemo._pitOffset +
-            (x * x + z * z) / HiLoDemo._pitQuadDiv +
-            sin(HiLoDemo._pitSinFrequency * r) / HiLoDemo._pitSinAmplitudeDiv;
-
-      case _SurfaceType.volcano:
-        return -(x * x + z * z - HiLoDemo._volcanoThreshold).abs() /
-            HiLoDemo._volcanoDiv;
-    }
-  }
-
-  /// Deterministic pseudo-random for the randomized ridges surface, so the
-  /// surface does not flicker on repaint.
-  double _pseudoRandom(double x, double z) {
-    final hash = (x * _hashScaleX + z * _hashScaleZ).hashCode;
-    return (hash & _hashMask) / _hashMask;
-  }
+  double _yValue(double x, double z) =>
+      evaluateSurface(surface, x, z, rng: rng);
 
   // ---------------------------------------------------------------------------
   // Auto-fit

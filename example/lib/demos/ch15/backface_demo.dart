@@ -269,244 +269,59 @@ class _BackfaceDemoState extends State<BackfaceDemo> {
 }
 
 // ---------------------------------------------------------------------------
-// Solid builders
+// Solid builders — using library geometry with scale/offset adaptation
 // ---------------------------------------------------------------------------
+
+/// Converts a [SolidGeometry] into a [_Solid3D], applying optional uniform
+/// [scale] and offset ([cx], [cy], [cz]).
+_Solid3D _solidFromGeometry(
+  SolidGeometry geometry, {
+  double scale = 1.0,
+  double cx = 0.0,
+  double cy = 0.0,
+  double cz = 0.0,
+}) {
+  final solid = _Solid3D();
+  for (final v in geometry.vertices) {
+    solid.vertices.add(
+      _Point3D(cx + v.x * scale, cy + v.y * scale, cz + v.z * scale),
+    );
+  }
+  for (final face in geometry.faces) {
+    solid.faces.add(_Face3D(face));
+  }
+  return solid;
+}
 
 _Solid3D _buildSolid(_SolidShape shape) => switch (shape) {
   _SolidShape.tetrahedron =>
-      _makeTetrahedron(BackfaceDemo._tetrahedronScale),
+      _solidFromGeometry(buildTetrahedron(),
+          scale: BackfaceDemo._tetrahedronScale),
   _SolidShape.cube =>
-      _makeCube(0, 0, 0, BackfaceDemo._cubeHalfSide),
+      _solidFromGeometry(buildCube(),
+          scale: BackfaceDemo._cubeHalfSide),
   _SolidShape.octahedron =>
-      _makeOctahedron(BackfaceDemo._octahedronScale),
+      _solidFromGeometry(buildOctahedron(),
+          scale: BackfaceDemo._octahedronScale),
   _SolidShape.dodecahedron =>
-      _makeDodecahedron(BackfaceDemo._dodecahedronScale),
+      _solidFromGeometry(buildDodecahedron(),
+          scale: BackfaceDemo._dodecahedronScale),
   _SolidShape.icosahedron =>
-      _makeIcosahedron(BackfaceDemo._icosahedronScale),
+      _solidFromGeometry(buildIcosahedron(),
+          scale: BackfaceDemo._icosahedronScale),
   _SolidShape.fig154a => _makeFig154a(),
   _SolidShape.fig154b => _makeFig154b(),
   _SolidShape.eightCubes => _makeEightCubes(),
   _SolidShape.stellateOctahedron =>
       _makeStellateOctahedron(BackfaceDemo._stellateScale),
-  _SolidShape.sphere => _makeSphere(
-      0, 0, 0,
-      BackfaceDemo._sphereRadius,
-      BackfaceDemo._sphereHorizontalSlices,
-      BackfaceDemo._sphereVerticalSlices,
+  _SolidShape.sphere => _solidFromGeometry(
+      buildSphere(
+        radius: BackfaceDemo._sphereRadius,
+        latDivisions: BackfaceDemo._sphereVerticalSlices,
+        lonDivisions: BackfaceDemo._sphereHorizontalSlices,
+      ),
     ),
 };
-
-_Solid3D _makeTetrahedron(double sideLength) {
-  final solid = _Solid3D();
-  final s = sqrt(6.0) * sideLength;
-  final a = s / sqrt(3.0);
-  final b = -a / 2;
-  final c = a * sqrt(2.0) - 1;
-  final d = s / 2;
-
-  solid.addFace([(0, c, 0), (a, -1, 0), (b, -1, -d)]);
-  solid.addFace([(0, c, 0), (b, -1, -d), (b, -1, d)]);
-  solid.addFace([(0, c, 0), (b, -1, d), (a, -1, 0)]);
-  solid.addFace([(a, -1, 0), (b, -1, d), (b, -1, -d)]);
-  return solid;
-}
-
-_Solid3D _makeCube(double cx, double cy, double cz, double halfSide) {
-  final solid = _Solid3D();
-  final s = halfSide;
-
-  // Top
-  solid.addFace([
-    (cx + s, cy + s, cz + s), (cx + s, cy + s, cz - s),
-    (cx - s, cy + s, cz - s), (cx - s, cy + s, cz + s),
-  ]);
-  // Positive X
-  solid.addFace([
-    (cx + s, cy + s, cz + s), (cx + s, cy - s, cz + s),
-    (cx + s, cy - s, cz - s), (cx + s, cy + s, cz - s),
-  ]);
-  // Positive Z
-  solid.addFace([
-    (cx + s, cy + s, cz + s), (cx - s, cy + s, cz + s),
-    (cx - s, cy - s, cz + s), (cx + s, cy - s, cz + s),
-  ]);
-  // Negative X
-  solid.addFace([
-    (cx - s, cy - s, cz - s), (cx - s, cy - s, cz + s),
-    (cx - s, cy + s, cz + s), (cx - s, cy + s, cz - s),
-  ]);
-  // Negative Z
-  solid.addFace([
-    (cx - s, cy - s, cz - s), (cx - s, cy + s, cz - s),
-    (cx + s, cy + s, cz - s), (cx + s, cy - s, cz - s),
-  ]);
-  // Bottom
-  solid.addFace([
-    (cx - s, cy - s, cz - s), (cx + s, cy - s, cz - s),
-    (cx + s, cy - s, cz + s), (cx - s, cy - s, cz + s),
-  ]);
-  return solid;
-}
-
-_Solid3D _makeOctahedron(double scale) {
-  final solid = _Solid3D();
-  final s = scale;
-
-  // Top
-  solid.addFace([(0, s, 0), (s, 0, 0), (0, 0, -s)]);
-  solid.addFace([(0, s, 0), (0, 0, -s), (-s, 0, 0)]);
-  solid.addFace([(0, s, 0), (-s, 0, 0), (0, 0, s)]);
-  solid.addFace([(0, s, 0), (0, 0, s), (s, 0, 0)]);
-
-  // Bottom
-  solid.addFace([(0, -s, 0), (s, 0, 0), (0, 0, s)]);
-  solid.addFace([(0, -s, 0), (0, 0, s), (-s, 0, 0)]);
-  solid.addFace([(0, -s, 0), (-s, 0, 0), (0, 0, -s)]);
-  solid.addFace([(0, -s, 0), (0, 0, -s), (s, 0, 0)]);
-  return solid;
-}
-
-_Solid3D _makeDodecahedron(double sideScale) {
-  final solid = _Solid3D();
-  const theta1 = pi * 0.4;
-  const theta2 = pi * 0.8;
-  final s1 = sin(theta1);
-  final c1 = cos(theta1);
-  final s2 = sin(theta2);
-  final c2 = cos(theta2);
-
-  final mVal = 1 - (2 - 2 * c1 - 4 * s1 * s1) / (2 * c1 - 2);
-  final nVal =
-      sqrt((2 - 2 * c1) - mVal * mVal) * (1 + (1 - c2) / (c1 - c2));
-  final r = 2 / nVal * sideScale;
-  final sLen = r * sqrt(2 - 2 * c1);
-  final a = r * s1;
-  final b = r * s2;
-  final c = r * c1;
-  final d = r * c2;
-
-  final x = (r * r * (2 - 2 * c1) - 4 * a * a) / (2 * c - 2 * r);
-  final y = sqrt(sLen * sLen - (r - x) * (r - x));
-  final y2 = y * (1 - c2) / (c1 - c2);
-
-  // Top
-  solid.addFace([
-    (c, sideScale, -a), (d, sideScale, -b), (d, sideScale, b),
-    (c, sideScale, a), (r, sideScale, 0),
-  ]);
-  solid.addFace([
-    (c, sideScale, a), (x * c1, sideScale - y, x * s1),
-    (-x * c2, sideScale - y2, x * s2), (x, sideScale - y, 0),
-    (r, sideScale, 0),
-  ]);
-  solid.addFace([
-    (c, sideScale, a), (d, sideScale, b),
-    (x * c2, sideScale - y, x * s2),
-    (-x * c1, sideScale - y2, x * s1),
-    (x * c1, sideScale - y, x * s1),
-  ]);
-  solid.addFace([
-    (d, sideScale, b), (d, sideScale, -b),
-    (x * c2, sideScale - y, -x * s2),
-    (-x, sideScale - y2, 0),
-    (x * c2, sideScale - y, x * s2),
-  ]);
-  solid.addFace([
-    (d, sideScale, -b), (c, sideScale, -a),
-    (x * c1, sideScale - y, -x * s1),
-    (-x * c1, sideScale - y2, -x * s1),
-    (x * c2, sideScale - y, -x * s2),
-  ]);
-  solid.addFace([
-    (c, sideScale, -a), (r, sideScale, 0),
-    (x, sideScale - y, 0),
-    (-x * c2, sideScale - y2, -x * s2),
-    (x * c1, sideScale - y, -x * s1),
-  ]);
-
-  // Bottom
-  solid.addFace([
-    (-d, -sideScale, -b), (-x * c2, sideScale - y2, -x * s2),
-    (x, sideScale - y, 0), (-x * c2, sideScale - y2, x * s2),
-    (-d, -sideScale, b),
-  ]);
-  solid.addFace([
-    (-d, -sideScale, b), (-x * c2, sideScale - y2, x * s2),
-    (x * c1, sideScale - y, x * s1),
-    (-x * c1, sideScale - y2, x * s1), (-c, -sideScale, a),
-  ]);
-  solid.addFace([
-    (-c, -sideScale, a), (-x * c1, sideScale - y2, x * s1),
-    (x * c2, sideScale - y, x * s2), (-x, sideScale - y2, 0),
-    (-r, -sideScale, 0),
-  ]);
-  solid.addFace([
-    (-r, -sideScale, 0), (-x, sideScale - y2, 0),
-    (x * c2, sideScale - y, -x * s2),
-    (-x * c1, sideScale - y2, -x * s1), (-c, -sideScale, -a),
-  ]);
-  solid.addFace([
-    (-c, -sideScale, -a), (-x * c1, sideScale - y2, -x * s1),
-    (x * c1, sideScale - y, -x * s1),
-    (-x * c2, sideScale - y2, -x * s2), (-d, -sideScale, -b),
-  ]);
-  solid.addFace([
-    (-d, -sideScale, -b), (-d, -sideScale, b),
-    (-c, -sideScale, a), (-r, -sideScale, 0),
-    (-c, -sideScale, -a),
-  ]);
-  return solid;
-}
-
-_Solid3D _makeIcosahedron(double sideScale) {
-  final solid = _Solid3D();
-  const theta1 = pi * 0.4;
-  const theta2 = pi * 0.8;
-  final s1 = sin(theta1);
-  final c1 = cos(theta1);
-  final s2 = sin(theta2);
-  final c2 = cos(theta2);
-
-  final r = 2 /
-      (2 * sqrt(1 - 2 * c1) +
-          sqrt(3 / 4 * (2 - 2 * c1) - 2 * c2 - c2 * c2 - 1)) *
-      sideScale;
-  final sLen = r * sqrt(2 - 2 * c1);
-  final h = sideScale - sqrt(sLen * sLen - r * r);
-  final a = r * s1;
-  final b = r * s2;
-  final c = r * c1;
-  final d = r * c2;
-
-  // Top
-  solid.addFace([(0, sideScale, 0), (c, h, a), (r, h, 0)]);
-  solid.addFace([(0, sideScale, 0), (r, h, 0), (c, h, -a)]);
-  solid.addFace([(0, sideScale, 0), (c, h, -a), (d, h, -b)]);
-  solid.addFace([(0, sideScale, 0), (d, h, -b), (d, h, b)]);
-  solid.addFace([(0, sideScale, 0), (d, h, b), (c, h, a)]);
-
-  // Upper middle
-  solid.addFace([(r, h, 0), (c, h, a), (-d, -h, b)]);
-  solid.addFace([(c, h, a), (d, h, b), (-c, -h, a)]);
-  solid.addFace([(d, h, b), (d, h, -b), (-r, -h, 0)]);
-  solid.addFace([(d, h, -b), (c, h, -a), (-c, -h, -a)]);
-  solid.addFace([(c, h, -a), (r, h, 0), (-d, -h, -b)]);
-
-  // Lower middle
-  solid.addFace([(r, h, 0), (-d, -h, b), (-d, -h, -b)]);
-  solid.addFace([(c, h, a), (-c, -h, a), (-d, -h, b)]);
-  solid.addFace([(d, h, b), (-r, -h, 0), (-c, -h, a)]);
-  solid.addFace([(d, h, -b), (-c, -h, -a), (-r, -h, 0)]);
-  solid.addFace([(c, h, -a), (-d, -h, -b), (-c, -h, -a)]);
-
-  // Bottom
-  solid.addFace([(0, -sideScale, 0), (-d, -h, b), (-c, -h, a)]);
-  solid.addFace([(0, -sideScale, 0), (-c, -h, a), (-r, -h, 0)]);
-  solid.addFace([(0, -sideScale, 0), (-r, -h, 0), (-c, -h, -a)]);
-  solid.addFace([(0, -sideScale, 0), (-c, -h, -a), (-d, -h, -b)]);
-  solid.addFace([(0, -sideScale, 0), (-d, -h, -b), (-d, -h, b)]);
-  return solid;
-}
 
 _Solid3D _makeFig154a() {
   final solid = _Solid3D();
@@ -572,7 +387,7 @@ _Solid3D _makeEightCubes() {
     (o, o, o), (o, o, -o), (o, -o, o), (-o, o, o),
     (o, -o, -o), (-o, o, -o), (-o, -o, o), (-o, -o, -o),
   ]) {
-    final cube = _makeCube(cx, cy, cz, h);
+    final cube = _solidFromGeometry(buildCube(), scale: h, cx: cx, cy: cy, cz: cz);
     for (final face in cube.faces) {
       final points = face.vertexIndices
           .map((i) {
@@ -587,119 +402,10 @@ _Solid3D _makeEightCubes() {
 }
 
 _Solid3D _makeStellateOctahedron(double scale) {
-  final solid = _Solid3D();
-  final s = scale;
-
-  // Each face of the octahedron is replaced by a tetrahedron that pokes out.
-  // The 8 octahedron faces each become 3 triangular sub-faces.
-  final octFaces = [
-    // Top 4 faces
-    [(0.0, s, 0.0), (0.0, 0.0, s), (s, 0.0, 0.0)],
-    [(0.0, s, 0.0), (s, 0.0, 0.0), (0.0, 0.0, -s)],
-    [(0.0, s, 0.0), (0.0, 0.0, -s), (-s, 0.0, 0.0)],
-    [(0.0, s, 0.0), (-s, 0.0, 0.0), (0.0, 0.0, s)],
-    // Bottom 4 faces
-    [(0.0, -s, 0.0), (s, 0.0, 0.0), (0.0, 0.0, s)],
-    [(0.0, -s, 0.0), (0.0, 0.0, -s), (s, 0.0, 0.0)],
-    [(0.0, -s, 0.0), (-s, 0.0, 0.0), (0.0, 0.0, -s)],
-    [(0.0, -s, 0.0), (0.0, 0.0, s), (-s, 0.0, 0.0)],
-  ];
-
-  for (final face in octFaces) {
-    final (x0, y0, z0) = face[0];
-    final (x1, y1, z1) = face[1];
-    final (x2, y2, z2) = face[2];
-
-    // Compute the stellate point: the centroid of the face, pushed outward.
-    final cx = (x0 + x1 + x2) / 3;
-    final cy = (y0 + y1 + y2) / 3;
-    final cz = (z0 + z1 + z2) / 3;
-
-    // Normal of the face
-    final ax = x1 - x0, ay = y1 - y0, az = z1 - z0;
-    final bx = x2 - x0, by = y2 - y0, bz = z2 - z0;
-    final nx = ay * bz - az * by;
-    final ny = az * bx - ax * bz;
-    final nz = ax * by - ay * bx;
-    final nLen = sqrt(nx * nx + ny * ny + nz * nz);
-
-    // Push the stellate point outward by the scale factor.
-    final px = cx + nx / nLen * s;
-    final py = cy + ny / nLen * s;
-    final pz = cz + nz / nLen * s;
-
-    // Three triangular faces replacing the original face.
-    solid.addFace([(x0, y0, z0), (x1, y1, z1), (px, py, pz)]);
-    solid.addFace([(x1, y1, z1), (x2, y2, z2), (px, py, pz)]);
-    solid.addFace([(x2, y2, z2), (x0, y0, z0), (px, py, pz)]);
-  }
-  return solid;
-}
-
-_Solid3D _makeSphere(
-  double cx, double cy, double cz,
-  double radius,
-  int numHorizontal,
-  int numVertical,
-) {
-  final solid = _Solid3D();
-  final dTheta = 2 * pi / numHorizontal;
-  final dPhi = pi / numVertical;
-
-  var theta1 = 0.0;
-  for (var t = 0; t < numHorizontal; t++) {
-    final theta2 = theta1 + dTheta;
-    var phi1 = -pi / 2;
-    var x11 = 0.0, y11 = -radius, z11 = 0.0;
-    var x21 = 0.0, y21 = -radius, z21 = 0.0;
-
-    for (var p = 1; p <= numVertical; p++) {
-      final phi2 = phi1 + dPhi;
-      final y12 = radius * sin(phi2);
-      final r1 = radius * cos(phi2);
-      final x12 = r1 * cos(theta1);
-      final z12 = r1 * sin(theta1);
-
-      final y22 = radius * sin(phi2);
-      final r2 = radius * cos(phi2);
-      final x22 = r2 * cos(theta2);
-      final z22 = r2 * sin(theta2);
-
-      if (p == 1) {
-        // Bottom triangle
-        solid.addFace([
-          (cx + x11, cy + y11, cz + z11),
-          (cx + x12, cy + y12, cz + z12),
-          (cx + x22, cy + y22, cz + z22),
-        ]);
-      } else if (p == numVertical) {
-        // Top triangle
-        solid.addFace([
-          (cx + x11, cy + y11, cz + z11),
-          (cx + x12, cy + y12, cz + z12),
-          (cx + x21, cy + y21, cz + z21),
-        ]);
-      } else {
-        // Middle quad
-        solid.addFace([
-          (cx + x11, cy + y11, cz + z11),
-          (cx + x12, cy + y12, cz + z12),
-          (cx + x22, cy + y22, cz + z22),
-          (cx + x21, cy + y21, cz + z21),
-        ]);
-      }
-
-      x11 = x12;
-      y11 = y12;
-      z11 = z12;
-      x21 = x22;
-      y21 = y22;
-      z21 = z22;
-      phi1 = phi2;
-    }
-    theta1 = theta2;
-  }
-  return solid;
+  final base = buildOctahedron();
+  final scaledVertices = [for (final v in base.vertices) v * scale];
+  final stellate = buildStellateSolid(scaledVertices, base.faces, scale);
+  return _solidFromGeometry(stellate);
 }
 
 // ---------------------------------------------------------------------------

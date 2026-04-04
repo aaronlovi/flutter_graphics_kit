@@ -233,8 +233,8 @@ class _Ch15TransDemoState extends State<Ch15TransDemo> {
             );
           }
 
-          // Wireframe mode: convert faces to segments.
-          final segments = _facesToSegments(faces);
+          // Wireframe mode: use library sweep.
+          final segments = _buildWireframe();
           final projected = projectSegments(segments, projector);
           return CustomPaint(
             size: Size(constraints.maxWidth, constraints.maxHeight),
@@ -296,28 +296,38 @@ class _Ch15TransDemoState extends State<Ch15TransDemo> {
     return _sweepToFaces(curvePoints, transforms);
   }
 
+  /// Builds wireframe segments using the library's [sweepCurve].
+  List<Segment3D> _buildWireframe() {
+    final curvePoints = _createCurve();
+    final transforms = _createTransformations();
+    return sweepCurve(curve: curvePoints, transforms: transforms);
+  }
+
   /// Sweeps the curve through transformations, generating two triangular faces
   /// per quad (matching the VB6 Transformed3d.Transform algorithm).
   List<_Face3D> _sweepToFaces(
-    List<(double, double, double)> curvePoints,
+    List<(double, double)> curvePoints,
     List<Matrix4x4> transforms,
   ) {
     if (curvePoints.length < 2) return [];
 
     final faces = <_Face3D>[];
 
+    // Convert 2D curve to 3D points in the XZ plane.
+    final curve3d = curvePoints.map((p) => (p.$1, 0.0, p.$2)).toList();
+
     // Start with the original curve positions.
-    var prevPoints = List<(double, double, double)>.from(curvePoints);
+    var prevPoints = List<(double, double, double)>.from(curve3d);
 
     for (final mat in transforms) {
       final newPoints = <(double, double, double)>[];
-      for (final (ox, oy, oz) in curvePoints) {
+      for (final (ox, oy, oz) in curve3d) {
         newPoints.add(mat.apply3d(ox, oy, oz));
       }
 
       // For each pair of consecutive curve points, form a quad between
       // previous and current, then split into two triangles.
-      for (var j = 0; j < curvePoints.length - 1; j++) {
+      for (var j = 0; j < curve3d.length - 1; j++) {
         final (x0, y0, z0) = prevPoints[j];
         final (x1, y1, z1) = newPoints[j];
         final (x2, y2, z2) = prevPoints[j + 1];
@@ -335,22 +345,11 @@ class _Ch15TransDemoState extends State<Ch15TransDemo> {
     return faces;
   }
 
-  /// Converts faces to wireframe segments (for wireframe-only mode).
-  List<Segment3D> _facesToSegments(List<_Face3D> faces) {
-    final segments = <Segment3D>[];
-    for (final f in faces) {
-      segments.add(Segment3D(f.x1, f.y1, f.z1, f.x2, f.y2, f.z2));
-      segments.add(Segment3D(f.x2, f.y2, f.z2, f.x3, f.y3, f.z3));
-      segments.add(Segment3D(f.x3, f.y3, f.z3, f.x1, f.y1, f.z1));
-    }
-    return segments;
-  }
-
   // ---------------------------------------------------------------------------
   // Curve creation
   // ---------------------------------------------------------------------------
 
-  List<(double, double, double)> _createCurve() {
+  List<(double, double)> _createCurve() {
     switch (_selectedCurve) {
       case _CurveShape.triangle:
         return _curveTriangle();
@@ -373,103 +372,103 @@ class _Ch15TransDemoState extends State<Ch15TransDemo> {
     }
   }
 
-  List<(double, double, double)> _curveTriangle() {
+  List<(double, double)> _curveTriangle() {
     const r = Ch15TransDemo._circleRadius;
     return [
-      (r * cos(0), 0.0, r * sin(0)),
-      (r * cos(4 * pi / 3), 0.0, r * sin(4 * pi / 3)),
-      (r * cos(2 * pi / 3), 0.0, r * sin(2 * pi / 3)),
-      (r * cos(0), 0.0, r * sin(0)),
+      (r * cos(0), r * sin(0)),
+      (r * cos(4 * pi / 3), r * sin(4 * pi / 3)),
+      (r * cos(2 * pi / 3), r * sin(2 * pi / 3)),
+      (r * cos(0), r * sin(0)),
     ];
   }
 
-  List<(double, double, double)> _curveSquare() {
+  List<(double, double)> _curveSquare() {
     const e = Ch15TransDemo._squareExtent;
-    return [(-e, 0, -e), (-e, 0, e), (e, 0, e), (e, 0, -e), (-e, 0, -e)];
+    return [(-e, -e), (-e, e), (e, e), (e, -e), (-e, -e)];
   }
 
-  List<(double, double, double)> _curveOffCenterSquare() {
+  List<(double, double)> _curveOffCenterSquare() {
     const lo = Ch15TransDemo._offSquareMin;
     const hi = Ch15TransDemo._offSquareMax;
-    return [(lo, 0, lo), (lo, 0, hi), (hi, 0, hi), (hi, 0, lo), (lo, 0, lo)];
+    return [(lo, lo), (lo, hi), (hi, hi), (hi, lo), (lo, lo)];
   }
 
-  List<(double, double, double)> _curveCircle() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveCircle() {
+    final points = <(double, double)>[];
     const r = Ch15TransDemo._circleRadius;
     const steps = Ch15TransDemo._circleSegments;
     final dTheta = 2 * pi / steps;
     for (var i = 0; i < steps; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r * sin(theta)));
+      points.add((r * cos(theta), r * sin(theta)));
     }
-    points.add((r, 0.0, 0.0));
+    points.add((r, 0.0));
     return points;
   }
 
-  List<(double, double, double)> _curveOffCenterCircle() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveOffCenterCircle() {
+    final points = <(double, double)>[];
     const r = Ch15TransDemo._offCircleRadius;
     const offset = Ch15TransDemo._offCircleOffset;
     const steps = Ch15TransDemo._circleSegments;
     final dTheta = 2 * pi / steps;
     for (var i = 0; i < steps; i++) {
       final theta = i * dTheta;
-      points.add((offset + r * cos(theta), 0.0, offset + r * sin(theta)));
+      points.add((offset + r * cos(theta), offset + r * sin(theta)));
     }
-    points.add((offset + r, 0.0, offset));
+    points.add((offset + r, offset));
     return points;
   }
 
-  List<(double, double, double)> _curveStar() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveStar() {
+    final points = <(double, double)>[];
     const rOuter = Ch15TransDemo._starOuterRadius;
     const rInner = Ch15TransDemo._starInnerRadius;
     const n = Ch15TransDemo._starPoints;
     final dTheta = 2 * pi / n / 2;
     var theta = pi;
     for (var i = 0; i < n; i++) {
-      points.add((rOuter * cos(theta), 0.0, rOuter * sin(theta)));
+      points.add((rOuter * cos(theta), rOuter * sin(theta)));
       theta += dTheta;
-      points.add((rInner * cos(theta), 0.0, rInner * sin(theta)));
+      points.add((rInner * cos(theta), rInner * sin(theta)));
       theta += dTheta;
     }
-    points.add((rOuter * cos(pi), 0.0, rOuter * sin(pi)));
+    points.add((rOuter * cos(pi), rOuter * sin(pi)));
     return points;
   }
 
-  List<(double, double, double)> _curveSemicircle() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveSemicircle() {
+    final points = <(double, double)>[];
     const r = Ch15TransDemo._semicircleRadius;
     const steps = Ch15TransDemo._circleSegments ~/ 2;
     final dTheta = pi / steps;
     for (var i = 0; i <= steps; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r * sin(theta)));
+      points.add((r * cos(theta), r * sin(theta)));
     }
     return points;
   }
 
-  List<(double, double, double)> _curveHexagon() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveHexagon() {
+    final points = <(double, double)>[];
     const r = Ch15TransDemo._hexagonRadius;
     const sides = Ch15TransDemo._hexagonSides;
     final dTheta = 2 * pi / sides;
     for (var i = 0; i <= sides; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r * sin(theta)));
+      points.add((r * cos(theta), r * sin(theta)));
     }
     return points;
   }
 
-  List<(double, double, double)> _curveOffCenterHexagon() {
-    final points = <(double, double, double)>[];
+  List<(double, double)> _curveOffCenterHexagon() {
+    final points = <(double, double)>[];
     const r = Ch15TransDemo._offHexRadius;
     const sides = Ch15TransDemo._hexagonSides;
     final dTheta = 2 * pi / sides;
     for (var i = 0; i <= sides; i++) {
       final theta = i * dTheta;
-      points.add((r * cos(theta), 0.0, r + r * sin(theta)));
+      points.add((r * cos(theta), r + r * sin(theta)));
     }
     return points;
   }

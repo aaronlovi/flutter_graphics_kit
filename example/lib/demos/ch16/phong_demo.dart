@@ -2,7 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Material;
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../utils.dart';
@@ -47,11 +47,15 @@ class PhongDemo extends StatefulWidget {
   static const _sliderWidth = 250.0;
 
   // --- Light source definitions ---
-  static const _lightDefs = [
-    _LightDef(-300, 500, 1000, 200, 200, 200, 'White'),
-    _LightDef(-200, 200, 1000, 200, 0, 0, 'Red'),
-    _LightDef(300, -500, 300, 0, 200, 0, 'Green'),
-    _LightDef(1000, 300, -300, 0, 0, 200, 'Blue'),
+  static final _lightDefs = [
+    _LabelledLight('White',
+        LightSource(position: const Vec3(-300, 500, 1000), r: 200, g: 200, b: 200)),
+    _LabelledLight('Red',
+        LightSource(position: const Vec3(-200, 200, 1000), r: 200, g: 0, b: 0)),
+    _LabelledLight('Green',
+        LightSource(position: const Vec3(300, -500, 300), r: 0, g: 200, b: 0)),
+    _LabelledLight('Blue',
+        LightSource(position: const Vec3(1000, 300, -300), r: 0, g: 0, b: 200)),
   ];
 
   // --- Slider ranges ---
@@ -284,9 +288,9 @@ class _PhongDemoState extends State<PhongDemo> {
     final fullMatrix = projector * scaleM * translateM;
 
     // Collect enabled lights.
-    final lights = <_LightDef>[];
+    final lights = <LightSource>[];
     for (var i = 0; i < PhongDemo._lightDefs.length; i++) {
-      if (_lightsEnabled[i]) lights.add(PhongDemo._lightDefs[i]);
+      if (_lightsEnabled[i]) lights.add(PhongDemo._lightDefs[i].light);
     }
 
     // Tessellate the sphere and render each patch.
@@ -395,7 +399,7 @@ class _PhongDemoState extends State<PhongDemo> {
     Uint8List pixels,
     int size,
     _Face face,
-    List<_LightDef> lights,
+    List<LightSource> lights,
     double eyeX,
     double eyeY,
     double eyeZ,
@@ -538,81 +542,42 @@ class _PhongDemoState extends State<PhongDemo> {
     double nx,
     double ny,
     double nz,
-    List<_LightDef> lights,
+    List<LightSource> lights,
     double eyeX,
     double eyeY,
     double eyeZ,
   ) {
-    var rAccum = 0.0;
-    var gAccum = 0.0;
-    var bAccum = 0.0;
-
-    for (final light in lights) {
-      // Diffuse: unit vector toward light.
-      var lx = light.x - hitX;
-      var ly = light.y - hitY;
-      var lz = light.z - hitZ;
-      final lLen = sqrt(lx * lx + ly * ly + lz * lz);
-      lx /= lLen;
-      ly /= lLen;
-      lz /= lLen;
-
-      final nDotL = nx * lx + ny * ly + nz * lz;
-      if (nDotL <= 0) continue;
-
-      final diffuse = nDotL * PhongDemo._diffuseCoeff;
-      rAccum += light.r * diffuse;
-      gAccum += light.g * diffuse;
-      bAccum += light.b * diffuse;
-
-      // Specular: reflection vector R = 2 * N * (N.L) - L.
-      final rx = 2 * nx * nDotL - lx;
-      final ry = 2 * ny * nDotL - ly;
-      final rz = 2 * nz * nDotL - lz;
-
-      // View vector toward eye.
-      var vx = eyeX - hitX;
-      var vy = eyeY - hitY;
-      var vz = eyeZ - hitZ;
-      final vLen = sqrt(vx * vx + vy * vy + vz * vz);
-      vx /= vLen;
-      vy /= vLen;
-      vz /= vLen;
-
-      final rDotV = rx * vx + ry * vy + rz * vz;
-      if (rDotV > 0) {
-        final specular = _specularK * pow(rDotV, _specularN);
-        rAccum += light.r * specular;
-        gAccum += light.g * specular;
-        bAccum += light.b * specular;
-      }
-    }
-
-    // Ambient.
-    rAccum += PhongDemo._ambientLight * PhongDemo._ambientCoeff;
-    gAccum += PhongDemo._ambientLight * PhongDemo._ambientCoeff;
-    bAccum += PhongDemo._ambientLight * PhongDemo._ambientCoeff;
-
-    return (
-      rAccum.round().clamp(0, 255),
-      gAccum.round().clamp(0, 255),
-      bAccum.round().clamp(0, 255),
+    final color = computePhongLighting(
+      point: Vec3(hitX, hitY, hitZ),
+      normal: Vec3(nx, ny, nz),
+      eye: Vec3(eyeX, eyeY, eyeZ),
+      lights: lights,
+      material: _material,
+      ambientIntensity: PhongDemo._ambientLight,
     );
+    return (color.r.toInt(), color.g.toInt(), color.b.toInt());
   }
+
+  Material get _material => Material(
+    ambient: const Vec3(PhongDemo._ambientCoeff, PhongDemo._ambientCoeff,
+        PhongDemo._ambientCoeff),
+    diffuse: const Vec3(PhongDemo._diffuseCoeff, PhongDemo._diffuseCoeff,
+        PhongDemo._diffuseCoeff),
+    specularK: _specularK,
+    specularN: _specularN,
+  );
 }
 
 // -----------------------------------------------------------------------------
 // Data classes
 // -----------------------------------------------------------------------------
 
-/// Light source definition with position and RGB intensity.
-class _LightDef {
-  final double x, y, z;
-  final double r, g, b;
+/// Wraps a [LightSource] with a UI label for the checkbox toggles.
+class _LabelledLight {
   final String label;
+  final LightSource light;
 
-  const _LightDef(
-      this.x, this.y, this.z, this.r, this.g, this.b, this.label);
+  const _LabelledLight(this.label, this.light);
 }
 
 /// A quadrilateral face with four vertices and four vertex normals.

@@ -32,9 +32,6 @@ class PlatonicDemo extends StatefulWidget {
   static const _controlsFlex = 1;
   static const _hintFontSize = 12.0;
 
-  // --- Point deduplication precision ---
-  static const _pointKeyPrecision = 8;
-
   // --- Solid colours ---
   static const _axesColor = Color(0xFF000000);
   static const _tetrahedronColor = Color(0xFFFF0000);
@@ -175,202 +172,91 @@ class _SolidGroup {
 }
 
 // ---------------------------------------------------------------------------
-// Platonic solid data (ported from VB6 CreateData)
+// Platonic solid data — built via library functions
 // ---------------------------------------------------------------------------
 
-/// Helper to build a group from a list of (x1,y1,z1, x2,y2,z2) segment tuples.
-_SolidGroup _buildGroup(
+/// Converts a [SolidGeometry] from the library into a [_SolidGroup] by
+/// extracting unique edges from its faces.
+_SolidGroup _solidGroupFromGeometry(
   String name,
   Color color,
-  List<List<double>> segData,
+  SolidGeometry geometry,
 ) {
-  final points = <_Point3D>[];
+  final points = [
+    for (final v in geometry.vertices) _Point3D(v.x, v.y, v.z),
+  ];
+  final edgeSet = <int>{};
   final segments = <_Segment3D>[];
-  final pointIndex = <String, int>{};
+  final vertexCount = geometry.vertices.length;
 
-  int getOrAddPoint(double x, double y, double z) {
-    const p = PlatonicDemo._pointKeyPrecision;
-    final key = '${x.toStringAsFixed(p)},${y.toStringAsFixed(p)},${z.toStringAsFixed(p)}';
-    return pointIndex.putIfAbsent(key, () {
-      points.add(_Point3D(x, y, z));
-      return points.length - 1;
-    });
+  for (final face in geometry.faces) {
+    for (var i = 0; i < face.length; i++) {
+      final a = face[i];
+      final b = face[(i + 1) % face.length];
+      // Canonical edge key so each edge is added only once.
+      final key = a < b ? a * vertexCount + b : b * vertexCount + a;
+      if (edgeSet.add(key)) {
+        segments.add(_Segment3D(a, b));
+      }
+    }
   }
 
-  for (final seg in segData) {
-    final p1 = getOrAddPoint(seg[0], seg[1], seg[2]);
-    final p2 = getOrAddPoint(seg[3], seg[4], seg[5]);
-    segments.add(_Segment3D(p1, p2));
+  return _SolidGroup(
+    name: name,
+    segments: segments,
+    points: points,
+    color: color,
+  );
+}
+
+_SolidGroup _buildAxes() {
+  final points = <_Point3D>[_Point3D(0, 0, 0)];
+  final segments = <_Segment3D>[];
+  const h = PlatonicDemo._axisHalfLength;
+
+  for (final (x, y, z) in [(h, 0.0, 0.0), (0.0, h, 0.0), (0.0, 0.0, h)]) {
+    final idx = points.length;
+    points.add(_Point3D(x, y, z));
+    segments.add(_Segment3D(0, idx));
   }
 
-  return _SolidGroup(name: name, segments: segments, points: points, color: color);
+  return _SolidGroup(
+    name: 'Axes',
+    segments: segments,
+    points: points,
+    color: PlatonicDemo._axesColor,
+  );
 }
 
-_SolidGroup _buildAxes() => _buildGroup('Axes', PlatonicDemo._axesColor, [
-  [0, 0, 0, PlatonicDemo._axisHalfLength, 0, 0],
-  [0, 0, 0, 0, PlatonicDemo._axisHalfLength, 0],
-  [0, 0, 0, 0, 0, PlatonicDemo._axisHalfLength],
-]);
+_SolidGroup _buildTetrahedronGroup() => _solidGroupFromGeometry(
+  'Tetrahedron',
+  PlatonicDemo._tetrahedronColor,
+  buildTetrahedron(),
+);
 
-_SolidGroup _buildTetrahedron() {
-  final s = sqrt(6.0);
-  final a = s / sqrt(3.0);
-  final b = -a / 2;
-  final c = a * sqrt(2.0) - 1;
-  final d = s / 2;
-  return _buildGroup('Tetrahedron', PlatonicDemo._tetrahedronColor, [
-    [0, c, 0, a, -1, 0],
-    [0, c, 0, b, -1, d],
-    [0, c, 0, b, -1, -d],
-    [b, -1, -d, b, -1, d],
-    [b, -1, d, a, -1, 0],
-    [a, -1, 0, b, -1, -d],
-  ]);
-}
+_SolidGroup _buildCubeGroup() => _solidGroupFromGeometry(
+  'Cube',
+  PlatonicDemo._cubeColor,
+  buildCube(),
+);
 
-_SolidGroup _buildCube() => _buildGroup('Cube', PlatonicDemo._cubeColor, [
-  [-1, -1, -1, -1, 1, -1],
-  [-1, 1, -1, 1, 1, -1],
-  [1, 1, -1, 1, -1, -1],
-  [1, -1, -1, -1, -1, -1],
-  [-1, -1, 1, -1, 1, 1],
-  [-1, 1, 1, 1, 1, 1],
-  [1, 1, 1, 1, -1, 1],
-  [1, -1, 1, -1, -1, 1],
-  [-1, -1, -1, -1, -1, 1],
-  [-1, 1, -1, -1, 1, 1],
-  [1, 1, -1, 1, 1, 1],
-  [1, -1, -1, 1, -1, 1],
-]);
+_SolidGroup _buildOctahedronGroup() => _solidGroupFromGeometry(
+  'Octahedron',
+  PlatonicDemo._octahedronColor,
+  buildOctahedron(),
+);
 
-_SolidGroup _buildOctahedron() => _buildGroup('Octahedron', PlatonicDemo._octahedronColor, [
-  [0, 1, 0, 1, 0, 0],
-  [0, 1, 0, -1, 0, 0],
-  [0, 1, 0, 0, 0, 1],
-  [0, 1, 0, 0, 0, -1],
-  [0, -1, 0, 1, 0, 0],
-  [0, -1, 0, -1, 0, 0],
-  [0, -1, 0, 0, 0, 1],
-  [0, -1, 0, 0, 0, -1],
-  [0, 0, 1, 1, 0, 0],
-  [0, 0, 1, -1, 0, 0],
-  [0, 0, -1, 1, 0, 0],
-  [0, 0, -1, -1, 0, 0],
-]);
+_SolidGroup _buildDodecahedronGroup() => _solidGroupFromGeometry(
+  'Dodecahedron',
+  PlatonicDemo._dodecahedronColor,
+  buildDodecahedron(),
+);
 
-_SolidGroup _buildDodecahedron() {
-  const theta1 = pi * 0.4;
-  const theta2 = pi * 0.8;
-  final s1 = sin(theta1);
-  final c1 = cos(theta1);
-  final s2 = sin(theta2);
-  final c2 = cos(theta2);
-
-  final mVal = 1 - (2 - 2 * c1 - 4 * s1 * s1) / (2 * c1 - 2);
-  final nVal = sqrt((2 - 2 * c1) - mVal * mVal) * (1 + (1 - c2) / (c1 - c2));
-  final r = 2 / nVal;
-  final a = r * s1;
-  final b = r * s2;
-  final c = r * c1;
-  final d = r * c2;
-
-  final x = (r * r * (2 - 2 * c1) - 4 * a * a) / (2 * c - 2 * r);
-  final y = sqrt(r * sqrt(2 - 2 * c1) * r * sqrt(2 - 2 * c1) - (r - x) * (r - x));
-  final y2 = y * (1 - c2) / (c1 - c2);
-
-  return _buildGroup('Dodecahedron', PlatonicDemo._dodecahedronColor, [
-    // Top pentagon
-    [r, 1, 0, c, 1, a],
-    [c, 1, a, d, 1, b],
-    [d, 1, b, d, 1, -b],
-    [d, 1, -b, c, 1, -a],
-    [c, 1, -a, r, 1, 0],
-    // Top downward edges
-    [r, 1, 0, x, 1 - y, 0],
-    [c, 1, a, x * c1, 1 - y, x * s1],
-    [c, 1, -a, x * c1, 1 - y, -x * s1],
-    [d, 1, b, x * c2, 1 - y, x * s2],
-    [d, 1, -b, x * c2, 1 - y, -x * s2],
-    // Middle
-    [x, 1 - y, 0, -x * c2, 1 - y2, -x * s2],
-    [x, 1 - y, 0, -x * c2, 1 - y2, x * s2],
-    [x * c1, 1 - y, x * s1, -x * c2, 1 - y2, x * s2],
-    [x * c1, 1 - y, x * s1, -x * c1, 1 - y2, x * s1],
-    [x * c2, 1 - y, x * s2, -x * c1, 1 - y2, x * s1],
-    [x * c2, 1 - y, x * s2, -x, 1 - y2, 0],
-    [x * c2, 1 - y, -x * s2, -x, 1 - y2, 0],
-    [x * c2, 1 - y, -x * s2, -x * c1, 1 - y2, -x * s1],
-    [x * c1, 1 - y, -x * s1, -x * c1, 1 - y2, -x * s1],
-    [x * c1, 1 - y, -x * s1, -x * c2, 1 - y2, -x * s2],
-    // Bottom upward edges
-    [-r, -1, 0, -x, 1 - y2, 0],
-    [-c, -1, a, -x * c1, 1 - y2, x * s1],
-    [-d, -1, b, -x * c2, 1 - y2, x * s2],
-    [-d, -1, -b, -x * c2, 1 - y2, -x * s2],
-    [-c, -1, -a, -x * c1, 1 - y2, -x * s1],
-    // Bottom pentagon
-    [-r, -1, 0, -c, -1, a],
-    [-c, -1, a, -d, -1, b],
-    [-d, -1, b, -d, -1, -b],
-    [-d, -1, -b, -c, -1, -a],
-    [-c, -1, -a, -r, -1, 0],
-  ]);
-}
-
-_SolidGroup _buildIcosahedron() {
-  const theta1 = pi * 0.4;
-  const theta2 = pi * 0.8;
-  final s1 = sin(theta1);
-  final c1 = cos(theta1);
-  final s2 = sin(theta2);
-  final c2 = cos(theta2);
-
-  final r = 2 / (2 * sqrt(1 - 2 * c1) + sqrt(3 / 4 * (2 - 2 * c1) - 2 * c2 - c2 * c2 - 1));
-  final sLen = r * sqrt(2 - 2 * c1);
-  final h = 1 - sqrt(sLen * sLen - r * r);
-  final a = r * s1;
-  final b = r * s2;
-  final c = r * c1;
-  final d = r * c2;
-
-  return _buildGroup('Icosahedron', PlatonicDemo._icosahedronColor, [
-    // Top ring
-    [r, h, 0, c, h, a],
-    [c, h, a, d, h, b],
-    [d, h, b, d, h, -b],
-    [d, h, -b, c, h, -a],
-    [c, h, -a, r, h, 0],
-    // Top point
-    [r, h, 0, 0, 1, 0],
-    [c, h, a, 0, 1, 0],
-    [d, h, b, 0, 1, 0],
-    [d, h, -b, 0, 1, 0],
-    [c, h, -a, 0, 1, 0],
-    // Bottom ring
-    [-r, -h, 0, -c, -h, a],
-    [-c, -h, a, -d, -h, b],
-    [-d, -h, b, -d, -h, -b],
-    [-d, -h, -b, -c, -h, -a],
-    [-c, -h, -a, -r, -h, 0],
-    // Bottom point
-    [-r, -h, 0, 0, -1, 0],
-    [-c, -h, a, 0, -1, 0],
-    [-d, -h, b, 0, -1, 0],
-    [-d, -h, -b, 0, -1, 0],
-    [-c, -h, -a, 0, -1, 0],
-    // Middle connections
-    [r, h, 0, -d, -h, b],
-    [r, h, 0, -d, -h, -b],
-    [c, h, a, -d, -h, b],
-    [c, h, a, -c, -h, a],
-    [d, h, b, -c, -h, a],
-    [d, h, b, -r, -h, 0],
-    [d, h, -b, -r, -h, 0],
-    [d, h, -b, -c, -h, -a],
-    [c, h, -a, -c, -h, -a],
-    [c, h, -a, -d, -h, -b],
-  ]);
-}
+_SolidGroup _buildIcosahedronGroup() => _solidGroupFromGeometry(
+  'Icosahedron',
+  PlatonicDemo._icosahedronColor,
+  buildIcosahedron(),
+);
 
 // ---------------------------------------------------------------------------
 // Painter
@@ -418,11 +304,11 @@ class _PlatonicPainter extends CustomPainter {
 
     final groups = <(_SolidGroup, bool, double)>[
       (_buildAxes(), showAxes, PlatonicDemo._axisStrokeWidth),
-      (_buildTetrahedron(), showTetrahedron, PlatonicDemo._solidStrokeWidth),
-      (_buildCube(), showCube, PlatonicDemo._solidStrokeWidth),
-      (_buildOctahedron(), showOctahedron, PlatonicDemo._solidStrokeWidth),
-      (_buildDodecahedron(), showDodecahedron, PlatonicDemo._solidStrokeWidth),
-      (_buildIcosahedron(), showIcosahedron, PlatonicDemo._solidStrokeWidth),
+      (_buildTetrahedronGroup(), showTetrahedron, PlatonicDemo._solidStrokeWidth),
+      (_buildCubeGroup(), showCube, PlatonicDemo._solidStrokeWidth),
+      (_buildOctahedronGroup(), showOctahedron, PlatonicDemo._solidStrokeWidth),
+      (_buildDodecahedronGroup(), showDodecahedron, PlatonicDemo._solidStrokeWidth),
+      (_buildIcosahedronGroup(), showIcosahedron, PlatonicDemo._solidStrokeWidth),
     ];
 
     for (final (group, visible, strokeWidth) in groups) {

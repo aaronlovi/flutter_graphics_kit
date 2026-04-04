@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
-import '../../utils.dart';
 import '../../widgets/compact_radio_group.dart';
 
 /// Replicates vb_reference/Ch14/Surface1.frm — renders 14 mathematical
@@ -32,34 +31,6 @@ class Surface1Demo extends StatefulWidget {
   static const _numX = 34; // -2 * xMin / dx ≈ 33.3, VB6 rounds to 34
   static const _numZ = 34;
 
-  // --- Surface function constants ---
-  static const _amplitude1 = 0.25;
-  static const _period1 = 2 * pi / 4;
-  static const _amplitude2 = 1.0;
-  static const _period2 = 2 * pi / 16;
-  static const _amplitude3 = 2.0;
-  static const _bowlScale = 0.2;
-  static const _bowlOffset = -5.0;
-  static const _ridgeDampDiv = 3.0;
-  static const _holeSingularityGuard = 0.1;
-  static const _coneClampFactor = 2.0;
-  static const _saddleDiv = 10.0;
-  static const _monkeyScale = 1.5;
-  static const _monkeyDiv = 50.0;
-  static const _monkeyCubicDiv = 3.0;
-  static const _hillHoleFactor = -5.0;
-  static const _canyonXFreq = 1.5;
-  static const _canyonZCubeDiv = 30.0;
-  static const _pitOffset = -3.0;
-  static const _pitQuadScale = 10.0;
-  static const _pitSinFreq = 2.0;
-  static const _pitSinDiv = 2.0;
-  static const _volcanoRadiusSq = 9.0;
-  static const _volcanoDiv = 10.0;
-  static const _sphereRadiusInset = 3; // number of grid steps inset
-  static const _splashCosFreq = 3.0;
-  static const _holeOffsetFactor = 0.5; // xMin / 2
-
   // --- Projection / pixel scaling (matching VB6 DrawData) ---
   static const _pixelScaleX = 35.0;
   static const _pixelScaleY = -35.0;
@@ -77,28 +48,8 @@ class Surface1Demo extends StatefulWidget {
   State<Surface1Demo> createState() => _Surface1DemoState();
 }
 
-enum _SurfaceType {
-  splash('Splash'),
-  mounds('Mounds'),
-  bowl('Bowl'),
-  ridges('Ridges'),
-  randomRidges('Randomized Ridges'),
-  hemisphere('Hemisphere'),
-  holes('Holes'),
-  cone('Cone'),
-  saddle('Saddle'),
-  monkeySaddle('Monkey Saddle'),
-  hillAndHole('Hill and Hole'),
-  canyons('Canyons'),
-  pit('Pit'),
-  volcano('Volcano');
-
-  const _SurfaceType(this.label);
-  final String label;
-}
-
 class _Surface1DemoState extends State<Surface1Demo> {
-  _SurfaceType _surface = _SurfaceType.splash;
+  SurfaceType _surface = SurfaceType.splash;
   double _eyeR = Surface1Demo._defaultEyeR;
   double _eyeTheta = Surface1Demo._defaultEyeTheta;
   double _eyePhi = Surface1Demo._defaultEyePhi;
@@ -130,10 +81,10 @@ class _Surface1DemoState extends State<Surface1Demo> {
     width: Surface1Demo._controlPanelWidth,
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(8),
-      child: CompactRadioGroup<_SurfaceType>(
+      child: CompactRadioGroup<SurfaceType>(
         label: 'Surface',
         value: _surface,
-        items: _SurfaceType.values,
+        items: SurfaceType.values,
         nameOf: (s) => s.label,
         onChanged: (s) => setState(() => _surface = s),
       ),
@@ -236,19 +187,13 @@ class _Surface1DemoState extends State<Surface1Demo> {
     const nx = Surface1Demo._numX;
     const nz = Surface1Demo._numZ;
 
-    // Compute sphere radius for hemisphere surface.
-    final sphereRadius = (Surface1Demo._xMin +
-            Surface1Demo._sphereRadiusInset * Surface1Demo._dx) *
-        (Surface1Demo._xMin +
-            Surface1Demo._sphereRadiusInset * Surface1Demo._dx);
-
     // Build the Y-value grid.
     final grid = List.generate(nx, (_) => List.filled(nz, 0.0));
     for (var i = 0; i < nx; i++) {
       final x = Surface1Demo._xMin + i * Surface1Demo._dx;
       for (var j = 0; j < nz; j++) {
         final z = Surface1Demo._zMin + j * Surface1Demo._dz;
-        grid[i][j] = _yValue(x, z, sphereRadius);
+        grid[i][j] = evaluateSurface(_surface, x, z);
       }
     }
 
@@ -271,87 +216,5 @@ class _Surface1DemoState extends State<Surface1Demo> {
       }
     }
     return segments;
-  }
-
-  double _yValue(double x, double z, double sphereRadius) {
-    switch (_surface) {
-      case _SurfaceType.splash:
-        final d = sqrt(x * x + z * z);
-        return Surface1Demo._amplitude1 *
-            cos(Surface1Demo._splashCosFreq * d);
-
-      case _SurfaceType.mounds:
-        return Surface1Demo._amplitude1 *
-            (cos(Surface1Demo._period1 * x) +
-                cos(Surface1Demo._period1 * z));
-
-      case _SurfaceType.bowl:
-        return Surface1Demo._bowlScale * (x * x + z * z) +
-            Surface1Demo._bowlOffset;
-
-      case _SurfaceType.ridges:
-        return Surface1Demo._amplitude2 *
-                cos(Surface1Demo._period2 * x) +
-            Surface1Demo._amplitude3 *
-                cos(Surface1Demo._period1 * z) /
-                (z.abs() / Surface1Demo._ridgeDampDiv + 1);
-
-      case _SurfaceType.randomRidges:
-        return Surface1Demo._amplitude2 *
-                cos(Surface1Demo._period2 * x) +
-            Surface1Demo._amplitude3 *
-                cos(Surface1Demo._period1 * z) /
-                (z.abs() / Surface1Demo._ridgeDampDiv + 1) +
-            Surface1Demo._amplitude1 * rng.nextDouble();
-
-      case _SurfaceType.hemisphere:
-        final d = x * x + z * z;
-        if (d >= sphereRadius) return 0;
-        return sqrt(sphereRadius - d);
-
-      case _SurfaceType.holes:
-        final x1 = x + Surface1Demo._xMin * Surface1Demo._holeOffsetFactor;
-        final z1 = z + Surface1Demo._zMin * Surface1Demo._holeOffsetFactor;
-        final x2 = x - Surface1Demo._xMin * Surface1Demo._holeOffsetFactor;
-        final z2 = z - Surface1Demo._zMin * Surface1Demo._holeOffsetFactor;
-        return Surface1Demo._amplitude3 -
-            1 / (x1 * x1 + z1 * z1 + Surface1Demo._holeSingularityGuard) -
-            1 / (x2 * x2 + z1 * z1 + Surface1Demo._holeSingularityGuard) -
-            1 / (x1 * x1 + z2 * z2 + Surface1Demo._holeSingularityGuard) -
-            1 / (x2 * x2 + z2 * z2 + Surface1Demo._holeSingularityGuard);
-
-      case _SurfaceType.cone:
-        var d = Surface1Demo._coneClampFactor *
-            (Surface1Demo._amplitude3 - sqrt(x * x + z * z));
-        if (d < -Surface1Demo._amplitude3) d = -Surface1Demo._amplitude3;
-        return d;
-
-      case _SurfaceType.saddle:
-        return (x * x - z * z) / Surface1Demo._saddleDiv;
-
-      case _SurfaceType.monkeySaddle:
-        final x1 = Surface1Demo._monkeyScale * x;
-        final z1 = Surface1Demo._monkeyScale * z;
-        return (x1 * x1 * x1 / Surface1Demo._monkeyCubicDiv - x1 * z1 * z1) /
-            Surface1Demo._monkeyDiv;
-
-      case _SurfaceType.hillAndHole:
-        return Surface1Demo._hillHoleFactor * x /
-            (x * x + z * z + 1);
-
-      case _SurfaceType.canyons:
-        return sin(x * Surface1Demo._canyonXFreq) * z * z * z /
-            Surface1Demo._canyonZCubeDiv;
-
-      case _SurfaceType.pit:
-        return Surface1Demo._pitOffset +
-            (x * x + z * z) / Surface1Demo._pitQuadScale +
-            sin(Surface1Demo._pitSinFreq * sqrt(x * x + z * z)) /
-                Surface1Demo._pitSinDiv;
-
-      case _SurfaceType.volcano:
-        return -(x * x + z * z - Surface1Demo._volcanoRadiusSq).abs() /
-            Surface1Demo._volcanoDiv;
-    }
   }
 }
