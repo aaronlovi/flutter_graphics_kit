@@ -1578,4 +1578,49 @@ void main() {
       );
     });
   });
+
+  // ── Vec3 ──────────────────────────────────────────────────────────────────
+
+  group('Vec3.checked — invalid inputs', () {
+    for (final (description, x, y, z) in [
+      ('NaN x', double.nan, 0.0, 0.0),
+      ('NaN y', 0.0, double.nan, 0.0),
+      ('NaN z', 0.0, 0.0, double.nan),
+      ('infinity x', double.infinity, 0.0, 0.0),
+      ('negative infinity y', 0.0, double.negativeInfinity, 0.0),
+      ('infinity z', 0.0, 0.0, double.infinity),
+    ]) {
+      test('$description throws ArgumentError', () {
+        expect(() => Vec3.checked(x, y, z), throwsArgumentError);
+      });
+    }
+  });
+
+  group('Vec3 — normalize zero vector', () {
+    test('normalizing zero vector throws StateError', () {
+      expect(() => Vec3.zero.normalized, throwsStateError);
+    });
+  });
+
+  // ── Face3D ────────────────────────────────────────────────────────────────
+
+  group('Face3D — invalid inputs', () {
+    test('fewer than 3 vertices throws ArgumentError', () {
+      expect(
+        () => Face3D([const Vec3(0, 0, 0), const Vec3(1, 0, 0)]),
+        throwsArgumentError,
+      );
+    });
+
+    test('empty vertex list throws ArgumentError', () {
+      expect(() => Face3D([]), throwsArgumentError);
+    });
+
+    test('single vertex throws ArgumentError', () {
+      expect(
+        () => Face3D([const Vec3(0, 0, 0)]),
+        throwsArgumentError,
+      );
+    });
+  });
 }
