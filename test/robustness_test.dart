@@ -1036,4 +1036,98 @@ void main() {
       );
     });
   });
+
+  // ── QuadTree ────────────────────────────────────────────────────────────
+
+  group('QuadTree — invalid construction', () {
+    test('zero-width bounds throws ArgumentError', () {
+      expect(
+        () => QuadTree<SpatialObject>(
+          bounds: const Rect.fromLTWH(0, 0, 0, 100),
+          maxPerLeaf: 4,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('zero-height bounds throws ArgumentError', () {
+      expect(
+        () => QuadTree<SpatialObject>(
+          bounds: const Rect.fromLTWH(0, 0, 100, 0),
+          maxPerLeaf: 4,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('negative-width bounds throws ArgumentError', () {
+      expect(
+        () => QuadTree<SpatialObject>(
+          bounds: const Rect.fromLTRB(100, 0, 50, 100),
+          maxPerLeaf: 4,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('negative-height bounds throws ArgumentError', () {
+      expect(
+        () => QuadTree<SpatialObject>(
+          bounds: const Rect.fromLTRB(0, 100, 100, 50),
+          maxPerLeaf: 4,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('NaN in bounds throws ArgumentError', () {
+      expect(
+        () => QuadTree<SpatialObject>(
+          bounds: const Rect.fromLTWH(double.nan, 0, 100, 100),
+          maxPerLeaf: 4,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('infinity in bounds throws ArgumentError', () {
+      expect(
+        () => QuadTree<SpatialObject>(
+          bounds: const Rect.fromLTWH(0, 0, double.infinity, 100),
+          maxPerLeaf: 4,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('negative infinity in bounds throws ArgumentError', () {
+      expect(
+        () => QuadTree<SpatialObject>(
+          bounds: const Rect.fromLTWH(0, double.negativeInfinity, 100, 100),
+          maxPerLeaf: 4,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('maxPerLeaf=0 throws ArgumentError', () {
+      expect(
+        () => QuadTree<SpatialObject>(
+          bounds: const Rect.fromLTWH(0, 0, 100, 100),
+          maxPerLeaf: 0,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('maxPerLeaf=-1 throws ArgumentError', () {
+      expect(
+        () => QuadTree<SpatialObject>(
+          bounds: const Rect.fromLTWH(0, 0, 100, 100),
+          maxPerLeaf: -1,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
 }

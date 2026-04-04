@@ -4,8 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
-import 'quadtree_support.dart';
-
 /// Replicates vb_reference/Ch12/Hexes2.frm — demonstrates quadtree spatial
 /// indexing for efficient hit-testing and viewport culling of 2500 hexagons.
 /// The VB6 version uses a quadtree to store hex objects and supports pan/zoom
