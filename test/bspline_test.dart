@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
@@ -132,13 +130,79 @@ void main() {
       expect(start.dy, closeTo(end.dy, 1e-10));
     });
 
-    test('t values outside [0, maxT] still produce finite results', () {
-      // The function doesn't clamp t, but should still produce finite output
-      // due to the blending function structure.
+    test('t values outside [0, maxT] throw ArgumentError', () {
       final pts = [const Offset(0, 0), const Offset(10, 10)];
-      final result = bsplinePoint(pts, 2, -0.5);
-      expect(result.dx.isFinite, isTrue);
-      expect(result.dy.isFinite, isTrue);
+      expect(() => bsplinePoint(pts, 2, -0.5), throwsArgumentError);
+      expect(() => bsplinePoint(pts, 2, 2.5), throwsArgumentError);
+    });
+  });
+
+  group('clampedBsplinePoint', () {
+    test('order=2 interpolates the first and last control points', () {
+      final points = [
+        const Offset(0, 0),
+        const Offset(10, 20),
+        const Offset(30, 5),
+      ];
+      final maxT = (points.length - 2 + 1).toDouble();
+
+      expect(clampedBsplinePoint(points, 2, 0.0), points.first);
+      expect(clampedBsplinePoint(points, 2, maxT), points.last);
+    });
+
+    test('order=2 linearly interpolates each segment', () {
+      final points = [
+        const Offset(0, 0),
+        const Offset(10, 0),
+        const Offset(20, 0),
+      ];
+
+      final midpoint = clampedBsplinePoint(points, 2, 0.5);
+      expect(midpoint.dx, closeTo(5.0, 1e-10));
+      expect(midpoint.dy, closeTo(0.0, 1e-10));
+    });
+
+    test('uniform control points always return the same point', () {
+      final points = List.generate(4, (_) => const Offset(42, 77));
+
+      for (final t in [0.0, 0.5, 1.0, 2.0, 3.0]) {
+        final result = clampedBsplinePoint(points, 2, t);
+        expect(result.dx, closeTo(42.0, 1e-10), reason: 't=$t');
+        expect(result.dy, closeTo(77.0, 1e-10), reason: 't=$t');
+      }
+    });
+
+    test('higher order curve still interpolates the endpoints', () {
+      final points = [
+        const Offset(0, 0),
+        const Offset(10, 20),
+        const Offset(20, 10),
+        const Offset(30, 0),
+      ];
+      const order = 3;
+      final maxT = (points.length - order + 1).toDouble();
+
+      final start = clampedBsplinePoint(points, order, 0.0);
+      final end = clampedBsplinePoint(points, order, maxT);
+      expect(start.dx, closeTo(points.first.dx, 1e-10));
+      expect(start.dy, closeTo(points.first.dy, 1e-10));
+      expect(end.dx, closeTo(points.last.dx, 1e-10));
+      expect(end.dy, closeTo(points.last.dy, 1e-10));
+    });
+
+    test('repeated adjacent control points stay finite', () {
+      final points = [
+        const Offset(0, 0),
+        const Offset(10, 10),
+        const Offset(10, 10),
+        const Offset(20, 0),
+      ];
+
+      for (final t in [0.0, 0.5, 1.0, 2.0]) {
+        final result = clampedBsplinePoint(points, 3, t);
+        expect(result.dx.isFinite, isTrue, reason: 't=$t');
+        expect(result.dy.isFinite, isTrue, reason: 't=$t');
+      }
     });
   });
 
@@ -241,6 +305,70 @@ void main() {
         expect(curve[i].dy, closeTo(expected.dy, 1e-10), reason: 'i=$i, t=$t');
         t += dt;
       }
+    });
+  });
+
+  group('clampedBsplineCurve', () {
+    test('includes clamped endpoints', () {
+      final points = [
+        const Offset(0, 0),
+        const Offset(10, 20),
+        const Offset(30, 5),
+      ];
+      const order = 2;
+      final maxT = (points.length - order + 1).toDouble();
+      final curve = clampedBsplineCurve(points, order, 0.5);
+
+      final start = clampedBsplinePoint(points, order, 0.0);
+      final end = clampedBsplinePoint(points, order, maxT);
+      expect(curve.first.dx, closeTo(start.dx, 1e-10));
+      expect(curve.first.dy, closeTo(start.dy, 1e-10));
+      expect(curve.last.dx, closeTo(end.dx, 1e-10));
+      expect(curve.last.dy, closeTo(end.dy, 1e-10));
+    });
+
+    test('smaller dt produces more samples', () {
+      final points = [
+        const Offset(0, 0),
+        const Offset(10, 20),
+        const Offset(30, 5),
+      ];
+
+      final coarse = clampedBsplineCurve(points, 2, 1.0);
+      final fine = clampedBsplineCurve(points, 2, 0.25);
+      expect(fine.length, greaterThan(coarse.length));
+    });
+
+    test('dt equal to domain length returns exactly start and end', () {
+      final points = [
+        const Offset(0, 0),
+        const Offset(10, 20),
+        const Offset(30, 5),
+      ];
+      const order = 2;
+      final maxT = (points.length - order + 1).toDouble();
+      final curve = clampedBsplineCurve(points, order, maxT);
+
+      expect(curve, hasLength(2));
+      expect(curve.first.dx, closeTo(points.first.dx, 1e-10));
+      expect(curve.first.dy, closeTo(points.first.dy, 1e-10));
+      expect(curve.last.dx, closeTo(points.last.dx, 1e-10));
+      expect(curve.last.dy, closeTo(points.last.dy, 1e-10));
+    });
+
+    test('dt greater than domain length returns exactly start and end', () {
+      final points = [
+        const Offset(0, 0),
+        const Offset(10, 20),
+        const Offset(30, 5),
+      ];
+      final curve = clampedBsplineCurve(points, 2, 5.0);
+
+      expect(curve, hasLength(2));
+      expect(curve.first.dx, closeTo(points.first.dx, 1e-10));
+      expect(curve.first.dy, closeTo(points.first.dy, 1e-10));
+      expect(curve.last.dx, closeTo(points.last.dx, 1e-10));
+      expect(curve.last.dy, closeTo(points.last.dy, 1e-10));
     });
   });
 

@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
@@ -181,32 +179,18 @@ class _BezierPainter extends CustomPainter {
   }
 
   void _drawCurve(Canvas canvas) {
-    final coeffs = _computeCoefficients();
+    final sampledPoints = bezierCurve(points, dt);
     final path = Path();
-    path.moveTo(
-      _evalCubic(coeffs.ax, coeffs.bx, coeffs.cx, coeffs.dx, 0),
-      _evalCubic(coeffs.ay, coeffs.by, coeffs.cy, coeffs.dy, 0),
-    );
-
-    var t = dt;
-    while (t < 1.0) {
-      path.lineTo(
-        _evalCubic(coeffs.ax, coeffs.bx, coeffs.cx, coeffs.dx, t),
-        _evalCubic(coeffs.ay, coeffs.by, coeffs.cy, coeffs.dy, t),
-      );
-      t += dt;
+    path.moveTo(sampledPoints.first.dx, sampledPoints.first.dy);
+    for (var i = 1; i < sampledPoints.length; i++) {
+      path.lineTo(sampledPoints[i].dx, sampledPoints[i].dy);
     }
-    // Always include the final endpoint at t=1.
-    path.lineTo(
-      _evalCubic(coeffs.ax, coeffs.bx, coeffs.cx, coeffs.dx, 1),
-      _evalCubic(coeffs.ay, coeffs.by, coeffs.cy, coeffs.dy, 1),
-    );
 
     final paint = Paint()
       ..color = BezierDemo._curveColor
       ..strokeWidth = BezierDemo._curveStrokeWidth
       ..style = PaintingStyle.stroke
-      ..strokeJoin = ui.StrokeJoin.round;
+      ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(path, paint);
   }
 
@@ -232,57 +216,9 @@ class _BezierPainter extends CustomPainter {
     }
   }
 
-  /// Computes the cubic polynomial coefficients for the Bezier curve.
-  ///
-  /// Uses the standard cubic Bezier formulation:
-  ///   B(t) = (1-t)^3 * P0 + 3(1-t)^2*t * P1 + 3(1-t)*t^2 * P2 + t^3 * P3
-  ///
-  /// Expanded into At^3 + Bt^2 + Ct + D form matching the VB6 source.
-  _BezierCoefficients _computeCoefficients() {
-    final ex1 = points[0].dx;
-    final ey1 = points[0].dy;
-    final x1 = points[1].dx;
-    final y1 = points[1].dy;
-    final x2 = points[2].dx;
-    final y2 = points[2].dy;
-    final ex2 = points[3].dx;
-    final ey2 = points[3].dy;
-
-    return _BezierCoefficients(
-      ax: ex2 - ex1 - 3 * x2 + 3 * x1,
-      bx: 3 * ex1 - 6 * x1 + 3 * x2,
-      cx: -3 * ex1 + 3 * x1,
-      dx: ex1,
-      ay: ey2 - ey1 - 3 * y2 + 3 * y1,
-      by: 3 * ey1 - 6 * y1 + 3 * y2,
-      cy: -3 * ey1 + 3 * y1,
-      dy: ey1,
-    );
-  }
-
-  /// Evaluates a cubic polynomial at + bt^2 + ct + d.
-  double _evalCubic(double a, double b, double c, double d, double t) =>
-      a * t * t * t + b * t * t + c * t + d;
-
   @override
   bool shouldRepaint(_BezierPainter oldDelegate) =>
       oldDelegate.points != points ||
       oldDelegate.dt != dt ||
       oldDelegate.showControlPoints != showControlPoints;
-}
-
-class _BezierCoefficients {
-  final double ax, bx, cx, dx;
-  final double ay, by, cy, dy;
-
-  const _BezierCoefficients({
-    required this.ax,
-    required this.bx,
-    required this.cx,
-    required this.dx,
-    required this.ay,
-    required this.by,
-    required this.cy,
-    required this.dy,
-  });
 }

@@ -1,6 +1,3 @@
-import 'dart:math';
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
@@ -210,26 +207,18 @@ class _BezierPainter extends CustomPainter {
   }
 
   void _drawCurve(Canvas canvas) {
-    final n = controlPoints.length - 1;
+    final sampledPoints = bezierCurve(controlPoints, dt);
     final path = Path();
-    final start = _evaluateBezier(n, 0.0);
-    path.moveTo(start.dx, start.dy);
-
-    var t = dt;
-    while (t < 1.0) {
-      final p = _evaluateBezier(n, t);
-      path.lineTo(p.dx, p.dy);
-      t += dt;
+    path.moveTo(sampledPoints.first.dx, sampledPoints.first.dy);
+    for (var i = 1; i < sampledPoints.length; i++) {
+      path.lineTo(sampledPoints[i].dx, sampledPoints[i].dy);
     }
-
-    final end = _evaluateBezier(n, 1.0);
-    path.lineTo(end.dx, end.dy);
 
     final paint = Paint()
       ..color = Bezier2Demo._curveColor
       ..strokeWidth = Bezier2Demo._curveStrokeWidth
       ..style = PaintingStyle.stroke
-      ..strokeJoin = ui.StrokeJoin.round;
+      ..strokeJoin = StrokeJoin.round;
 
     canvas.drawPath(path, paint);
   }
@@ -268,33 +257,6 @@ class _BezierPainter extends CustomPainter {
         paint,
       );
     }
-  }
-
-  /// Evaluates the Bezier curve at parameter [t] using Bernstein polynomials.
-  Offset _evaluateBezier(int n, double t) {
-    var x = 0.0;
-    var y = 0.0;
-    for (var i = 0; i <= n; i++) {
-      final b = _bernstein(i, n, t);
-      x += controlPoints[i].dx * b;
-      y += controlPoints[i].dy * b;
-    }
-    return Offset(x, y);
-  }
-
-  /// Bernstein basis polynomial: C(n,i) * t^i * (1-t)^(n-i).
-  double _bernstein(int i, int n, double t) =>
-      _binomialCoefficient(n, i) * pow(t, i) * pow(1 - t, n - i);
-
-  /// Computes the binomial coefficient C(n, k) = n! / (k! * (n-k)!).
-  double _binomialCoefficient(int n, int k) {
-    if (k > n) return 0;
-    if (k == 0 || k == n) return 1;
-    var result = 1.0;
-    for (var i = 0; i < k; i++) {
-      result *= (n - i) / (i + 1);
-    }
-    return result;
   }
 
   @override

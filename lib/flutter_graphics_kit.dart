@@ -1,5 +1,6 @@
 library;
 
+export 'src/bezier.dart';
 export 'src/bspline.dart';
 export 'src/canvas_text.dart';
 export 'src/dash_path.dart';

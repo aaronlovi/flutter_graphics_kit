@@ -231,23 +231,16 @@ class _BSplinePainter extends CustomPainter {
   }
 
   void _drawCurve(Canvas canvas) {
+    final curvePoints = clampedBsplineCurve(points, order, dt);
     final paint = Paint()
       ..color = BSplineDemo._curveColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = BSplineDemo._curveStrokeWidth;
 
-    final path = Path();
-    final startPt = _evaluate(0);
-    path.moveTo(startPt.dx, startPt.dy);
-
-    var t = dt;
-    while (t < _maxT) {
-      final pt = _evaluate(t);
-      path.lineTo(pt.dx, pt.dy);
-      t += dt;
+    final path = Path()..moveTo(curvePoints.first.dx, curvePoints.first.dy);
+    for (var i = 1; i < curvePoints.length; i++) {
+      path.lineTo(curvePoints[i].dx, curvePoints[i].dy);
     }
-    final endPt = _evaluate(_maxT);
-    path.lineTo(endPt.dx, endPt.dy);
 
     canvas.drawPath(path, paint);
   }
@@ -295,7 +288,7 @@ class _BSplinePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = BSplineDemo._tMarkerStrokeWidth;
     for (var t = 0.0; t <= _maxT; t += 1.0) {
-      final pt = _evaluate(t);
+      final pt = clampedBsplinePoint(points, order, t);
       // Draw a small crosshair at each integer t.
       canvas.drawLine(
         Offset(pt.dx, pt.dy - BSplineDemo._tMarkerHalfLength),
@@ -308,48 +301,6 @@ class _BSplinePainter extends CustomPainter {
         paint,
       );
     }
-  }
-
-  /// Evaluate the B-spline at parameter [t].
-  Offset _evaluate(double t) {
-    var x = 0.0;
-    var y = 0.0;
-    for (var i = 0; i <= _maxPt; i++) {
-      final b = _blend(i, order, t);
-      x += points[i].dx * b;
-      y += points[i].dy * b;
-    }
-    return Offset(x, y);
-  }
-
-  /// Cox-de Boor recursive blending function.
-  double _blend(int i, int k, double t) {
-    if (k == 1) {
-      final ki = _knot(i);
-      final ki1 = _knot(i + 1);
-      if (ki <= t && t < ki1) return 1;
-      if (t == _maxT && ki <= t && t <= ki1) return 1;
-      return 0;
-    }
-
-    final denom1 = _knot(i + k - 1) - _knot(i);
-    final value1 = denom1 == 0
-        ? 0.0
-        : (t - _knot(i)) * _blend(i, k - 1, t) / denom1;
-
-    final denom2 = _knot(i + k) - _knot(i + 1);
-    final value2 = denom2 == 0
-        ? 0.0
-        : (_knot(i + k) - t) * _blend(i + 1, k - 1, t) / denom2;
-
-    return value1 + value2;
-  }
-
-  /// Uniform knot vector clamped at both ends (same as VB6 Knot function).
-  int _knot(int i) {
-    if (i < order) return 0;
-    if (i <= _maxPt) return i - order + 1;
-    return _maxPt - order + 2;
   }
 
   @override
