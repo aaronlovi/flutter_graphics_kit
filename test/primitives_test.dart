@@ -116,6 +116,127 @@ void main() {
     });
   });
 
+  group('rotatePointAround', () {
+    test('rotates point 90 degrees counterclockwise', () {
+      final result = rotatePointAround(
+        const Offset(3, 2),
+        const Offset(2, 2),
+        pi / 2,
+      );
+      expect(result.dx, closeTo(2, 1e-10));
+      expect(result.dy, closeTo(3, 1e-10));
+    });
+
+    test('point at pivot stays fixed', () {
+      final result = rotatePointAround(
+        const Offset(1.5, -2.5),
+        const Offset(1.5, -2.5),
+        pi / 3,
+      );
+      expect(result.dx, closeTo(1.5, 1e-10));
+      expect(result.dy, closeTo(-2.5, 1e-10));
+    });
+
+    test('full turn returns original point', () {
+      const point = Offset(-4, 7);
+      final result = rotatePointAround(point, const Offset(1, 2), 2 * pi);
+      expect(result.dx, closeTo(point.dx, 1e-10));
+      expect(result.dy, closeTo(point.dy, 1e-10));
+    });
+
+    test('rejects non-finite inputs', () {
+      expect(
+        () => rotatePointAround(
+          const Offset(double.nan, 0),
+          const Offset(0, 0),
+          0,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => rotatePointAround(
+          const Offset(0, 0),
+          const Offset(0, double.infinity),
+          0,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => rotatePointAround(
+          const Offset(0, 0),
+          const Offset(0, 0),
+          double.nan,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('scalePointAround', () {
+    test('uniformly scales point away from pivot', () {
+      final result = scalePointAround(
+        const Offset(3, 4),
+        const Offset(1, 1),
+        2,
+        2,
+      );
+      expect(result.dx, closeTo(5, 1e-10));
+      expect(result.dy, closeTo(7, 1e-10));
+    });
+
+    test('non-uniformly scales point around pivot', () {
+      final result = scalePointAround(
+        const Offset(5, 6),
+        const Offset(2, 2),
+        0.5,
+        2,
+      );
+      expect(result.dx, closeTo(3.5, 1e-10));
+      expect(result.dy, closeTo(10, 1e-10));
+    });
+
+    test('zero scale collapses to pivot', () {
+      final result = scalePointAround(
+        const Offset(-3, 9),
+        const Offset(4, -5),
+        0,
+        0,
+      );
+      expect(result.dx, closeTo(4, 1e-10));
+      expect(result.dy, closeTo(-5, 1e-10));
+    });
+
+    test('rejects non-finite inputs', () {
+      expect(
+        () => scalePointAround(
+          const Offset(double.nan, 0),
+          const Offset(0, 0),
+          1,
+          1,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => scalePointAround(
+          const Offset(0, 0),
+          const Offset(0, 0),
+          double.infinity,
+          1,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => scalePointAround(
+          const Offset(0, 0),
+          const Offset(0, 0),
+          1,
+          double.nan,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('pointOnEllipse — edge cases', () {
     test('zero-width rect returns center x', () {
       const bounds = Rect.fromLTWH(10, 10, 0, 20);

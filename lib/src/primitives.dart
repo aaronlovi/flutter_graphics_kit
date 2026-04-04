@@ -1,6 +1,12 @@
 import 'dart:math';
 import 'dart:ui';
 
+void _validateFinitePoint(String name, Offset point) {
+  if (!point.dx.isFinite || !point.dy.isFinite) {
+    throw ArgumentError('$name must have finite coordinates, got $point');
+  }
+}
+
 /// Reflects a [point] across the line y = [slope] * x + [intercept].
 ///
 /// Uses a translate–rotate–flip–rotate–translate sequence:
@@ -12,6 +18,14 @@ import 'dart:ui';
 ///
 /// This matches the VB6 reference implementation in `vb_reference/Ch7/Reflect.frm`.
 Offset reflectPointAcrossLine(Offset point, double slope, double intercept) {
+  _validateFinitePoint('point', point);
+  if (!slope.isFinite) {
+    throw ArgumentError('slope must be finite, got $slope');
+  }
+  if (!intercept.isFinite) {
+    throw ArgumentError('intercept must be finite, got $intercept');
+  }
+
   final denom = sqrt(slope * slope + 1.0);
   final sinTheta = -slope / denom;
   final cosTheta = 1.0 / denom;
@@ -33,6 +47,46 @@ Offset reflectPointAcrossLine(Offset point, double slope, double intercept) {
   return Offset(x4, y4 + intercept);
 }
 
+/// Rotates [point] around [pivot] by [angleRadians].
+Offset rotatePointAround(Offset point, Offset pivot, double angleRadians) {
+  _validateFinitePoint('point', point);
+  _validateFinitePoint('pivot', pivot);
+  if (!angleRadians.isFinite) {
+    throw ArgumentError('angleRadians must be finite, got $angleRadians');
+  }
+
+  final dx = point.dx - pivot.dx;
+  final dy = point.dy - pivot.dy;
+  final cosTheta = cos(angleRadians);
+  final sinTheta = sin(angleRadians);
+  return Offset(
+    pivot.dx + dx * cosTheta - dy * sinTheta,
+    pivot.dy + dx * sinTheta + dy * cosTheta,
+  );
+}
+
+/// Scales [point] around [pivot] using [scaleX] and [scaleY].
+Offset scalePointAround(
+  Offset point,
+  Offset pivot,
+  double scaleX,
+  double scaleY,
+) {
+  _validateFinitePoint('point', point);
+  _validateFinitePoint('pivot', pivot);
+  if (!scaleX.isFinite) {
+    throw ArgumentError('scaleX must be finite, got $scaleX');
+  }
+  if (!scaleY.isFinite) {
+    throw ArgumentError('scaleY must be finite, got $scaleY');
+  }
+
+  return Offset(
+    pivot.dx + (point.dx - pivot.dx) * scaleX,
+    pivot.dy + (point.dy - pivot.dy) * scaleY,
+  );
+}
+
 /// A rectangle paired with a color.
 class ColoredRect {
   final Rect rect;
@@ -45,6 +99,16 @@ class ColoredRect {
 /// [angle] in radians (measured clockwise from the positive X axis,
 /// matching Flutter's convention).
 Offset pointOnEllipse(Rect bounds, double angle) {
+  if (!bounds.left.isFinite ||
+      !bounds.top.isFinite ||
+      !bounds.width.isFinite ||
+      !bounds.height.isFinite) {
+    throw ArgumentError('bounds must be finite, got $bounds');
+  }
+  if (!angle.isFinite) {
+    throw ArgumentError('angle must be finite, got $angle');
+  }
+
   final cx = bounds.center.dx;
   final cy = bounds.center.dy;
   final rx = bounds.width / 2;
@@ -62,6 +126,7 @@ Path regularPolygonPath(
   int sides, {
   double startAngle = 0,
 }) {
+  _validateFinitePoint('center', center);
   if (sides < 3) {
     throw ArgumentError('sides must be >= 3, got $sides');
   }
@@ -149,6 +214,25 @@ Path arcPath(
   required double endAngle,
   int segments = 60,
 }) {
+  if (!cx.isFinite) {
+    throw ArgumentError('cx must be finite, got $cx');
+  }
+  if (!cy.isFinite) {
+    throw ArgumentError('cy must be finite, got $cy');
+  }
+  if (!radius.isFinite) {
+    throw ArgumentError('radius must be finite, got $radius');
+  }
+  if (!startAngle.isFinite) {
+    throw ArgumentError('startAngle must be finite, got $startAngle');
+  }
+  if (!endAngle.isFinite) {
+    throw ArgumentError('endAngle must be finite, got $endAngle');
+  }
+  if (segments < 1) {
+    throw ArgumentError('segments must be >= 1, got $segments');
+  }
+
   final path = Path();
   final sweep = endAngle - startAngle;
   for (var i = 0; i <= segments; i++) {
