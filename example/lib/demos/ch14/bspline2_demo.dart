@@ -184,28 +184,39 @@ class _Bspline2SurfaceDemoState extends State<Bspline2SurfaceDemo> {
     children: [
       const Text('Grid Size', style: TextStyle(fontWeight: FontWeight.bold)),
       const SizedBox(height: 4),
-      Row(
+      Wrap(
+        spacing: 16,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Text('NumX: '),
-          SizedBox(
-            width: Bspline2SurfaceDemo._dropdownWidth,
-            child: DropdownButton<int>(
-              value: _numX,
-              isExpanded: true,
-              items: _gridSizeItems,
-              onChanged: (v) => setState(() => _numX = v!),
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('NumX: '),
+              SizedBox(
+                width: Bspline2SurfaceDemo._dropdownWidth,
+                child: DropdownButton<int>(
+                  value: _numX,
+                  isExpanded: true,
+                  items: _gridSizeItems,
+                  onChanged: (v) => setState(() => _numX = v!),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 16),
-          const Text('NumZ: '),
-          SizedBox(
-            width: Bspline2SurfaceDemo._dropdownWidth,
-            child: DropdownButton<int>(
-              value: _numZ,
-              isExpanded: true,
-              items: _gridSizeItems,
-              onChanged: (v) => setState(() => _numZ = v!),
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('NumZ: '),
+              SizedBox(
+                width: Bspline2SurfaceDemo._dropdownWidth,
+                child: DropdownButton<int>(
+                  value: _numZ,
+                  isExpanded: true,
+                  items: _gridSizeItems,
+                  onChanged: (v) => setState(() => _numZ = v!),
+                ),
+              ),
+            ],
           ),
         ],
       ),
