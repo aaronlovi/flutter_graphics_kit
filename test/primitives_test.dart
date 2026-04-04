@@ -211,6 +211,87 @@ void main() {
     });
   });
 
+  group('leastSquaresLine', () {
+    test('perfect line y = 2x + 1', () {
+      final points = [
+        for (var x = 0; x < 5; x++) Offset(x.toDouble(), 2 * x + 1.0),
+      ];
+      final (m, b) = leastSquaresLine(points);
+      expect(m, closeTo(2, 1e-10));
+      expect(b, closeTo(1, 1e-10));
+    });
+
+    test('horizontal line y = 5', () {
+      final points = [
+        for (var x = 0; x < 5; x++) Offset(x.toDouble(), 5),
+      ];
+      final (m, b) = leastSquaresLine(points);
+      expect(m, closeTo(0, 1e-10));
+      expect(b, closeTo(5, 1e-10));
+    });
+
+    test('vertical-ish data returns some result', () {
+      // All x-values identical → denominator = 0
+      final points = [
+        const Offset(3, 1),
+        const Offset(3, 2),
+        const Offset(3, 3),
+      ];
+      final (m, b) = leastSquaresLine(points);
+      // slope will be infinity or NaN; just verify no crash
+      expect(m.isFinite || m.isInfinite || m.isNaN, isTrue);
+    });
+
+    test('two points exactly determine a line', () {
+      final points = [const Offset(1, 3), const Offset(4, 9)];
+      final (m, b) = leastSquaresLine(points);
+      // slope = (9-3)/(4-1) = 2, intercept = 3 - 2*1 = 1
+      expect(m, closeTo(2, 1e-10));
+      expect(b, closeTo(1, 1e-10));
+    });
+
+    test('many collinear points return exact line', () {
+      // y = -0.5x + 10
+      final points = [
+        for (var x = -10; x <= 10; x++)
+          Offset(x.toDouble(), -0.5 * x + 10),
+      ];
+      final (m, b) = leastSquaresLine(points);
+      expect(m, closeTo(-0.5, 1e-10));
+      expect(b, closeTo(10, 1e-10));
+    });
+
+    test('points with noise produce reasonable fit', () {
+      // y = 3x + 2 with small noise
+      final points = [
+        const Offset(0, 2.1),
+        const Offset(1, 4.9),
+        const Offset(2, 8.2),
+        const Offset(3, 10.8),
+        const Offset(4, 14.1),
+      ];
+      final (m, b) = leastSquaresLine(points);
+      expect(m, closeTo(3, 0.2));
+      expect(b, closeTo(2, 0.5));
+    });
+
+    for (final (desc, slope, intercept) in [
+      ('negative slope y = -3x + 7', -3.0, 7.0),
+      ('zero intercept y = 4x', 4.0, 0.0),
+      ('fractional slope y = 0.25x + 0.5', 0.25, 0.5),
+    ]) {
+      test('data-driven: $desc', () {
+        final points = [
+          for (var x = 0; x < 6; x++)
+            Offset(x.toDouble(), slope * x + intercept),
+        ];
+        final (m, b) = leastSquaresLine(points);
+        expect(m, closeTo(slope, 1e-10));
+        expect(b, closeTo(intercept, 1e-10));
+      });
+    }
+  });
+
   group('arcPath', () {
     test('creates a non-empty path', () {
       final path = arcPath(100, 100, 50,

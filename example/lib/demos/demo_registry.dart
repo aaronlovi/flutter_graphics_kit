@@ -90,6 +90,23 @@ import 'ch10/sierp_g_demo.dart';
 import 'ch10/sierp_g2_demo.dart';
 import 'ch10/tile_demo.dart';
 import 'ch10/tile_hex_demo.dart';
+import 'ch11/b_spline_demo.dart';
+import 'ch11/bspline2_demo.dart';
+import 'ch11/bditch_demo.dart';
+import 'ch11/bditch2_demo.dart';
+import 'ch11/bezier_demo.dart';
+import 'ch11/bezier2_demo.dart';
+import 'ch11/circle1_demo.dart';
+import 'ch11/circle2_demo.dart';
+import 'ch11/circle3_demo.dart';
+import 'ch11/cycloid_demo.dart';
+import 'ch11/cycloid2_demo.dart';
+import 'ch11/hermite_demo.dart';
+import 'ch11/least_sq_demo.dart';
+import 'ch11/least_sq2_demo.dart';
+import 'ch11/least_sq3_demo.dart';
+import 'ch11/spiral_demo.dart';
+import 'ch11/spiral2_demo.dart';
 
 class Demo {
   final String title;
@@ -607,6 +624,96 @@ final List<DemoChapter> chapters = [
         title: 'Hexagonal Tiles',
         subtitle: 'Six interlocking hexagonal and diamond tiling patterns',
         builder: (_) => const TileHexDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 11: Parametric Curves',
+    demos: [
+      Demo(
+        title: 'B-Spline',
+        subtitle: 'Interactive B-spline curve with draggable control points and adjustable order',
+        builder: (_) => const BSplineDemo(),
+      ),
+      Demo(
+        title: 'B-Spline (Periodic)',
+        subtitle: 'Periodic uniform B-spline with Cox-de Boor evaluation and knot markers',
+        builder: (_) => const BSpline2Demo(),
+      ),
+      Demo(
+        title: 'Lissajous',
+        subtitle: 'Lissajous (Bowditch) curve with adjustable frequencies and dashed axes',
+        builder: (_) => const BditchDemo(),
+      ),
+      Demo(
+        title: 'Lissajous (Scaled)',
+        subtitle: 'Lissajous curve with independent X/Y scaling and rotation',
+        builder: (_) => const Bditch2Demo(),
+      ),
+      Demo(
+        title: 'Bezier',
+        subtitle: 'Interactive cubic Bezier curve with draggable control points',
+        builder: (_) => const BezierDemo(),
+      ),
+      Demo(
+        title: 'Bezier (N-point)',
+        subtitle: 'General Bernstein Bezier curve with click-to-place control points',
+        builder: (_) => const Bezier2Demo(),
+      ),
+      Demo(
+        title: 'Circle (Parametric)',
+        subtitle: 'Parametric circle with adjustable t range and step size',
+        builder: (_) => const Circle1Demo(),
+      ),
+      Demo(
+        title: 'Circle (Scaled)',
+        subtitle: 'Parametric circle with independent X/Y scaling',
+        builder: (_) => const Circle2Demo(),
+      ),
+      Demo(
+        title: 'Circle (Rotated)',
+        subtitle: 'Parametric circle with X/Y scaling and rotation angle',
+        builder: (_) => const Circle3Demo(),
+      ),
+      Demo(
+        title: 'Cycloid',
+        subtitle: 'Parametric epicycloid curve with adjustable t range and step size',
+        builder: (_) => const CycloidDemo(),
+      ),
+      Demo(
+        title: 'Cycloid (Scaled)',
+        subtitle: 'Parametric epitrochoid with scaling and rotation controls',
+        builder: (_) => const Cycloid2Demo(),
+      ),
+      Demo(
+        title: 'Hermite',
+        subtitle: 'Interactive cubic Hermite curve with draggable endpoints and tangent sliders',
+        builder: (_) => const HermiteDemo(),
+      ),
+      Demo(
+        title: 'Least Squares (Linear)',
+        subtitle: 'Click to place points and fit a best-fit line via linear regression',
+        builder: (_) => const LeastSqDemo(),
+      ),
+      Demo(
+        title: 'Least Squares (Quadratic)',
+        subtitle: 'Click to place points and fit a best-fit parabola',
+        builder: (_) => const LeastSq2Demo(),
+      ),
+      Demo(
+        title: 'Least Squares (Polynomial)',
+        subtitle: 'Polynomial curve fitting with adjustable degree via Gaussian elimination',
+        builder: (_) => const LeastSq3Demo(),
+      ),
+      Demo(
+        title: 'Spiral',
+        subtitle: 'Parametric spiral curve with adjustable t range and step size',
+        builder: (_) => const SpiralDemo(),
+      ),
+      Demo(
+        title: 'Spiral (Scaled)',
+        subtitle: 'Scaled and rotated parametric spiral with auto-fit',
+        builder: (_) => const Spiral2Demo(),
       ),
     ],
   ),

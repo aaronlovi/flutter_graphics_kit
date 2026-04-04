@@ -705,6 +705,179 @@ void main() {
     });
   });
 
+  // ── leastSquaresLine — degenerate inputs ───────────────────────────────────
+
+  group('leastSquaresLine — degenerate inputs', () {
+    test('empty list throws ArgumentError', () {
+      expect(
+        () => leastSquaresLine([]),
+        throwsArgumentError,
+      );
+    });
+
+    test('single point throws ArgumentError', () {
+      expect(
+        () => leastSquaresLine([const Offset(1, 2)]),
+        throwsArgumentError,
+      );
+    });
+
+    for (final (desc, points) in [
+      ('NaN x', [const Offset(double.nan, 1), const Offset(2, 3)]),
+      ('NaN y', [const Offset(1, double.nan), const Offset(2, 3)]),
+      ('infinity x', [const Offset(double.infinity, 1), const Offset(2, 3)]),
+      ('infinity y', [const Offset(1, double.negativeInfinity), const Offset(2, 3)]),
+    ]) {
+      test('non-finite point ($desc) throws ArgumentError', () {
+        expect(
+          () => leastSquaresLine(points),
+          throwsArgumentError,
+        );
+      });
+    }
+  });
+
+  // ── polynomialLeastSquares — degenerate inputs ────────────────────────────
+
+  group('polynomialLeastSquares — degenerate inputs', () {
+    test('xs and ys different lengths throws ArgumentError', () {
+      expect(
+        () => polynomialLeastSquares(xs: [1, 2, 3], ys: [1, 2], degree: 1),
+        throwsArgumentError,
+      );
+    });
+
+    test('empty arrays throw ArgumentError', () {
+      expect(
+        () => polynomialLeastSquares(xs: [], ys: [], degree: 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('negative degree throws ArgumentError', () {
+      expect(
+        () => polynomialLeastSquares(xs: [1, 2], ys: [1, 2], degree: -1),
+        throwsArgumentError,
+      );
+    });
+
+    test('degree >= number of points throws ArgumentError', () {
+      expect(
+        () => polynomialLeastSquares(xs: [1, 2], ys: [1, 2], degree: 2),
+        throwsArgumentError,
+      );
+    });
+
+    for (final (desc, xs, ys) in [
+      ('NaN in xs', [double.nan, 2.0], [1.0, 2.0]),
+      ('infinity in xs', [double.infinity, 2.0], [1.0, 2.0]),
+      ('NaN in ys', [1.0, 2.0], [double.nan, 2.0]),
+      ('infinity in ys', [1.0, 2.0], [1.0, double.infinity]),
+      ('negative infinity in ys', [1.0, 2.0], [1.0, double.negativeInfinity]),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(
+          () => polynomialLeastSquares(xs: xs, ys: ys, degree: 1),
+          throwsArgumentError,
+        );
+      });
+    }
+  });
+
+  // ── bsplinePoint / bsplineCurve — degenerate inputs ────────────────────────
+
+  group('bsplinePoint — invalid inputs', () {
+    final validPts = [const Offset(0, 0), const Offset(10, 10)];
+
+    test('empty control points throws ArgumentError', () {
+      expect(
+        () => bsplinePoint(<Offset>[], 2, 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('single control point throws ArgumentError', () {
+      expect(
+        () => bsplinePoint([const Offset(0, 0)], 2, 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('order < 2 throws ArgumentError', () {
+      expect(
+        () => bsplinePoint(validPts, 1, 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('order > controlPoints.length throws ArgumentError', () {
+      expect(
+        () => bsplinePoint(validPts, 3, 0),
+        throwsArgumentError,
+      );
+    });
+
+    for (final (desc, t) in [
+      ('t = NaN', double.nan),
+      ('t = infinity', double.infinity),
+      ('t = negative infinity', double.negativeInfinity),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(
+          () => bsplinePoint(validPts, 2, t),
+          throwsArgumentError,
+        );
+      });
+    }
+  });
+
+  group('bsplineCurve — invalid inputs', () {
+    final validPts = [const Offset(0, 0), const Offset(10, 10)];
+
+    test('empty control points throws ArgumentError', () {
+      expect(
+        () => bsplineCurve(<Offset>[], 2, 0.5),
+        throwsArgumentError,
+      );
+    });
+
+    test('single control point throws ArgumentError', () {
+      expect(
+        () => bsplineCurve([const Offset(0, 0)], 2, 0.5),
+        throwsArgumentError,
+      );
+    });
+
+    test('order < 2 throws ArgumentError', () {
+      expect(
+        () => bsplineCurve(validPts, 1, 0.5),
+        throwsArgumentError,
+      );
+    });
+
+    test('order > controlPoints.length throws ArgumentError', () {
+      expect(
+        () => bsplineCurve(validPts, 3, 0.5),
+        throwsArgumentError,
+      );
+    });
+
+    for (final (desc, dt) in [
+      ('dt = 0', 0.0),
+      ('dt = -1', -1.0),
+      ('dt = NaN', double.nan),
+      ('dt = infinity', double.infinity),
+      ('dt = negative infinity', double.negativeInfinity),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(
+          () => bsplineCurve(validPts, 2, dt),
+          throwsArgumentError,
+        );
+      });
+    }
+  });
+
   // ── dissolveImages — degenerate inputs ────────────────────────────────────
 
   group('dissolveImages — degenerate inputs', () {
@@ -749,5 +922,56 @@ void main() {
       final result = dissolveImages(from, to, 0.5);
       expect(result.length, 0);
     });
+  });
+
+  // ── HermiteCurve ──────────────────────────────────────────────────────────
+
+  group('HermiteCurve.fromEndpoints — non-finite inputs', () {
+    const valid = Offset(10, 20);
+
+    for (final (name, p1, p2, v1, v2) in [
+      ('p1 has NaN dx', const Offset(double.nan, 0), valid, valid, valid),
+      ('p1 has NaN dy', const Offset(0, double.nan), valid, valid, valid),
+      ('p1 has infinity', const Offset(double.infinity, 0), valid, valid, valid),
+      ('p2 has NaN', valid, const Offset(double.nan, 0), valid, valid),
+      ('v1 has NaN', valid, valid, const Offset(0, double.nan), valid),
+      ('v2 has NaN', valid, valid, valid, const Offset(double.nan, 0)),
+      ('v2 has -infinity', valid, valid, valid,
+          const Offset(0, double.negativeInfinity)),
+    ]) {
+      test('$name throws ArgumentError', () {
+        expect(
+          () => HermiteCurve.fromEndpoints(p1: p1, p2: p2, v1: v1, v2: v2),
+          throwsArgumentError,
+        );
+      });
+    }
+  });
+
+  group('HermiteCurve.toPath — invalid parameters', () {
+    final curve = HermiteCurve.fromEndpoints(
+      p1: const Offset(0, 0),
+      p2: const Offset(100, 100),
+      v1: const Offset(50, 0),
+      v2: const Offset(0, 50),
+    );
+
+    for (final (name, dt, startT, stopT) in [
+      ('dt = 0', 0.0, 0.0, 1.0),
+      ('dt negative', -0.1, 0.0, 1.0),
+      ('dt = NaN', double.nan, 0.0, 1.0),
+      ('dt = infinity', double.infinity, 0.0, 1.0),
+      ('startT = NaN', 0.01, double.nan, 1.0),
+      ('startT = infinity', 0.01, double.infinity, 1.0),
+      ('stopT = NaN', 0.01, 0.0, double.nan),
+      ('stopT = -infinity', 0.01, 0.0, double.negativeInfinity),
+    ]) {
+      test('$name throws ArgumentError', () {
+        expect(
+          () => curve.toPath(dt: dt, startT: startT, stopT: stopT),
+          throwsArgumentError,
+        );
+      });
+    }
   });
 }

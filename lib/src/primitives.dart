@@ -89,6 +89,50 @@ Path regularPolygonPath(
   return path;
 }
 
+/// Computes the least-squares best-fit line y = m*x + b for the given points.
+///
+/// Returns the pair (m, b) where m is the slope and b is the y-intercept.
+/// Requires at least 2 points. If all x-values are identical (vertical line),
+/// the denominator is zero and the returned slope will be infinity or NaN.
+///
+/// Uses the standard linear regression formula:
+///   m = (n*sum(xy) - sum(x)*sum(y)) / (n*sum(x^2) - sum(x)^2)
+///   b = (sum(y) - m*sum(x)) / n
+///
+/// This matches the VB6 reference implementation in
+/// `vb_reference/Ch11/LeastSq.frm`.
+(double m, double b) leastSquaresLine(List<Offset> points) {
+  if (points.length < 2) {
+    throw ArgumentError(
+      'leastSquaresLine requires at least 2 points, got ${points.length}',
+    );
+  }
+  for (final p in points) {
+    if (!p.dx.isFinite || !p.dy.isFinite) {
+      throw ArgumentError('All points must be finite, got $p');
+    }
+  }
+
+  final n = points.length;
+  var sumX = 0.0;
+  var sumY = 0.0;
+  var sumXX = 0.0;
+  var sumXY = 0.0;
+
+  for (final p in points) {
+    sumX += p.dx;
+    sumY += p.dy;
+    sumXX += p.dx * p.dx;
+    sumXY += p.dx * p.dy;
+  }
+
+  final denom = n * sumXX - sumX * sumX;
+  final m = (n * sumXY - sumX * sumY) / denom;
+  final b = (sumY - m * sumX) / n;
+
+  return (m, b);
+}
+
 /// Builds a [Path] tracing a circular arc from [startAngle] to [endAngle]
 /// (in radians) around center ([cx], [cy]) with the given [radius].
 ///
