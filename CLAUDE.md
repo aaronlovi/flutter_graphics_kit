@@ -23,7 +23,16 @@ flutter run -d chrome              # Run on web
 
 ## Architecture
 
-**Library** (`lib/`): Flutter package exporting from `lib/flutter_graphics_kit.dart`. Pure graphics algorithms go here — math, geometry, curves, transformations — separated from rendering concerns where possible. For the current full export list with usage guidance, see `.claude/agents/implement-demo.md` or read `lib/flutter_graphics_kit.dart` directly.
+**Library** (`lib/`): Flutter package exporting from `lib/flutter_graphics_kit.dart`. Pure graphics algorithms go here — math, geometry, curves, transformations — separated from rendering concerns where possible. Library modules:
+
+- **Pixel processing**: `filters.dart` (kernels, blur, sharpen, rank, morphological, dissolve, rotate, fish-eye, reflect), `threshold.dart` (binary/channel threshold, edge detection, chroma key, amplify), `histogram.dart` (RGB/brightness histograms), `resize.dart` (bilinear enlarge, area-average reduce), `warp.dart` (grid warp, morph), `image_utils.dart` (stretch/crop)
+- **Drawing**: `fill_pattern.dart` (hatch fills), `dash_path.dart` (dashed/dotted paths), `canvas_text.dart` (text on path), `flood_fill.dart`, `primitives.dart` (regularPolygonPath, reflectPointAcrossLine, pointOnEllipse, arcPath, leastSquaresLine, ColoredRect)
+- **Curves**: `bezier.dart` (Bezier evaluation), `bspline.dart` (periodic B-spline), `hermite.dart` (cubic Hermite), `least_squares.dart` (polynomial fitting)
+- **Fractals**: `fractal.dart` (Mandelbrot/Julia computation + rendering)
+- **3D transforms**: `transform3d.dart` (Matrix4x4 — projection, rotation, reflection, Segment3D/2D, projectSegments), `wireframe_painter.dart` (auto-fitting wireframe CustomPainter), `bspline_surface.dart` (clamped B-spline surfaces)
+- **4D transforms**: `transform4d.dart` (Matrix5x5 — 4D rotations, perspective, Segment4D, projectSegments4D)
+- **Spatial**: `quadtree.dart` (generic QuadTree with SpatialObject interface), `world_viewport.dart` (WorldViewport, clampWorldRect, fitWorldRectToAspect), `distance3d.dart` (point/line/plane distances)
+- **Utilities**: `range_mapper.dart` (linear range mapping with invert), `key_interceptor.dart` (keyboard event interception widget)
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
 
@@ -34,7 +43,7 @@ flutter run -d chrome              # Run on web
 - `example/lib/constants.dart` — shared constants used across demos (e.g. `drawStyles`, `colorChoices`, `rubberBandDash`)
 - `example/lib/utils.dart` — shared non-widget utilities (e.g. `rng`, `randomColor`, `imageFromBytes`, `generateRandomShapesImage`)
 
-**VB6 reference** (`vb_reference/`): Git-ignored checkout of the original VB6 sample code, organized by chapter (Ch1–Ch19). Used as a reference when porting algorithms — not part of the package.
+**VB6 reference** (`vb_reference/`): Git-ignored checkout of the original VB6 sample code, organized by chapter (Ch1–Ch19). All chapters have been ported except Ch3 (Windows-specific bitmaps) and Ch5 (printing). Used as a reference — not part of the package.
 
 ## Conventions
 
