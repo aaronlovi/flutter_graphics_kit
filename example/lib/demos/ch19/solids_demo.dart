@@ -49,13 +49,11 @@ class _SolidsDemoState extends State<SolidsDemo> {
   double _eyeTheta = SolidsDemo._initialEyeTheta;
   double _eyePhi = SolidsDemo._initialEyePhi;
 
-  late final FocusNode _focusNode;
   late final List<_SolidData> _solids;
 
   @override
   void initState() {
     super.initState();
-    _focusNode = FocusNode();
     _solids = [
       _buildTetrahedron(),
       _buildCube(),
@@ -63,12 +61,6 @@ class _SolidsDemoState extends State<SolidsDemo> {
       _buildDodecahedron(),
       _buildIcosahedron(),
     ];
-  }
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
   }
 
   @override
@@ -80,10 +72,9 @@ class _SolidsDemoState extends State<SolidsDemo> {
     body: _buildBody(),
   );
 
-  Widget _buildBody() => KeyboardListener(
-    focusNode: _focusNode,
-    autofocus: true,
-    onKeyEvent: _onKeyEvent,
+  Widget _buildBody() => KeyInterceptor(
+    keys: KeyInterceptor.arrowKeys,
+    onKey: _onArrowKey,
     child: GestureDetector(
       onPanUpdate: _onPanUpdate,
       child: Padding(
@@ -171,11 +162,9 @@ class _SolidsDemoState extends State<SolidsDemo> {
     );
   }
 
-  void _onKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
-
+  void _onArrowKey(LogicalKeyboardKey key) {
     setState(() {
-      switch (event.logicalKey) {
+      switch (key) {
         case LogicalKeyboardKey.arrowLeft:
           _eyeTheta -= SolidsDemo._deltaTheta;
         case LogicalKeyboardKey.arrowRight:
@@ -184,8 +173,6 @@ class _SolidsDemoState extends State<SolidsDemo> {
           _eyePhi -= SolidsDemo._deltaTheta;
         case LogicalKeyboardKey.arrowDown:
           _eyePhi += SolidsDemo._deltaTheta;
-        default:
-          return;
       }
     });
   }
