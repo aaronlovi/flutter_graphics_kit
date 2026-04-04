@@ -20,6 +20,7 @@ ray tracing, and more.
   - [Drawing](#drawing)
   - [Curves](#curves)
   - [Fractals](#fractals)
+  - [2D Geometry](#2d-geometry)
   - [3D Math](#3d-math)
   - [3D Transforms](#3d-transforms)
   - [3D Geometry](#3d-geometry)
@@ -118,7 +119,7 @@ Parametric curve evaluation and fitting.
 
 ### Fractals
 
-Escape-time fractal computation.
+Escape-time fractals and recursive curve generation.
 
 | API | Description |
 |-----|-------------|
@@ -126,6 +127,26 @@ Escape-time fractal computation.
 | `renderFractal` | Render a `FractalResult` to an RGBA pixel buffer |
 | `FractalResult` | Iteration counts and magnitude data for smooth colouring |
 | `FractalType` | Enum: `mandelbrot`, `julia` |
+| `kochSnowflake` | Koch snowflake curve via recursive edge subdivision |
+| `kochScaleFactor` | Scale factor for Koch generator at a given angle |
+| `hilbertCurve` | Hilbert space-filling curve point sequence |
+| `peanoCurve` | Peano space-filling curve point sequence |
+| `chaosGame` | Iterated function system (chaos game) attractor |
+| `pickoverAttractor` | Pickover 3D strange attractor point sequence |
+
+### 2D Geometry
+
+Coordinate transforms and geometric tests.
+
+| API | Description |
+|-----|-------------|
+| `waveDistort` | Sine-based wave coordinate distortion |
+| `twistDistort` | Rotation proportional to distance from centre |
+| `fishEyeDistort` | Non-linear radial barrel/pincushion distortion |
+| `distancePointToSegment2D` | Shortest distance from point to line segment |
+| `isInsidePolygon` | Even-odd (ray-casting) point-in-polygon test |
+| `lerpAngle` | Shortest-arc angle interpolation |
+| `starPolygonPath` | Star polygon `Path` with alternating outer/inner radii |
 
 ### 3D Math
 
@@ -133,7 +154,7 @@ Core 3D vector and distance calculations.
 
 | API | Description |
 |-----|-------------|
-| `Vec3` | Immutable 3D vector with arithmetic, dot/cross product, normalization |
+| `Vec3` | Immutable 3D vector with arithmetic, dot/cross product, normalization, `fromSpherical` |
 | `distancePointToPoint` | Euclidean distance between two 3D points |
 | `distancePointToLine` | Shortest distance from a point to a line |
 | `distancePointToPlane` | Shortest distance from a point to a plane |
@@ -145,7 +166,7 @@ Core 3D vector and distance calculations.
 
 | API | Description |
 |-----|-------------|
-| `Matrix4x4` | 4x4 transform matrix with translate, scale, rotate, perspective, reflect |
+| `Matrix4x4` | 4x4 transform matrix with translate, scale, rotate, perspective, reflect, `applyWithZ` |
 | `Segment3D` / `Segment2D` | 3D and projected 2D line segments |
 | `projectSegments` | Batch-project 3D segments to 2D via a transformation matrix |
 
@@ -160,12 +181,17 @@ Solid geometry construction and surface generation.
 | `buildStellateSolid` | Stellated polyhedra from any base solid |
 | `buildSphere` | Tessellated sphere via icosahedron subdivision |
 | `SolidGeometry` | Typedef: vertices and face index lists |
+| `uniqueEdges` | Extract deduplicated edge pairs from `SolidGeometry` faces |
 | `Face3D` | 3D polygon face with normal, centroid, and backface culling |
 | `SurfaceType` / `evaluateSurface` | 14 parametric height-field surfaces (splash, mounds, saddle, etc.) |
-| `generateTerrain` | Fractal terrain via midpoint displacement |
+| `evaluateSurfaceNormal` | Analytical/numerical surface normals for all 14 surface types |
+| `TerrainType` / `evaluateTerrain` | 7 fractal terrain height functions (mountain, hill, ridge, valley, etc.) |
+| `midpointDisplacement` | Fractal terrain grid via recursive midpoint displacement |
 | `surfaceOfRevolution` | Rotate a 2D profile around Y to create a wireframe surface |
+| `surfaceOfRevolutionFaces` | Surface of revolution as filled quad faces |
 | `sweepCurve` | Sweep a 2D curve through 3D transformations |
-| `bsplineSurface` | Clamped B-spline tensor-product surface |
+| `bezierSurfaceSegments` | Bezier tensor-product surface tessellation |
+| `bsplineSurfaceSegments` | Clamped B-spline tensor-product surface |
 
 ### 3D Rendering
 
@@ -175,11 +201,16 @@ Lighting, shading, and ray tracing.
 |-----|-------------|
 | `LightSource` | Point light with RGB intensity |
 | `Material` | Surface material with ambient, diffuse, and specular properties |
+| `computePhongLighting` | Full Phong illumination (ambient + diffuse + specular) |
+| `computeDiffuseLighting` | Lambert diffuse-only lighting |
 | `reflectVector` | Reflect an incident vector about a surface normal |
 | `Ray` | Ray defined by origin and direction |
 | `raySphereIntersect` | Ray-sphere intersection test |
+| `rayPlaneIntersect` | Ray-plane intersection test |
 | `sphereNormalAt` | Surface normal on a sphere |
+| `computeRefraction` | Snell's law refraction with total internal reflection detection |
 | `WireframePainter` | `CustomPainter` that auto-fits and draws projected wireframes |
+| `computeAutoFit` | Compute scale and offset to fit 2D points into a canvas |
 
 ### 4D Transforms
 
@@ -189,6 +220,7 @@ Lighting, shading, and ray tracing.
 |-----|-------------|
 | `Matrix5x5` | 5x5 transform matrix with 4D translate, scale, six rotation planes, perspective |
 | `Segment4D` | 4D line segment |
+| `projectSegments4D` | Batch-project 4D segments to 2D via a 5x5 matrix |
 | `hypercubeVertices` | 16 vertices of a unit tesseract |
 | `hypercubeEdges` | 32 edges of a unit tesseract |
 
@@ -208,12 +240,16 @@ Coordinate mapping, input handling, and 2D primitives.
 | API | Description |
 |-----|-------------|
 | `WorldViewport` | World-to-screen coordinate mapping with Y-flip |
+| `clampWorldRect` | Constrain a world rectangle within bounds |
+| `fitWorldRectToAspect` | Adjust world rect to match screen aspect ratio |
 | `RangeMapper` | Linear interpolation between arbitrary numeric ranges |
 | `KeyInterceptor` | Widget that intercepts keyboard events to prevent focus traversal |
+| `regularPolygonPath` | Regular polygon `Path` (triangle, hexagon, etc.) |
 | `reflectPointAcrossLine` | Reflect a 2D point across a line |
 | `rotatePointAround` | Rotate a 2D point around a pivot |
 | `scalePointAround` | Scale a 2D point relative to a pivot |
 | `pointOnEllipse` | Point on an axis-aligned ellipse at a given angle |
+| `leastSquaresLine` | Linear regression best-fit line |
 | `stretchCentreCrop` | Magnify the centre of a `ui.Image` via nearest-neighbour sampling |
 
 ## Usage Examples
@@ -282,8 +318,9 @@ processed = applyKernel(
 ## Demo App
 
 The `example/` directory contains a Flutter application with **171 interactive
-demos** organized by book chapter, covering topics from basic drawing through
-ray tracing and 4D hypercube visualization.
+demos** across 17 chapters (of 19 -- Ch3 and Ch5 are Windows-specific/printing),
+covering topics from basic drawing through ray tracing and 4D hypercube
+visualization. The library contains **40 modules** with **1,447 unit tests**.
 
 To run the demo app:
 
