@@ -1408,4 +1408,174 @@ void main() {
       );
     });
   });
+
+  // ── distancePointToPoint — invalid inputs ─────────────────────────────────
+
+  group('distancePointToPoint — invalid inputs', () {
+    for (final (name, x1, y1, z1, x2, y2, z2) in <(String, double, double, double, double, double, double)>[
+      ('NaN in x1', double.nan, 0, 0, 0, 0, 0),
+      ('NaN in y1', 0, double.nan, 0, 0, 0, 0),
+      ('NaN in z1', 0, 0, double.nan, 0, 0, 0),
+      ('NaN in x2', 0, 0, 0, double.nan, 0, 0),
+      ('NaN in y2', 0, 0, 0, 0, double.nan, 0),
+      ('NaN in z2', 0, 0, 0, 0, 0, double.nan),
+      ('infinity in x1', double.infinity, 0, 0, 0, 0, 0),
+      ('-infinity in y2', 0, 0, 0, 0, double.negativeInfinity, 0),
+    ]) {
+      test('$name throws ArgumentError', () {
+        expect(
+          () => distancePointToPoint(x1, y1, z1, x2, y2, z2),
+          throwsArgumentError,
+        );
+      });
+    }
+  });
+
+  // ── distancePointToLine — invalid inputs ──────────────────────────────────
+
+  group('distancePointToLine — invalid inputs', () {
+    for (final (name, px, py, pz, lx, ly, lz, dx, dy, dz) in <(String, double, double, double, double, double, double, double, double, double)>[
+      ('NaN in pointX', double.nan, 0, 0, 0, 0, 0, 1, 0, 0),
+      ('NaN in dirY', 0, 0, 0, 0, 0, 0, 1, double.nan, 0),
+      ('infinity in lineZ', 0, 0, 0, 0, 0, double.infinity, 1, 0, 0),
+    ]) {
+      test('$name throws ArgumentError', () {
+        expect(
+          () => distancePointToLine(px, py, pz, lx, ly, lz, dx, dy, dz),
+          throwsArgumentError,
+        );
+      });
+    }
+
+    test('zero-length direction vector throws ArgumentError', () {
+      expect(
+        () => distancePointToLine(1, 2, 3, 0, 0, 0, 0, 0, 0),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  // ── distancePointToPlane — invalid inputs ─────────────────────────────────
+
+  group('distancePointToPlane — invalid inputs', () {
+    for (final (name, px, py, pz, plx, ply, plz, nx, ny, nz) in <(String, double, double, double, double, double, double, double, double, double)>[
+      ('NaN in pointX', double.nan, 0, 0, 0, 0, 0, 0, 0, 1),
+      ('NaN in normalZ', 0, 0, 0, 0, 0, 0, 0, 0, double.nan),
+      ('infinity in planeY', 0, 0, 0, 0, double.infinity, 0, 0, 0, 1),
+    ]) {
+      test('$name throws ArgumentError', () {
+        expect(
+          () => distancePointToPlane(px, py, pz, plx, ply, plz, nx, ny, nz),
+          throwsArgumentError,
+        );
+      });
+    }
+
+    test('zero-length normal vector throws ArgumentError', () {
+      expect(
+        () => distancePointToPlane(1, 2, 3, 0, 0, 0, 0, 0, 0),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  // ── distanceLineToLine — invalid inputs ───────────────────────────────────
+
+  group('distanceLineToLine — invalid inputs', () {
+    for (final (name, x1, y1, z1, x2, y2, z2, dx1, dy1, dz1, dx2, dy2, dz2) in <(String, double, double, double, double, double, double, double, double, double, double, double, double)>[
+      ('NaN in x1', double.nan, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0),
+      ('NaN in dirX2', 0, 0, 0, 0, 0, 0, 1, 0, 0, double.nan, 1, 0),
+      ('infinity in z2', 0, 0, 0, 0, 0, double.infinity, 1, 0, 0, 0, 1, 0),
+    ]) {
+      test('$name throws ArgumentError', () {
+        expect(
+          () => distanceLineToLine(x1, y1, z1, x2, y2, z2, dx1, dy1, dz1, dx2, dy2, dz2),
+          throwsArgumentError,
+        );
+      });
+    }
+
+    test('zero-length direction vector 1 throws ArgumentError', () {
+      expect(
+        () => distanceLineToLine(0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('zero-length direction vector 2 throws ArgumentError', () {
+      expect(
+        () => distanceLineToLine(0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  // ── Matrix5x5 — invalid inputs ────────────────────────────────────────────
+
+  group('Matrix5x5 — invalid inputs', () {
+    test('NaN in translate throws ArgumentError', () {
+      expect(() => Matrix5x5.translate(double.nan, 0, 0, 0), throwsArgumentError);
+      expect(() => Matrix5x5.translate(0, double.nan, 0, 0), throwsArgumentError);
+      expect(() => Matrix5x5.translate(0, 0, double.nan, 0), throwsArgumentError);
+      expect(() => Matrix5x5.translate(0, 0, 0, double.nan), throwsArgumentError);
+    });
+
+    test('infinity in scale throws ArgumentError', () {
+      expect(
+        () => Matrix5x5.scale(double.infinity, 1, 1, 1),
+        throwsArgumentError,
+      );
+      expect(
+        () => Matrix5x5.scale(1, double.negativeInfinity, 1, 1),
+        throwsArgumentError,
+      );
+      expect(
+        () => Matrix5x5.scale(1, 1, double.infinity, 1),
+        throwsArgumentError,
+      );
+      expect(
+        () => Matrix5x5.scale(1, 1, 1, double.infinity),
+        throwsArgumentError,
+      );
+    });
+
+    test('NaN in rotateXY throws ArgumentError', () {
+      expect(() => Matrix5x5.rotateXY(double.nan), throwsArgumentError);
+    });
+
+    test('NaN in rotateXZ throws ArgumentError', () {
+      expect(() => Matrix5x5.rotateXZ(double.nan), throwsArgumentError);
+    });
+
+    test('NaN in rotateYZ throws ArgumentError', () {
+      expect(() => Matrix5x5.rotateYZ(double.nan), throwsArgumentError);
+    });
+
+    test('NaN in rotateXW throws ArgumentError', () {
+      expect(() => Matrix5x5.rotateXW(double.nan), throwsArgumentError);
+    });
+
+    test('NaN in rotateYW throws ArgumentError', () {
+      expect(() => Matrix5x5.rotateYW(double.nan), throwsArgumentError);
+    });
+
+    test('NaN in rotateZW throws ArgumentError', () {
+      expect(() => Matrix5x5.rotateZW(double.nan), throwsArgumentError);
+    });
+
+    test('infinity in rotate throws ArgumentError', () {
+      expect(() => Matrix5x5.rotateXY(double.infinity), throwsArgumentError);
+    });
+
+    test('NaN in perspectiveW throws ArgumentError', () {
+      expect(() => Matrix5x5.perspectiveW(double.nan), throwsArgumentError);
+    });
+
+    test('infinity in perspectiveW throws ArgumentError', () {
+      expect(
+        () => Matrix5x5.perspectiveW(double.infinity),
+        throwsArgumentError,
+      );
+    });
+  });
 }
