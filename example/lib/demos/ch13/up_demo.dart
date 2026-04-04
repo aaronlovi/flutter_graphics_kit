@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 /// Replicates vb_reference/Ch13/Up.frm — demonstrates the step-by-step 3D
 /// perspective projection pipeline with an UP vector, showing how the scene
@@ -200,30 +201,32 @@ class _UpDemoState extends State<UpDemo> {
 
   List<Widget> _computePanels() {
     // Compute the viewing projection matrix (parallel, spherical coords).
-    final viewProjector = _m3PProject(
-      parallel: true,
+    final viewProjector = Matrix4x4.project(
       r: _eyeR,
       phi: _eyePhi,
       theta: _eyeTheta,
-      fx: UpDemo._viewFocusX,
-      fy: UpDemo._viewFocusY,
-      fz: UpDemo._viewFocusZ,
-      ux: UpDemo._viewUpX,
-      uy: UpDemo._viewUpY,
-      uz: UpDemo._viewUpZ,
+      focusX: UpDemo._viewFocusX,
+      focusY: UpDemo._viewFocusY,
+      focusZ: UpDemo._viewFocusZ,
+      upX: UpDemo._viewUpX,
+      upY: UpDemo._viewUpY,
+      upZ: UpDemo._viewUpZ,
+      perspective: false,
     );
 
     // Build the 6 intermediate transformation matrices.
-    final matrices = _createProjectionMatrices(
-      UpDemo._defaultFx, UpDemo._defaultFy, UpDemo._defaultFz, UpDemo._defaultCx, UpDemo._defaultCy, UpDemo._defaultCz, _upX, _upY, _upZ,
+    final matrices = _createProjectionStepMatrices(
+      UpDemo._defaultFx, UpDemo._defaultFy, UpDemo._defaultFz,
+      UpDemo._defaultCx, UpDemo._defaultCy, UpDemo._defaultCz,
+      _upX, _upY, _upZ,
     );
 
     // Also compute the single combined projection matrix.
-    final combinedMatrix = _m3Project(
-      parallel: false,
+    final combinedMatrix = Matrix4x4.projectCartesian(
       cx: UpDemo._defaultCx, cy: UpDemo._defaultCy, cz: UpDemo._defaultCz,
       fx: UpDemo._defaultFx, fy: UpDemo._defaultFy, fz: UpDemo._defaultFz,
       ux: _upX, uy: _upY, uz: _upZ,
+      perspective: true,
     );
 
     final labels = [
@@ -244,13 +247,13 @@ class _UpDemoState extends State<UpDemo> {
       // Apply the cumulative transformation for this step.
       _applyMatrixChain(data, matrices, step);
       // Then apply the viewing projection so we can see it from the eye.
-      _applyMatrix(data, viewProjector, perspective: false);
+      _applyMatrix4x4(data, viewProjector);
       panels.add(_buildPanel(data, labels[step]));
     }
 
     // Final combined projection panel.
     final finalData = _createSceneData();
-    _applyMatrixFull(finalData, combinedMatrix);
+    _applyMatrix4x4(finalData, combinedMatrix);
     panels.add(_buildPanel(finalData, labels.last));
 
     return panels;
@@ -259,13 +262,11 @@ class _UpDemoState extends State<UpDemo> {
   /// Apply matrices[0] through matrices[step] cumulatively to the scene data.
   void _applyMatrixChain(
     List<_Segment3D> data,
-    List<List<List<double>>> matrices,
+    List<Matrix4x4> matrices,
     int step,
   ) {
     for (var i = 0; i <= step; i++) {
-      // Steps 0-4 are standard affine; step 5 (last) is perspective.
-      final perspective = i == UpDemo._stepCount - 1;
-      _applyMatrix(data, matrices[i], perspective: perspective);
+      _applyMatrix4x4(data, matrices[i]);
       if (i < step) {
         // Copy transformed coords back to source for next step.
         for (final seg in data) {
@@ -275,26 +276,14 @@ class _UpDemoState extends State<UpDemo> {
     }
   }
 
-  void _applyMatrix(
-    List<_Segment3D> data,
-    List<List<double>> m, {
-    bool perspective = false,
-  }) {
+  void _applyMatrix4x4(List<_Segment3D> data, Matrix4x4 matrix) {
     for (final seg in data) {
-      if (perspective) {
-        seg.frTr = _m3ApplyFull(seg.frPt, m);
-        seg.toTr = _m3ApplyFull(seg.toPt, m);
-      } else {
-        seg.frTr = _m3Apply(seg.frPt, m);
-        seg.toTr = _m3Apply(seg.toPt, m);
-      }
-    }
-  }
-
-  void _applyMatrixFull(List<_Segment3D> data, List<List<double>> m) {
-    for (final seg in data) {
-      seg.frTr = _m3ApplyFull(seg.frPt, m);
-      seg.toTr = _m3ApplyFull(seg.toPt, m);
+      final (frX, frY, frZ) =
+          matrix.apply3d(seg.frPt[0], seg.frPt[1], seg.frPt[2]);
+      seg.frTr = [frX, frY, frZ, 1];
+      final (toX, toY, toZ) =
+          matrix.apply3d(seg.toPt[0], seg.toPt[1], seg.toPt[2]);
+      seg.toTr = [toX, toY, toZ, 1];
     }
   }
 
@@ -320,19 +309,23 @@ class _UpDemoState extends State<UpDemo> {
     ],
   );
 
-  // -- Matrix operations ----------------------------------------------------
+  // -- Step-by-step matrix pipeline ------------------------------------------
 
   /// Build the 6 step matrices for the UP-vector projection pipeline.
-  List<List<List<double>>> _createProjectionMatrices(
+  ///
+  /// This exposes the individual transformation stages that
+  /// [Matrix4x4.projectCartesian] combines internally, so each step can be
+  /// visualized independently.
+  static List<Matrix4x4> _createProjectionStepMatrices(
     double fx, double fy, double fz,
     double cx, double cy, double cz,
     double ux, double uy, double uz,
   ) {
     // M0: identity.
-    final m0 = _identity();
+    final m0 = Matrix4x4.identity();
 
     // M1: translate focus to origin.
-    final m1 = _translate(-fx, -fy, -fz);
+    final m1 = Matrix4x4.translate(-fx, -fy, -fz);
 
     final a = cx - fx;
     final b = cy - fy;
@@ -352,225 +345,46 @@ class _UpDemoState extends State<UpDemo> {
     }
 
     // M2: rotate around Y to place COP in Y-Z plane.
-    final m2 = _identity();
+    final m2 = Matrix4x4.identity();
     if (d1 != 0) {
-      m2[0][0] = cos1;
-      m2[0][2] = -sin1;
-      m2[2][0] = sin1;
-      m2[2][2] = cos1;
+      m2.m[0][0] = cos1;
+      m2.m[0][2] = -sin1;
+      m2.m[2][0] = sin1;
+      m2.m[2][2] = cos1;
     }
 
     // M3: rotate around X to place COP on Z axis.
-    final m3 = _identity();
+    final m3 = Matrix4x4.identity();
     if (d2 != 0) {
-      m3[1][1] = cos2;
-      m3[1][2] = sin2;
-      m3[2][1] = -sin2;
-      m3[2][2] = cos2;
+      m3.m[1][1] = cos2;
+      m3.m[1][2] = sin2;
+      m3.m[2][1] = -sin2;
+      m3.m[2][2] = cos2;
     }
 
-    // Apply M2 and M3 to the UP vector.
-    var up = [ux, uy, uz, 1.0];
-    up = _m3Apply(up, m2);
-    up = _m3Apply(up, m3);
+    // Apply M2 and M3 to the UP vector to find its new orientation.
+    final up1 = m2.apply3d(ux, uy, uz);
+    final up2 = m3.apply3d(up1.$1, up1.$2, up1.$3);
 
     // M4: rotate around Z to put UP in Y-Z plane.
-    final d3 = sqrt(up[0] * up[0] + up[1] * up[1]);
-    final m4 = _identity();
+    final d3 = sqrt(up2.$1 * up2.$1 + up2.$2 * up2.$2);
+    final m4 = Matrix4x4.identity();
     if (d3 != 0) {
-      final sin3 = up[0] / d3;
-      final cos3 = up[1] / d3;
-      m4[0][0] = cos3;
-      m4[0][1] = sin3;
-      m4[1][0] = -sin3;
-      m4[1][1] = cos3;
+      final sin3 = up2.$1 / d3;
+      final cos3 = up2.$2 / d3;
+      m4.m[0][0] = cos3;
+      m4.m[0][1] = sin3;
+      m4.m[1][0] = -sin3;
+      m4.m[1][1] = cos3;
     }
 
     // M5: perspective projection along Z.
-    final m5 = _identity();
+    final m5 = Matrix4x4.identity();
     if (d2 != 0) {
-      m5[2][3] = -1.0 / d2;
+      m5.m[2][3] = -1.0 / d2;
     }
 
     return [m0, m1, m2, m3, m4, m5];
-  }
-
-  /// Compute the full combined projection matrix (perspective).
-  List<List<double>> _m3Project({
-    required bool parallel,
-    required double cx, required double cy, required double cz,
-    required double fx, required double fy, required double fz,
-    required double ux, required double uy, required double uz,
-  }) {
-    final m1 = _translate(-fx, -fy, -fz);
-
-    final a = cx - fx;
-    final b = cy - fy;
-    final c = cz - fz;
-    final d1 = sqrt(a * a + c * c);
-    final d2 = sqrt(a * a + b * b + c * c);
-
-    double sin1 = 0, cos1 = 1;
-    if (d1 != 0) {
-      sin1 = -a / d1;
-      cos1 = c / d1;
-    }
-    double sin2 = 0, cos2 = 1;
-    if (d2 != 0) {
-      sin2 = b / d2;
-      cos2 = d1 / d2;
-    }
-
-    final m2 = _identity();
-    if (d1 != 0) {
-      m2[0][0] = cos1;
-      m2[0][2] = -sin1;
-      m2[2][0] = sin1;
-      m2[2][2] = cos1;
-    }
-
-    final m3 = _identity();
-    if (d2 != 0) {
-      m3[1][1] = cos2;
-      m3[1][2] = sin2;
-      m3[2][1] = -sin2;
-      m3[2][2] = cos2;
-    }
-
-    var up = [ux, uy, uz, 1.0];
-    up = _m3Apply(up, m2);
-    up = _m3Apply(up, m3);
-
-    final d3 = sqrt(up[0] * up[0] + up[1] * up[1]);
-    final m4 = _identity();
-    if (d3 != 0) {
-      final sin3 = up[0] / d3;
-      final cos3 = up[1] / d3;
-      m4[0][0] = cos3;
-      m4[0][1] = sin3;
-      m4[1][0] = -sin3;
-      m4[1][1] = cos3;
-    }
-
-    final m5 = _identity();
-    if (!parallel && d2 != 0) {
-      m5[2][3] = -1.0 / d2;
-    }
-
-    // Chain: M1 * M2 * M3 * M4 * M5
-    final m12 = _matMul(m1, m2);
-    final m34 = _matMul(m3, m4);
-    final m1234 = _matMul(m12, m34);
-    return _matMulFull(m1234, m5);
-  }
-
-  /// Parallel projection from spherical coordinates.
-  List<List<double>> _m3PProject({
-    required bool parallel,
-    required double r,
-    required double phi,
-    required double theta,
-    required double fx, required double fy, required double fz,
-    required double ux, required double uy, required double uz,
-  }) {
-    final cy = r * sin(phi);
-    final r2 = r * cos(phi);
-    final cx = r2 * cos(theta);
-    final cz = r2 * sin(theta);
-    return _m3Project(
-      parallel: parallel,
-      cx: cx, cy: cy, cz: cz,
-      fx: fx, fy: fy, fz: fz,
-      ux: ux, uy: uy, uz: uz,
-    );
-  }
-
-  // -- Low-level matrix helpers ---------------------------------------------
-
-  static List<List<double>> _identity() => [
-    [1, 0, 0, 0],
-    [0, 1, 0, 0],
-    [0, 0, 1, 0],
-    [0, 0, 0, 1],
-  ];
-
-  static List<List<double>> _translate(double tx, double ty, double tz) {
-    final m = _identity();
-    m[3][0] = tx;
-    m[3][1] = ty;
-    m[3][2] = tz;
-    return m;
-  }
-
-  /// Apply an affine 4x4 matrix (last column is [0,0,0,1]) to a point.
-  static List<double> _m3Apply(List<double> v, List<List<double>> m) => [
-    v[0] * m[0][0] + v[1] * m[1][0] + v[2] * m[2][0] + m[3][0],
-    v[0] * m[0][1] + v[1] * m[1][1] + v[2] * m[2][1] + m[3][1],
-    v[0] * m[0][2] + v[1] * m[1][2] + v[2] * m[2][2] + m[3][2],
-    1.0,
-  ];
-
-  /// Apply a full 4x4 matrix (perspective) to a point, with normalization.
-  static List<double> _m3ApplyFull(List<double> v, List<List<double>> m) {
-    final result = List.filled(4, 0.0);
-    for (var i = 0; i < 4; i++) {
-      var sum = 0.0;
-      for (var j = 0; j < 4; j++) {
-        sum += v[j] * m[j][i];
-      }
-      result[i] = sum;
-    }
-    final w = result[3];
-    if (w != 0) {
-      result[0] /= w;
-      result[1] /= w;
-      // Preserve Z for depth info.
-    } else {
-      result[2] = double.maxFinite;
-    }
-    result[3] = 1.0;
-    return result;
-  }
-
-  /// Multiply two 4x4 matrices (affine — last column assumed [0,0,0,1]).
-  static List<List<double>> _matMul(
-    List<List<double>> a,
-    List<List<double>> b,
-  ) {
-    final r = List.generate(4, (_) => List.filled(4, 0.0));
-    for (var i = 0; i < 3; i++) {
-      for (var j = 0; j < 3; j++) {
-        r[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
-      }
-    }
-    r[0][3] = 0;
-    r[1][3] = 0;
-    r[2][3] = 0;
-    // Translation row.
-    for (var j = 0; j < 3; j++) {
-      r[3][j] = a[3][0] * b[0][j] + a[3][1] * b[1][j] +
-          a[3][2] * b[2][j] + b[3][j];
-    }
-    r[3][3] = 1;
-    return r;
-  }
-
-  /// Full 4x4 matrix multiply (handles perspective column).
-  static List<List<double>> _matMulFull(
-    List<List<double>> a,
-    List<List<double>> b,
-  ) {
-    final r = List.generate(4, (_) => List.filled(4, 0.0));
-    for (var i = 0; i < 4; i++) {
-      for (var j = 0; j < 4; j++) {
-        var sum = 0.0;
-        for (var k = 0; k < 4; k++) {
-          sum += a[i][k] * b[k][j];
-        }
-        r[i][j] = sum;
-      }
-    }
-    return r;
   }
 }
 

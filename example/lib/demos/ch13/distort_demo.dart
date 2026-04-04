@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/compact_radio_group.dart';
 
@@ -67,9 +68,6 @@ class DistortDemo extends StatefulWidget {
 
   /// Background color of the canvas.
   static const canvasBackground = Color(0xFFFFFFFF);
-
-  /// Label font size in the control panel.
-  static const labelFontSize = 13.0;
 
   /// Hint text font size.
   static const hintFontSize = 12.0;
@@ -178,7 +176,7 @@ class _DistortDemoState extends State<DistortDemo> {
 /// A 3D point with original and transformed coordinates.
 class _Point3d {
   double x, y, z;
-  double tx = 0, ty = 0, tz = 0, tw = 1;
+  double tx = 0, ty = 0, tz = 0;
 
   _Point3d(this.x, this.y, this.z);
 }
@@ -225,35 +223,18 @@ class _Polyline3d {
     }
   }
 
-  /// Applies a 4x4 projection matrix (with perspective divide) to all points.
-  void applyProjection(List<List<double>> m) {
+  /// Applies a projection matrix (with perspective divide) to all points.
+  void applyProjection(Matrix4x4 matrix) {
     for (final p in points) {
-      final x = p.x, y = p.y, z = p.z;
-      final rx = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
-      final ry = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
-      final rz = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
-      final rw = x * m[0][3] + y * m[1][3] + z * m[2][3] + m[3][3];
-      if (rw != 0) {
-        p.tx = rx / rw;
-        p.ty = ry / rw;
-      } else {
-        p.tx = double.infinity;
-        p.ty = double.infinity;
-      }
-      p.tz = rz;
-      p.tw = rw;
+      final (tx, ty, tz) = matrix.apply3d(p.x, p.y, p.z);
+      p.tx = tx;
+      p.ty = ty;
+      p.tz = tz;
     }
   }
 }
 
 class _Distort3dPainter extends CustomPainter {
-  static const _focusX = 0.0;
-  static const _focusY = 0.0;
-  static const _focusZ = 0.0;
-  static const _upX = 0.0;
-  static const _upY = 1.0;
-  static const _upZ = 0.0;
-
   final _DistortionType mode;
   final double theta;
   final double phi;
@@ -270,7 +251,11 @@ class _Distort3dPainter extends CustomPainter {
 
     _applyDistortion(polylines);
 
-    final projMatrix = _buildProjectionMatrix();
+    final projMatrix = Matrix4x4.project(
+      r: DistortDemo.eyeRadius,
+      phi: phi,
+      theta: theta,
+    );
 
     for (final poly in polylines) {
       poly.applyProjection(projMatrix);
@@ -365,147 +350,6 @@ class _Distort3dPainter extends CustomPainter {
     out[0] = newX;
     out[1] = y;
     out[2] = newZ;
-  }
-
-  /// Builds a 4x4 perspective projection matrix matching VB6 m3PProject.
-  ///
-  /// Spherical eye coords (R, phi, theta) -> Cartesian -> full projection.
-  List<List<double>> _buildProjectionMatrix() {
-    final r = DistortDemo.eyeRadius;
-    final cy = r * sin(phi);
-    final r2 = r * cos(phi);
-    final cx = r2 * cos(theta);
-    final cz = r2 * sin(theta);
-    return _buildProjection(
-      cx, cy, cz,
-      _focusX, _focusY, _focusZ,
-      _upX, _upY, _upZ,
-    );
-  }
-
-  /// Implements the full VB6 m3Project for perspective projection.
-  List<List<double>> _buildProjection(
-    double cx, double cy, double cz,
-    double fx, double fy, double fz,
-    double ux, double uy, double uz,
-  ) {
-    final a = cx - fx;
-    final b = cy - fy;
-    final c = cz - fz;
-
-    final d1 = sqrt(a * a + c * c);
-    final d2 = sqrt(a * a + b * b + c * c);
-
-    double sin1 = 0, cos1 = 1;
-    if (d1 != 0) {
-      sin1 = -a / d1;
-      cos1 = c / d1;
-    }
-
-    double sin2 = 0, cos2 = 1;
-    if (d2 != 0) {
-      sin2 = b / d2;
-      cos2 = d1 / d2;
-    }
-
-    // M1: translate focus to origin.
-    final m1 = _identity();
-    m1[3][0] = -fx;
-    m1[3][1] = -fy;
-    m1[3][2] = -fz;
-
-    // M2: rotate around Y to put COP in Y-Z plane.
-    final m2 = _identity();
-    if (d1 != 0) {
-      m2[0][0] = cos1;
-      m2[0][2] = -sin1;
-      m2[2][0] = sin1;
-      m2[2][2] = cos1;
-    }
-
-    // M3: rotate around X to put COP on Z axis.
-    final m3 = _identity();
-    if (d2 != 0) {
-      m3[1][1] = cos2;
-      m3[1][2] = sin2;
-      m3[2][1] = -sin2;
-      m3[2][2] = cos2;
-    }
-
-    // Apply M2 and M3 to the UP vector.
-    final up1 = _applyMat(m2, [ux, uy, uz, 1]);
-    final up2 = _applyMat(m3, up1);
-
-    // M4: rotate around Z to put UP in Y-Z plane.
-    final d3 = sqrt(up2[0] * up2[0] + up2[1] * up2[1]);
-    final m4 = _identity();
-    if (d3 != 0) {
-      final sin3 = up2[0] / d3;
-      final cos3 = up2[1] / d3;
-      m4[0][0] = cos3;
-      m4[0][1] = sin3;
-      m4[1][0] = -sin3;
-      m4[1][1] = cos3;
-    }
-
-    // M5: perspective projection.
-    final m5 = _identity();
-    if (d2 != 0) {
-      m5[2][3] = -1 / d2;
-    }
-
-    // Combine: M = M1 * M2 * M3 * M4 * M5.
-    final m12 = _matMul(m1, m2);
-    final m34 = _matMul(m3, m4);
-    final m1234 = _matMul(m12, m34);
-    return _matMulFull(m1234, m5);
-  }
-
-  List<List<double>> _identity() => [
-    [1, 0, 0, 0],
-    [0, 1, 0, 0],
-    [0, 0, 1, 0],
-    [0, 0, 0, 1],
-  ];
-
-  /// Standard matrix multiply (last column assumed [0,0,0,1]).
-  List<List<double>> _matMul(List<List<double>> a, List<List<double>> b) {
-    final r = List.generate(4, (_) => List.filled(4, 0.0));
-    for (var i = 0; i < 3; i++) {
-      for (var j = 0; j < 3; j++) {
-        r[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
-      }
-      r[i][3] = 0;
-    }
-    for (var j = 0; j < 3; j++) {
-      r[3][j] = a[3][0] * b[0][j] + a[3][1] * b[1][j] + a[3][2] * b[2][j] + b[3][j];
-    }
-    r[3][3] = 1;
-    return r;
-  }
-
-  /// Full 4x4 matrix multiply (no assumptions about last column).
-  List<List<double>> _matMulFull(List<List<double>> a, List<List<double>> b) {
-    final r = List.generate(4, (_) => List.filled(4, 0.0));
-    for (var i = 0; i < 4; i++) {
-      for (var j = 0; j < 4; j++) {
-        var v = 0.0;
-        for (var k = 0; k < 4; k++) {
-          v += a[i][k] * b[k][j];
-        }
-        r[i][j] = v;
-      }
-    }
-    return r;
-  }
-
-  /// Apply a 4x4 matrix to a 4-element vector.
-  List<double> _applyMat(List<List<double>> m, List<double> v) {
-    final r = [0.0, 0.0, 0.0, 0.0];
-    for (var i = 0; i < 4; i++) {
-      r[i] = v[0] * m[0][i] + v[1] * m[1][i] + v[2] * m[2][i] + v[3] * m[3][i];
-    }
-    return r;
   }
 
   void _drawPolylines(

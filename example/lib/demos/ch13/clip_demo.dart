@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/slider_control.dart';
 
@@ -218,13 +219,13 @@ class _ClipDemoState extends State<ClipDemo> {
   /// returning projected 2D coordinates and the pre-projection z value
   /// for clipping.
   List<_ProjectedSegment> _projectSegments() {
-    final mat = _buildProjectionMatrix(
-      _eyeR,
-      _eyePhi,
-      _eyeTheta,
-      ClipDemo._focusX,
-      ClipDemo._focusY,
-      ClipDemo._focusZ,
+    final mat = Matrix4x4.project(
+      r: _eyeR,
+      phi: _eyePhi,
+      theta: _eyeTheta,
+      focusX: ClipDemo._focusX,
+      focusY: ClipDemo._focusY,
+      focusZ: ClipDemo._focusZ,
     );
     return [
       for (final s in _segments)
@@ -232,170 +233,27 @@ class _ClipDemoState extends State<ClipDemo> {
     ];
   }
 
-  _ProjectedSegment _projectOne(_Segment3D s, List<double> mat) {
-    final (x1, y1, z1) = _applyFull(s.x1, s.y1, s.z1, mat);
-    final (x2, y2, z2) = _applyFull(s.x2, s.y2, s.z2, mat);
+  _ProjectedSegment _projectOne(_Segment3D s, Matrix4x4 mat) {
+    final (x1, y1, z1) = _applyWithRawZ(s.x1, s.y1, s.z1, mat);
+    final (x2, y2, z2) = _applyWithRawZ(s.x2, s.y2, s.z2, mat);
     return _ProjectedSegment(x1, y1, z1, x2, y2, z2);
   }
 
-  /// Builds the full 4x4 perspective projection matrix matching VB6's
-  /// m3PProject with m3Perspective mode.
+  /// Applies the projection matrix and returns (x/w, y/w, rawZ).
   ///
-  /// Steps: translate focus to origin, rotate Y to put eye in Y-Z plane,
-  /// rotate X to put eye on Z axis, rotate Z to align UP vector, then
-  /// apply perspective division.
-  List<double> _buildProjectionMatrix(
-    double r,
-    double phi,
-    double theta,
-    double fx,
-    double fy,
-    double fz,
+  /// The un-normalized Z is needed for clipping: segments with raw Z >= eyeR
+  /// are behind the centre of projection and should be culled.
+  static (double, double, double) _applyWithRawZ(
+    double x, double y, double z, Matrix4x4 mat,
   ) {
-    // Convert spherical to Cartesian for the center of projection.
-    final cy = r * sin(phi);
-    final r2 = r * cos(phi);
-    final cx = r2 * cos(theta);
-    final cz = r2 * sin(theta);
-
-    final a = cx - fx;
-    final b = cy - fy;
-    final c = cz - fz;
-    final d1 = sqrt(a * a + c * c);
-    final d2 = sqrt(a * a + b * b + c * c);
-
-    // M1: translate focus to origin.
-    final m1 = _identity();
-    m1[12] = -fx;
-    m1[13] = -fy;
-    m1[14] = -fz;
-
-    // M2: rotate around Y axis to put eye in the Y-Z plane.
-    final m2 = _identity();
-    if (d1 != 0) {
-      final sin1 = -a / d1;
-      final cos1 = c / d1;
-      m2[0] = cos1;
-      m2[2] = -sin1;
-      m2[8] = sin1;
-      m2[10] = cos1;
-    }
-
-    // M3: rotate around X axis to put eye on Z axis.
-    final m3 = _identity();
-    if (d2 != 0) {
-      final sin2 = b / d2;
-      final cos2 = d1 / d2;
-      m3[5] = cos2;
-      m3[6] = sin2;
-      m3[9] = -sin2;
-      m3[10] = cos2;
-    }
-
-    // Apply M2 and M3 to the UP vector (0, 1, 0) to determine M4.
-    const ux = 0.0;
-    const uy = 1.0;
-    const uz = 0.0;
-    final up1 = _applySimple(ux, uy, uz, m2);
-    final up2 = _applySimple(up1.$1, up1.$2, up1.$3, m3);
-
-    // M4: rotate around Z to put UP in the Y-Z plane.
-    final d3 = sqrt(up2.$1 * up2.$1 + up2.$2 * up2.$2);
-    final m4 = _identity();
-    if (d3 != 0) {
-      final sin3 = up2.$1 / d3;
-      final cos3 = up2.$2 / d3;
-      m4[0] = cos3;
-      m4[1] = sin3;
-      m4[4] = -sin3;
-      m4[5] = cos3;
-    }
-
-    // M5: perspective projection along Z axis.
-    final m5 = _identity();
-    if (d2 != 0) {
-      m5[11] = -1.0 / d2;
-    }
-
-    // Combine: M = M1 * M2 * M3 * M4 * M5
-    final m12 = _matMul(m1, m2);
-    final m34 = _matMul(m3, m4);
-    final m1234 = _matMul(m12, m34);
-    return _matMulFull(m1234, m5);
+    final m = mat.m;
+    final rx = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
+    final ry = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
+    final rz = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
+    final rw = x * m[0][3] + y * m[1][3] + z * m[2][3] + m[3][3];
+    if (rw == 0) return (0, 0, double.infinity);
+    return (rx / rw, ry / rw, rz);
   }
-}
-
-// --------------- 3D math helpers ---------------
-
-/// 4x4 identity matrix stored in row-major order as a flat list.
-/// Index = row * 4 + col.
-List<double> _identity() => [
-  1, 0, 0, 0,
-  0, 1, 0, 0,
-  0, 0, 1, 0,
-  0, 0, 0, 1,
-];
-
-/// Multiply two 4x4 matrices (row-major) where the last column is
-/// assumed to be (0, 0, 0, 1) — matching VB6's m3MatMultiply.
-List<double> _matMul(List<double> a, List<double> b) {
-  final r = List<double>.filled(16, 0);
-  for (var i = 0; i < 3; i++) {
-    for (var j = 0; j < 3; j++) {
-      r[i * 4 + j] = a[i * 4] * b[j] +
-          a[i * 4 + 1] * b[4 + j] +
-          a[i * 4 + 2] * b[8 + j];
-    }
-    r[i * 4 + 3] = 0;
-  }
-  // Row 3 (translation row)
-  for (var j = 0; j < 3; j++) {
-    r[12 + j] = a[12] * b[j] +
-        a[13] * b[4 + j] +
-        a[14] * b[8 + j] +
-        b[12 + j];
-  }
-  r[15] = 1;
-  return r;
-}
-
-/// Full 4x4 matrix multiply (no assumptions about last column).
-List<double> _matMulFull(List<double> a, List<double> b) {
-  final r = List<double>.filled(16, 0);
-  for (var i = 0; i < 4; i++) {
-    for (var j = 0; j < 4; j++) {
-      var v = 0.0;
-      for (var k = 0; k < 4; k++) {
-        v += a[i * 4 + k] * b[k * 4 + j];
-      }
-      r[i * 4 + j] = v;
-    }
-  }
-  return r;
-}
-
-/// Apply a simple (non-perspective) 4x4 matrix to a 3D point.
-(double, double, double) _applySimple(
-  double x, double y, double z, List<double> m,
-) => (
-  x * m[0] + y * m[4] + z * m[8] + m[12],
-  x * m[1] + y * m[5] + z * m[9] + m[13],
-  x * m[2] + y * m[6] + z * m[10] + m[14],
-);
-
-/// Apply a full (perspective) 4x4 matrix to a 3D point, returning
-/// the normalized X, Y and the un-normalized Z (for clipping).
-(double, double, double) _applyFull(
-  double x, double y, double z, List<double> m,
-) {
-  final rx = x * m[0] + y * m[4] + z * m[8] + m[12];
-  final ry = x * m[1] + y * m[5] + z * m[9] + m[13];
-  final rz = x * m[2] + y * m[6] + z * m[10] + m[14];
-  final rw = x * m[3] + y * m[7] + z * m[11] + m[15];
-  if (rw == 0) {
-    return (0, 0, double.infinity);
-  }
-  return (rx / rw, ry / rw, rz);
 }
 
 // --------------- data classes ---------------

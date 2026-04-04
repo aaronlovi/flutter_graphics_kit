@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -140,7 +139,7 @@ class _ReflectDemoState extends State<ReflectDemo> {
 
   Widget _buildGridContent(
     BoxConstraints constraints,
-    List<_Matrix4x4> matrices,
+    List<Matrix4x4> matrices,
   ) {
     final columns = ReflectDemo._gridColumns;
     final rows = (ReflectDemo._panelCount / columns).ceil();
@@ -160,7 +159,7 @@ class _ReflectDemoState extends State<ReflectDemo> {
     );
   }
 
-  Widget _buildPanel(int index, double side, List<_Matrix4x4> matrices) =>
+  Widget _buildPanel(int index, double side, List<Matrix4x4> matrices) =>
       Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -197,7 +196,7 @@ class _ReflectDemoState extends State<ReflectDemo> {
       );
 
   /// Creates the 8 transformation matrices for the reflection decomposition.
-  List<_Matrix4x4> _createReflectionMatrices() {
+  List<Matrix4x4> _createReflectionMatrices() {
     const px = ReflectDemo._planePointX;
     const py = ReflectDemo._planePointY;
     const pz = ReflectDemo._planePointZ;
@@ -206,44 +205,42 @@ class _ReflectDemoState extends State<ReflectDemo> {
     const nz = ReflectDemo._normalZ;
 
     // Step 0: Identity (original).
-    final identity = _Matrix4x4.identity();
+    final identity = Matrix4x4.identity();
 
     // Step 1: Translate plane point to origin.
-    final translate = _Matrix4x4.translation(-px, -py, -pz);
-    final translateInv = _Matrix4x4.translation(px, py, pz);
+    final translate = Matrix4x4.translate(-px, -py, -pz);
+    final translateInv = Matrix4x4.translate(px, py, pz);
 
     // Step 2: Rotate around Z-axis until normal is in Y-Z plane.
     final d = sqrt(nx * nx + ny * ny);
-    final rot1 = _Matrix4x4.identity();
-    rot1.set(0, 0, ny / d);
-    rot1.set(0, 1, nx / d);
-    rot1.set(1, 0, -nx / d);
-    rot1.set(1, 1, ny / d);
+    final rot1 = Matrix4x4.identity();
+    rot1.m[0][0] = ny / d;
+    rot1.m[0][1] = nx / d;
+    rot1.m[1][0] = -nx / d;
+    rot1.m[1][1] = ny / d;
 
-    final rot1Inv = _Matrix4x4.identity();
-    rot1Inv.set(0, 0, ny / d);
-    rot1Inv.set(0, 1, -nx / d);
-    rot1Inv.set(1, 0, nx / d);
-    rot1Inv.set(1, 1, ny / d);
+    final rot1Inv = Matrix4x4.identity();
+    rot1Inv.m[0][0] = ny / d;
+    rot1Inv.m[0][1] = -nx / d;
+    rot1Inv.m[1][0] = nx / d;
+    rot1Inv.m[1][1] = ny / d;
 
     // Step 3: Rotate around X-axis until normal lies along Y axis.
     final l = sqrt(nx * nx + ny * ny + nz * nz);
-    final rot2 = _Matrix4x4.identity();
-    rot2.set(1, 1, d / l);
-    rot2.set(1, 2, -nz / l);
-    rot2.set(2, 1, nz / l);
-    rot2.set(2, 2, d / l);
+    final rot2 = Matrix4x4.identity();
+    rot2.m[1][1] = d / l;
+    rot2.m[1][2] = -nz / l;
+    rot2.m[2][1] = nz / l;
+    rot2.m[2][2] = d / l;
 
-    final rot2Inv = _Matrix4x4.identity();
-    rot2Inv.set(1, 1, d / l);
-    rot2Inv.set(1, 2, nz / l);
-    rot2Inv.set(2, 1, -nz / l);
-    rot2Inv.set(2, 2, d / l);
+    final rot2Inv = Matrix4x4.identity();
+    rot2Inv.m[1][1] = d / l;
+    rot2Inv.m[1][2] = nz / l;
+    rot2Inv.m[2][1] = -nz / l;
+    rot2Inv.m[2][2] = d / l;
 
     // Step 4: Reflect across X-Z plane (negate Y).
-    const yNegation = -1.0;
-    final reflect = _Matrix4x4.identity();
-    reflect.set(1, 1, yNegation);
+    final reflect = Matrix4x4.scale(1, -1, 1);
 
     return [
       identity,
@@ -275,153 +272,6 @@ class _Segment3D {
     this.toY,
     this.toZ,
   );
-}
-
-// ---------------------------------------------------------------------------
-// 4x4 matrix (row-major, matching VB6 convention)
-// ---------------------------------------------------------------------------
-
-/// A simple 4x4 matrix for 3D transformations.
-///
-/// Uses row-major layout with 1-based VB6-style indexing internally but
-/// exposed as 0-based to callers.
-class _Matrix4x4 {
-  static const _size = 4;
-  static const _elementCount = _size * _size;
-
-  final Float64List _m = Float64List(_elementCount);
-
-  _Matrix4x4();
-
-  factory _Matrix4x4.identity() {
-    final m = _Matrix4x4();
-    for (var i = 0; i < _size; i++) {
-      m.set(i, i, 1);
-    }
-    return m;
-  }
-
-  factory _Matrix4x4.translation(double tx, double ty, double tz) {
-    final m = _Matrix4x4.identity();
-    m.set(3, 0, tx);
-    m.set(3, 1, ty);
-    m.set(3, 2, tz);
-    return m;
-  }
-
-  double get(int row, int col) => _m[row * _size + col];
-  void set(int row, int col, double v) => _m[row * _size + col] = v;
-
-  /// Apply this transformation to a 3D point (with implicit w=1).
-  /// Returns (x, y, z).
-  (double, double, double) apply(double x, double y, double z) {
-    final rx = x * get(0, 0) + y * get(1, 0) + z * get(2, 0) + get(3, 0);
-    final ry = x * get(0, 1) + y * get(1, 1) + z * get(2, 1) + get(3, 1);
-    final rz = x * get(0, 2) + y * get(1, 2) + z * get(2, 2) + get(3, 2);
-    return (rx, ry, rz);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Parallel projection (matching VB6 m3PProject with m3Parallel)
-// ---------------------------------------------------------------------------
-
-/// Builds a parallel projection matrix from spherical eye coordinates
-/// looking at the focus point with the given up vector.
-_Matrix4x4 _buildProjection(
-  double r,
-  double phi,
-  double theta,
-  double fx,
-  double fy,
-  double fz,
-  double ux,
-  double uy,
-  double uz,
-) {
-  // Convert spherical to Cartesian eye position.
-  final cy = r * sin(phi);
-  final r2 = r * cos(phi);
-  final cx = r2 * cos(theta);
-  final cz = r2 * sin(theta);
-
-  // M1: translate focus to origin.
-  final m1 = _Matrix4x4.translation(-fx, -fy, -fz);
-
-  // Compute direction vector from focus to eye.
-  final a = cx - fx;
-  final b = cy - fy;
-  final c = cz - fz;
-  final d1 = sqrt(a * a + c * c);
-  final d2 = sqrt(a * a + b * b + c * c);
-
-  // M2: rotate around Y axis to put eye in Y-Z plane.
-  final m2 = _Matrix4x4.identity();
-  if (d1 != 0) {
-    final cos1 = c / d1;
-    final sin1 = -a / d1;
-    m2.set(0, 0, cos1);
-    m2.set(0, 2, -sin1);
-    m2.set(2, 0, sin1);
-    m2.set(2, 2, cos1);
-  }
-
-  // M3: rotate around X axis to put eye on Z axis.
-  final m3 = _Matrix4x4.identity();
-  if (d2 != 0) {
-    final cos2 = d1 / d2;
-    final sin2 = b / d2;
-    m3.set(1, 1, cos2);
-    m3.set(1, 2, sin2);
-    m3.set(2, 1, -sin2);
-    m3.set(2, 2, cos2);
-  }
-
-  // Apply M2, M3 to the up vector to find the remaining Z rotation.
-  final (ux2, uy2, uz2) = m2.apply(ux, uy, uz);
-  final (ux3, uy3, _) = m3.apply(ux2, uy2, uz2);
-  final d3 = sqrt(ux3 * ux3 + uy3 * uy3);
-
-  final m4 = _Matrix4x4.identity();
-  if (d3 != 0) {
-    final sin3 = ux3 / d3;
-    final cos3 = uy3 / d3;
-    m4.set(0, 0, cos3);
-    m4.set(0, 1, sin3);
-    m4.set(1, 0, -sin3);
-    m4.set(1, 1, cos3);
-  }
-
-  // Chain: M1 * M2 * M3 * M4 (parallel projection — no perspective divide).
-  return _chainMatrices([m1, m2, m3, m4]);
-}
-
-/// Multiplies a list of matrices left-to-right.
-_Matrix4x4 _chainMatrices(List<_Matrix4x4> matrices) {
-  var result = matrices[0];
-  for (var i = 1; i < matrices.length; i++) {
-    result = _multiply(result, matrices[i]);
-  }
-  return result;
-}
-
-/// Standard 4x4 matrix multiplication (assuming last column 0,0,0,1).
-_Matrix4x4 _multiply(_Matrix4x4 a, _Matrix4x4 b) {
-  final r = _Matrix4x4();
-  const n = _Matrix4x4._size;
-  const lastRow = n - 1;
-  for (var row = 0; row < n; row++) {
-    for (var col = 0; col < lastRow; col++) {
-      var v = 0.0;
-      for (var k = 0; k < lastRow; k++) {
-        v += a.get(row, k) * b.get(k, col);
-      }
-      if (row == lastRow) v += b.get(lastRow, col);
-      r.set(row, col, v);
-    }
-  }
-  r.set(lastRow, lastRow, 1);
-  return r;
 }
 
 // ---------------------------------------------------------------------------
@@ -482,7 +332,7 @@ List<_Segment3D> _createSceneSegments() => [
 
 class _ReflectPanelPainter extends CustomPainter {
   final int stepIndex;
-  final List<_Matrix4x4> matrices;
+  final List<Matrix4x4> matrices;
   final double eyeR;
   final double eyeTheta;
   final double eyePhi;
@@ -497,16 +347,17 @@ class _ReflectPanelPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final projector = _buildProjection(
-      eyeR,
-      eyePhi,
-      eyeTheta,
-      ReflectDemo._focusX,
-      ReflectDemo._focusY,
-      ReflectDemo._focusZ,
-      ReflectDemo._upX,
-      ReflectDemo._upY,
-      ReflectDemo._upZ,
+    final projector = Matrix4x4.project(
+      r: eyeR,
+      phi: eyePhi,
+      theta: eyeTheta,
+      focusX: ReflectDemo._focusX,
+      focusY: ReflectDemo._focusY,
+      focusZ: ReflectDemo._focusZ,
+      upX: ReflectDemo._upX,
+      upY: ReflectDemo._upY,
+      upZ: ReflectDemo._upZ,
+      perspective: false,
     );
 
     // Create fresh scene data.
@@ -517,8 +368,16 @@ class _ReflectPanelPainter extends CustomPainter {
     for (var step = 1; step <= stepIndex; step++) {
       for (var i = ReflectDemo._fixedSegmentCount; i < segments.length; i++) {
         final seg = segments[i];
-        final (fx, fy, fz) = matrices[step].apply(seg.fromX, seg.fromY, seg.fromZ);
-        final (tx, ty, tz) = matrices[step].apply(seg.toX, seg.toY, seg.toZ);
+        final (fx, fy, fz) = matrices[step].apply3d(
+          seg.fromX,
+          seg.fromY,
+          seg.fromZ,
+        );
+        final (tx, ty, tz) = matrices[step].apply3d(
+          seg.toX,
+          seg.toY,
+          seg.toZ,
+        );
         seg.fromX = fx;
         seg.fromY = fy;
         seg.fromZ = fz;
@@ -549,8 +408,8 @@ class _ReflectPanelPainter extends CustomPainter {
 
     for (var i = 0; i < segments.length; i++) {
       final seg = segments[i];
-      final (px1, py1, _) = projector.apply(seg.fromX, seg.fromY, seg.fromZ);
-      final (px2, py2, _) = projector.apply(seg.toX, seg.toY, seg.toZ);
+      final (px1, py1) = projector.apply(seg.fromX, seg.fromY, seg.fromZ);
+      final (px2, py2) = projector.apply(seg.toX, seg.toY, seg.toZ);
 
       // Draw normal vector in bold.
       if (i == ReflectDemo._normalSegmentIndex) {

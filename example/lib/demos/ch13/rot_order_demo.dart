@@ -1,7 +1,9 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 /// Replicates vb_reference/Ch13/RotOrder.frm -- demonstrates three methods of
 /// rotating a 3D point onto the Z axis using successive plane rotations vs
@@ -37,6 +39,14 @@ class RotOrderDemo extends StatefulWidget {
   // --- World-to-screen coordinate mapping ---
   static const _worldMin = -2.0;
   static const _worldMax = 3.0;
+
+  /// World-coordinate rectangle for the viewport.
+  static final _worldRect = ui.Rect.fromLTRB(
+    _worldMin,
+    _worldMin,
+    _worldMax,
+    _worldMax,
+  );
 
   /// Axis length in world coordinates.
   static const _axisLength = 5.0;
@@ -192,179 +202,8 @@ class _RotOrderDemoState extends State<RotOrderDemo> {
 /// Which row of the 2x3 grid to render.
 enum _PanelRow { steps, result }
 
-// ---------------------------------------------------------------------------
-// Simple 3D math helpers (inline, demo-specific — not general enough for lib)
-// ---------------------------------------------------------------------------
-
-/// A 3D point with homogeneous coordinate.
-class _Point3D {
-  double x, y, z;
-
-  _Point3D(this.x, this.y, this.z);
-}
-
-/// A line segment between two 3D points.
-class _Segment3D {
-  final _Point3D from;
-  final _Point3D to;
-
-  _Segment3D(this.from, this.to);
-}
-
-/// 4x4 transformation matrix stored row-major.
-class _Matrix4x4 {
-  final List<List<double>> m;
-
-  _Matrix4x4.identity()
-      : m = List.generate(4, (i) => List.generate(4, (j) => i == j ? 1.0 : 0.0));
-
-  _Matrix4x4.fromRows(this.m);
-
-  /// Apply this transform to a 3D point (affine, last column is 0,0,0,1).
-  _Point3D apply(_Point3D p) {
-    final x = p.x * m[0][0] + p.y * m[1][0] + p.z * m[2][0] + m[3][0];
-    final y = p.x * m[0][1] + p.y * m[1][1] + p.z * m[2][1] + m[3][1];
-    final z = p.x * m[0][2] + p.y * m[1][2] + p.z * m[2][2] + m[3][2];
-    return _Point3D(x, y, z);
-  }
-
-  /// Multiply: result = this * other (row-vector convention: v * M).
-  _Matrix4x4 operator *(_Matrix4x4 other) {
-    final r = List.generate(4, (_) => List.filled(4, 0.0));
-    for (var i = 0; i < 4; i++) {
-      for (var j = 0; j < 4; j++) {
-        var sum = 0.0;
-        for (var k = 0; k < 4; k++) {
-          sum += m[i][k] * other.m[k][j];
-        }
-        r[i][j] = sum;
-      }
-    }
-    return _Matrix4x4.fromRows(r);
-  }
-}
-
-/// Rotation around the Y axis.
-_Matrix4x4 _yRotation(double sinA, double cosA) {
-  final m = _Matrix4x4.identity();
-  m.m[0][0] = cosA;
-  m.m[0][2] = -sinA;
-  m.m[2][0] = sinA;
-  m.m[2][2] = cosA;
-  return m;
-}
-
-/// Rotation around the X axis.
-_Matrix4x4 _xRotation(double sinA, double cosA) {
-  final m = _Matrix4x4.identity();
-  m.m[1][1] = cosA;
-  m.m[1][2] = sinA;
-  m.m[2][1] = -sinA;
-  m.m[2][2] = cosA;
-  return m;
-}
-
-/// Rotation around the Z axis.
-_Matrix4x4 _zRotation(double sinA, double cosA) {
-  final m = _Matrix4x4.identity();
-  m.m[0][0] = cosA;
-  m.m[0][1] = sinA;
-  m.m[1][0] = -sinA;
-  m.m[1][1] = cosA;
-  return m;
-}
-
-/// Translation matrix.
-_Matrix4x4 _translation(double tx, double ty, double tz) {
-  final m = _Matrix4x4.identity();
-  m.m[3][0] = tx;
-  m.m[3][1] = ty;
-  m.m[3][2] = tz;
-  return m;
-}
-
-/// Build a rotation matrix around an arbitrary line through the origin
-/// in direction (d1, d2, d3) by angle theta.
-/// Matches VB6 m3LineRotate (simplified for line through origin).
-_Matrix4x4 _lineRotation(
-  double d1,
-  double d2,
-  double d3,
-  double theta,
-) {
-  final dXY = sqrt(d1 * d1 + d2 * d2);
-  final length = sqrt(d1 * d1 + d2 * d2 + d3 * d3);
-
-  // Rotate around Z to put line in Y-Z plane.
-  final r1 = _zRotation(d1 / dXY, d2 / dXY);
-  final r1i = _zRotation(-d1 / dXY, d2 / dXY);
-
-  // Rotate around X to put line along Y axis.
-  final r2 = _xRotation(-d3 / length, dXY / length);
-  final r2i = _xRotation(d3 / length, dXY / length);
-
-  // Rotate around Y axis by theta.
-  final rot = _yRotation(sin(theta), cos(theta));
-
-  return r1 * r2 * rot * r2i * r1i;
-}
-
-/// Build a parallel projection matrix from spherical eye coordinates.
-/// Matches VB6 m3PProject with m3Parallel.
-_Matrix4x4 _parallelProjection(
-  double eyeR,
-  double eyePhi,
-  double eyeTheta,
-  double fx,
-  double fy,
-  double fz,
-) {
-  // Translate focus to origin.
-  final t1 = _translation(-fx, -fy, -fz);
-
-  // Eye position in Cartesian.
-  final cy = eyeR * sin(eyePhi);
-  final r2 = eyeR * cos(eyePhi);
-  final cx = r2 * cos(eyeTheta);
-  final cz = r2 * sin(eyeTheta);
-
-  final a = cx - fx;
-  final b = cy - fy;
-  final c = cz - fz;
-  final d1 = sqrt(a * a + c * c);
-  final d2 = sqrt(a * a + b * b + c * c);
-
-  // Rotate around Y to place eye in Y-Z plane.
-  _Matrix4x4 m2;
-  if (d1 != 0) {
-    m2 = _yRotation(-a / d1, c / d1);
-  } else {
-    m2 = _Matrix4x4.identity();
-  }
-
-  // Rotate around X to place eye on Z axis.
-  _Matrix4x4 m3;
-  if (d2 != 0) {
-    m3 = _xRotation(b / d2, d1 / d2);
-  } else {
-    m3 = _Matrix4x4.identity();
-  }
-
-  // UP vector (0,1,0) transformed through m2 and m3.
-  final up0 = _Point3D(0, 1, 0);
-  final up1 = m2.apply(up0);
-  final up2 = m3.apply(up1);
-
-  final d3 = sqrt(up2.x * up2.x + up2.y * up2.y);
-  _Matrix4x4 m4;
-  if (d3 != 0) {
-    m4 = _zRotation(up2.x / d3, up2.y / d3);
-  } else {
-    m4 = _Matrix4x4.identity();
-  }
-
-  return t1 * m2 * m3 * m4;
-}
+/// A line segment between two 3D points stored as (x, y, z) tuples.
+typedef _Segment3D = ((double, double, double), (double, double, double));
 
 // ---------------------------------------------------------------------------
 // Painter
@@ -394,13 +233,14 @@ class _RotOrderPainter extends CustomPainter {
       Paint()..color = RotOrderDemo._backgroundColor,
     );
 
-    final projector = _parallelProjection(
-      RotOrderDemo._initialEyeR,
-      eyePhi,
-      eyeTheta,
-      RotOrderDemo._focusX,
-      RotOrderDemo._focusY,
-      RotOrderDemo._focusZ,
+    final projector = Matrix4x4.project(
+      r: RotOrderDemo._initialEyeR,
+      phi: eyePhi,
+      theta: eyeTheta,
+      focusX: RotOrderDemo._focusX,
+      focusY: RotOrderDemo._focusY,
+      focusZ: RotOrderDemo._focusZ,
+      perspective: false,
     );
 
     switch (column) {
@@ -414,7 +254,7 @@ class _RotOrderPainter extends CustomPainter {
   }
 
   // --- Column 0: Into Y-Z plane first ---
-  void _paintYZFirst(Canvas canvas, Size size, _Matrix4x4 projector) {
+  void _paintYZFirst(Canvas canvas, Size size, Matrix4x4 projector) {
     final segments = _createObjectSegments();
     final axes = _createAxes();
 
@@ -435,26 +275,37 @@ class _RotOrderPainter extends CustomPainter {
     if (row == _PanelRow.steps) {
       // Draw axes (red) and original object.
       _drawSegments(canvas, size, projector, axes, RotOrderDemo._axisColor);
-      _drawSegments(canvas, size, projector, segments, RotOrderDemo._objectColor);
+      _drawSegments(
+        canvas, size, projector, segments, RotOrderDemo._objectColor,
+      );
 
       // First rotation: apply M1.
       final step1 = _applyToSegments(m1, segments);
-      _drawSegments(canvas, size, projector, step1, RotOrderDemo._intermediateColor);
+      _drawSegments(
+        canvas, size, projector, step1, RotOrderDemo._intermediateColor,
+      );
 
       // Second rotation: apply M2.
       final step2 = _applyToSegments(m2, step1);
-      _drawSegments(canvas, size, projector, step2, RotOrderDemo._objectColor);
+      _drawSegments(
+        canvas, size, projector, step2, RotOrderDemo._objectColor,
+      );
     } else {
       // Final result: apply both rotations then project.
       final combined = m1 * m2;
+      final identity = Matrix4x4.identity();
       final finalSegs = _applyToSegments(combined, segments);
-      _drawSegments(canvas, size, _Matrix4x4.identity(), axes, RotOrderDemo._axisColor);
-      _drawSegments(canvas, size, _Matrix4x4.identity(), finalSegs, RotOrderDemo._objectColor);
+      _drawSegments(
+        canvas, size, identity, axes, RotOrderDemo._axisColor,
+      );
+      _drawSegments(
+        canvas, size, identity, finalSegs, RotOrderDemo._objectColor,
+      );
     }
   }
 
   // --- Column 1: Into X-Z plane first ---
-  void _paintXZFirst(Canvas canvas, Size size, _Matrix4x4 projector) {
+  void _paintXZFirst(Canvas canvas, Size size, Matrix4x4 projector) {
     final segments = _createObjectSegments();
     final axes = _createAxes();
 
@@ -473,28 +324,40 @@ class _RotOrderPainter extends CustomPainter {
 
     if (row == _PanelRow.steps) {
       _drawSegments(canvas, size, projector, axes, RotOrderDemo._axisColor);
-      _drawSegments(canvas, size, projector, segments, RotOrderDemo._objectColor);
+      _drawSegments(
+        canvas, size, projector, segments, RotOrderDemo._objectColor,
+      );
 
       final step1 = _applyToSegments(m3, segments);
-      _drawSegments(canvas, size, projector, step1, RotOrderDemo._intermediateColor);
+      _drawSegments(
+        canvas, size, projector, step1, RotOrderDemo._intermediateColor,
+      );
 
       final step2 = _applyToSegments(m4, step1);
-      _drawSegments(canvas, size, projector, step2, RotOrderDemo._objectColor);
+      _drawSegments(
+        canvas, size, projector, step2, RotOrderDemo._objectColor,
+      );
     } else {
       final combined = m3 * m4;
+      final identity = Matrix4x4.identity();
       final finalSegs = _applyToSegments(combined, segments);
-      _drawSegments(canvas, size, _Matrix4x4.identity(), axes, RotOrderDemo._axisColor);
-      _drawSegments(canvas, size, _Matrix4x4.identity(), finalSegs, RotOrderDemo._objectColor);
+      _drawSegments(
+        canvas, size, identity, axes, RotOrderDemo._axisColor,
+      );
+      _drawSegments(
+        canvas, size, identity, finalSegs, RotOrderDemo._objectColor,
+      );
     }
   }
 
   // --- Column 2: Directly around an arbitrary line ---
-  void _paintAroundLine(Canvas canvas, Size size, _Matrix4x4 projector) {
+  void _paintAroundLine(Canvas canvas, Size size, Matrix4x4 projector) {
     final segments = _createObjectSegments();
     final axes = _createAxes();
     final line = _createLineSegment();
 
-    final m5 = _lineRotation(
+    final m5 = Matrix4x4.rotateAroundLine(
+      0, 0, 0,
       RotOrderDemo._vx,
       RotOrderDemo._vy,
       RotOrderDemo._vz,
@@ -504,40 +367,49 @@ class _RotOrderPainter extends CustomPainter {
     if (row == _PanelRow.steps) {
       _drawSegments(canvas, size, projector, axes, RotOrderDemo._axisColor);
       _drawSegments(canvas, size, projector, line, RotOrderDemo._lineColor);
-      _drawSegments(canvas, size, projector, segments, RotOrderDemo._objectColor);
+      _drawSegments(
+        canvas, size, projector, segments, RotOrderDemo._objectColor,
+      );
 
       final rotated = _applyToSegments(m5, segments);
-      _drawSegments(canvas, size, projector, rotated, RotOrderDemo._objectColor);
+      _drawSegments(
+        canvas, size, projector, rotated, RotOrderDemo._objectColor,
+      );
     } else {
+      final identity = Matrix4x4.identity();
       final rotated = _applyToSegments(m5, segments);
-      _drawSegments(canvas, size, _Matrix4x4.identity(), axes, RotOrderDemo._axisColor);
-      _drawSegments(canvas, size, _Matrix4x4.identity(), rotated, RotOrderDemo._objectColor);
+      _drawSegments(
+        canvas, size, identity, axes, RotOrderDemo._axisColor,
+      );
+      _drawSegments(
+        canvas, size, identity, rotated, RotOrderDemo._objectColor,
+      );
     }
   }
 
   // --- Data creation (matching VB6 CreateData) ---
 
   List<_Segment3D> _createAxes() => [
-    _Segment3D(
-      _Point3D(0, 0, 0),
-      _Point3D(RotOrderDemo._axisLength, 0, 0),
+    (
+      (0.0, 0.0, 0.0),
+      (RotOrderDemo._axisLength, 0.0, 0.0),
     ),
-    _Segment3D(
-      _Point3D(0, 0, 0),
-      _Point3D(0, RotOrderDemo._axisLength, 0),
+    (
+      (0.0, 0.0, 0.0),
+      (0.0, RotOrderDemo._axisLength, 0.0),
     ),
-    _Segment3D(
-      _Point3D(0, 0, 0),
-      _Point3D(0, 0, RotOrderDemo._axisLength),
+    (
+      (0.0, 0.0, 0.0),
+      (0.0, 0.0, RotOrderDemo._axisLength),
     ),
   ];
 
   List<_Segment3D> _createLineSegment() {
     const ext = RotOrderDemo._lineExtend;
     return [
-      _Segment3D(
-        _Point3D(-ext * RotOrderDemo._vx, -ext * RotOrderDemo._vy, -ext * RotOrderDemo._vz),
-        _Point3D(ext * RotOrderDemo._vx, ext * RotOrderDemo._vy, ext * RotOrderDemo._vz),
+      (
+        (-ext * RotOrderDemo._vx, -ext * RotOrderDemo._vy, -ext * RotOrderDemo._vz),
+        (ext * RotOrderDemo._vx, ext * RotOrderDemo._vy, ext * RotOrderDemo._vz),
       ),
     ];
   }
@@ -548,48 +420,61 @@ class _RotOrderPainter extends CustomPainter {
     const pz = RotOrderDemo._pz;
     const d = RotOrderDemo._triangleOffset;
     return [
-      _Segment3D(_Point3D(px, py, pz), _Point3D(px, py - d, pz - d)),
-      _Segment3D(_Point3D(px, py - d, pz - d), _Point3D(px, py - d, pz + d)),
-      _Segment3D(_Point3D(px, py - d, pz + d), _Point3D(px, py, pz)),
+      ((px, py, pz), (px, py - d, pz - d)),
+      ((px, py - d, pz - d), (px, py - d, pz + d)),
+      ((px, py - d, pz + d), (px, py, pz)),
     ];
   }
 
   // --- Transform and draw ---
 
-  List<_Segment3D> _applyToSegments(_Matrix4x4 m, List<_Segment3D> segs) => [
-    for (final s in segs)
-      _Segment3D(m.apply(s.from), m.apply(s.to)),
+  List<_Segment3D> _applyToSegments(Matrix4x4 m, List<_Segment3D> segs) => [
+    for (final (from, to) in segs)
+      (m.apply3d(from.$1, from.$2, from.$3), m.apply3d(to.$1, to.$2, to.$3)),
   ];
 
   void _drawSegments(
     Canvas canvas,
     Size size,
-    _Matrix4x4 projector,
+    Matrix4x4 projector,
     List<_Segment3D> segs,
     Color color,
   ) {
+    final viewport = WorldViewport(RotOrderDemo._worldRect);
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = RotOrderDemo._strokeWidth;
 
-    for (final seg in segs) {
-      final p1 = projector.apply(seg.from);
-      final p2 = projector.apply(seg.to);
-      final s1 = _toScreen(size, p1.x, p1.y);
-      final s2 = _toScreen(size, p2.x, p2.y);
+    for (final (from, to) in segs) {
+      final p1 = projector.apply(from.$1, from.$2, from.$3);
+      final p2 = projector.apply(to.$1, to.$2, to.$3);
+      final s1 = viewport.worldToScreen(Offset(p1.$1, p1.$2), size);
+      final s2 = viewport.worldToScreen(Offset(p2.$1, p2.$2), size);
       canvas.drawLine(s1, s2, paint);
     }
   }
 
-  /// Map world X,Y (after projection) to screen coordinates.
-  /// VB6 scale: x in [-2, 3], y in [-3, 2] (ScaleTop=2, ScaleHeight=-5).
-  Offset _toScreen(Size size, double wx, double wy) {
-    const wMin = RotOrderDemo._worldMin;
-    const wRange = RotOrderDemo._worldMax - RotOrderDemo._worldMin;
-    final sx = (wx - wMin) / wRange * size.width;
-    final sy = (1.0 - (wy - wMin) / wRange) * size.height;
-    return Offset(sx, sy);
+  /// Build a rotation matrix from pre-computed sin/cos around the Y axis.
+  /// Needed for the step-by-step intermediate rotation display.
+  static Matrix4x4 _yRotation(double sinA, double cosA) {
+    final m = Matrix4x4.identity();
+    m.m[0][0] = cosA;
+    m.m[0][2] = -sinA;
+    m.m[2][0] = sinA;
+    m.m[2][2] = cosA;
+    return m;
+  }
+
+  /// Build a rotation matrix from pre-computed sin/cos around the X axis.
+  /// Needed for the step-by-step intermediate rotation display.
+  static Matrix4x4 _xRotation(double sinA, double cosA) {
+    final m = Matrix4x4.identity();
+    m.m[1][1] = cosA;
+    m.m[1][2] = sinA;
+    m.m[2][1] = -sinA;
+    m.m[2][2] = cosA;
+    return m;
   }
 
   @override

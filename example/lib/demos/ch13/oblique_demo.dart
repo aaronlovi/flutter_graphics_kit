@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 /// Replicates vb_reference/Ch13/Oblique.frm — compares three 3D projection
 /// methods (orthographic/perspective, cavalier oblique, cabinet oblique) applied
@@ -197,33 +198,29 @@ class _ObliqueDemoState extends State<ObliqueDemo> {
   // --- Projection functions ---
 
   Offset _projectPerspective(double x, double y, double z) {
-    // Build the perspective projection matrix and apply it.
-    // Using the VB6 m3PProject approach: convert spherical eye to Cartesian,
-    // then build the full view-projection pipeline.
-    final matrix = _buildPerspectiveMatrix(
-      ObliqueDemo._defaultEyeR,
-      _eyePhi,
-      _eyeTheta,
-      ObliqueDemo._focusX,
-      ObliqueDemo._focusY,
-      ObliqueDemo._focusZ,
+    final matrix = Matrix4x4.project(
+      r: ObliqueDemo._defaultEyeR,
+      phi: _eyePhi,
+      theta: _eyeTheta,
+      focusX: ObliqueDemo._focusX,
+      focusY: ObliqueDemo._focusY,
+      focusZ: ObliqueDemo._focusZ,
     );
-    return _applyMatrixFull(matrix, x, y, z);
+    final (px, py) = matrix.apply(x, y, z);
+    return Offset(px, py);
   }
 
   Offset _projectCavalier(double x, double y, double z) {
     final angleRad = _angleDeg * ObliqueDemo._degreesToRadians;
-    // Cavalier: full-length depth axis
-    final px = x + -ObliqueDemo._cavalierScale * cos(angleRad) * z;
-    final py = y + -ObliqueDemo._cavalierScale * sin(angleRad) * z;
+    final matrix = Matrix4x4.obliqueXY(ObliqueDemo._cavalierScale, angleRad);
+    final (px, py) = matrix.apply(x, y, z);
     return Offset(px, py);
   }
 
   Offset _projectCabinet(double x, double y, double z) {
     final angleRad = _angleDeg * ObliqueDemo._degreesToRadians;
-    // Cabinet: half-length depth axis
-    final px = x + -ObliqueDemo._cabinetScale * cos(angleRad) * z;
-    final py = y + -ObliqueDemo._cabinetScale * sin(angleRad) * z;
+    final matrix = Matrix4x4.obliqueXY(ObliqueDemo._cabinetScale, angleRad);
+    final (px, py) = matrix.apply(x, y, z);
     return Offset(px, py);
   }
 
@@ -258,165 +255,6 @@ class _ObliqueDemoState extends State<ObliqueDemo> {
       _Segment3D(s, s, 0, s, s, s, c),
       _Segment3D(0, s, 0, 0, s, s, c),
     ];
-  }
-
-  // --- Perspective matrix construction (port of VB6 m3PProject/m3Project) ---
-
-  List<List<double>> _buildPerspectiveMatrix(
-    double r,
-    double phi,
-    double theta,
-    double fx,
-    double fy,
-    double fz,
-  ) {
-    // Convert spherical to Cartesian.
-    final cy = r * sin(phi);
-    final r2 = r * cos(phi);
-    final cx = r2 * cos(theta);
-    final cz = r2 * sin(theta);
-
-    // UP vector: (0, 1, 0)
-    const ux = 0.0;
-    const uy = 1.0;
-    const uz = 0.0;
-
-    final a = cx - fx;
-    final b = cy - fy;
-    final c = cz - fz;
-    final d1 = sqrt(a * a + c * c);
-    final d2 = sqrt(a * a + b * b + c * c);
-
-    double sin1 = 0, cos1 = 1;
-    if (d1 != 0) {
-      sin1 = -a / d1;
-      cos1 = c / d1;
-    }
-
-    double sin2 = 0, cos2 = 1;
-    if (d2 != 0) {
-      sin2 = b / d2;
-      cos2 = d1 / d2;
-    }
-
-    // M1: translate focus to origin
-    final m1 = _identity();
-    m1[3][0] = -fx;
-    m1[3][1] = -fy;
-    m1[3][2] = -fz;
-
-    // M2: rotate around Y to place COP in Y-Z plane
-    final m2 = _identity();
-    if (d1 != 0) {
-      m2[0][0] = cos1;
-      m2[0][2] = -sin1;
-      m2[2][0] = sin1;
-      m2[2][2] = cos1;
-    }
-
-    // M3: rotate around X to place COP on Z axis
-    final m3 = _identity();
-    if (d2 != 0) {
-      m3[1][1] = cos2;
-      m3[1][2] = sin2;
-      m3[2][1] = -sin2;
-      m3[2][2] = cos2;
-    }
-
-    // Apply M2 and M3 to UP vector
-    final up1 = _applyMatrix(m2, ux, uy, uz);
-    final up2 = _applyMatrix(m3, up1[0], up1[1], up1[2]);
-
-    // M4: rotate around Z to put UP in Y-Z plane
-    final d3 = sqrt(up2[0] * up2[0] + up2[1] * up2[1]);
-    final m4 = _identity();
-    if (d3 != 0) {
-      final sin3 = up2[0] / d3;
-      final cos3 = up2[1] / d3;
-      m4[0][0] = cos3;
-      m4[0][1] = sin3;
-      m4[1][0] = -sin3;
-      m4[1][1] = cos3;
-    }
-
-    // M5: perspective projection
-    final m5 = _identity();
-    if (d2 != 0) {
-      m5[2][3] = -1 / d2;
-    }
-
-    // Combine: M1 * M2 * M3 * M4 * M5
-    final m12 = _matMul(m1, m2);
-    final m34 = _matMul(m3, m4);
-    final m1234 = _matMul(m12, m34);
-    return _matMulFull(m1234, m5);
-  }
-
-  // --- Matrix utilities ---
-
-  static List<List<double>> _identity() => [
-        [1, 0, 0, 0],
-        [0, 1, 0, 0],
-        [0, 0, 1, 0],
-        [0, 0, 0, 1],
-      ];
-
-  /// Standard 4x4 multiply assuming last column is (0,0,0,1).
-  static List<List<double>> _matMul(
-      List<List<double>> a, List<List<double>> b) {
-    final r = _identity();
-    for (var i = 0; i < 3; i++) {
-      for (var j = 0; j < 3; j++) {
-        r[i][j] =
-            a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
-      }
-    }
-    // Row 4 (translation)
-    for (var j = 0; j < 3; j++) {
-      r[3][j] = a[3][0] * b[0][j] +
-          a[3][1] * b[1][j] +
-          a[3][2] * b[2][j] +
-          b[3][j];
-    }
-    r[3][3] = 1;
-    return r;
-  }
-
-  /// Full 4x4 multiply (last column may not be 0,0,0,1).
-  static List<List<double>> _matMulFull(
-      List<List<double>> a, List<List<double>> b) {
-    final r = List.generate(4, (_) => List.filled(4, 0.0));
-    for (var i = 0; i < 4; i++) {
-      for (var j = 0; j < 4; j++) {
-        var sum = 0.0;
-        for (var k = 0; k < 4; k++) {
-          sum += a[i][k] * b[k][j];
-        }
-        r[i][j] = sum;
-      }
-    }
-    return r;
-  }
-
-  /// Apply matrix (last column 0,0,0,1) to a 3D point. Returns [x, y, z].
-  static List<double> _applyMatrix(
-      List<List<double>> m, double x, double y, double z) {
-    final rx = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
-    final ry = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
-    final rz = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
-    return [rx, ry, rz];
-  }
-
-  /// Apply a full perspective matrix and normalize by w. Returns screen (x, y).
-  static Offset _applyMatrixFull(
-      List<List<double>> m, double x, double y, double z) {
-    final rx = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
-    final ry = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
-    final rw = x * m[0][3] + y * m[1][3] + z * m[2][3] + m[3][3];
-    if (rw != 0) {
-      return Offset(rx / rw, ry / rw);
-    }
-    return Offset(rx, ry);
   }
 }
 

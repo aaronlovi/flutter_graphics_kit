@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/slider_control.dart';
 
@@ -84,16 +85,24 @@ class AxonDemo extends StatefulWidget {
 
 /// A 3D line segment with original and transformed endpoints.
 class _Segment3D {
-  final List<double> fromPt; // [x, y, z, 1]
-  final List<double> toPt;
-  List<double> fromTr; // transformed
-  List<double> toTr;
+  double fromX, fromY, fromZ;
+  double toX, toY, toZ;
+  double fromTrX, fromTrY, fromTrZ;
+  double toTrX, toTrY, toTrZ;
 
   _Segment3D({
-    required this.fromPt,
-    required this.toPt,
-  })  : fromTr = List.of(fromPt),
-        toTr = List.of(toPt);
+    required this.fromX,
+    required this.fromY,
+    required this.fromZ,
+    required this.toX,
+    required this.toY,
+    required this.toZ,
+  })  : fromTrX = fromX,
+        fromTrY = fromY,
+        fromTrZ = fromZ,
+        toTrX = toX,
+        toTrY = toY,
+        toTrZ = toZ;
 }
 
 class _AxonDemoState extends State<AxonDemo> {
@@ -221,10 +230,10 @@ class _AxonDemoState extends State<AxonDemo> {
   List<Widget> _computePanels() {
     final theta = _thetaFraction * pi;
     final phi = _phiFraction * pi;
-    final projector = _buildPerspectiveProjection(
-      AxonDemo._defaultEyeR,
-      phi,
-      theta,
+    final projector = Matrix4x4.project(
+      r: AxonDemo._defaultEyeR,
+      phi: phi,
+      theta: theta,
     );
 
     // Build the 5 axonometric decomposition matrices.
@@ -244,10 +253,16 @@ class _AxonDemoState extends State<AxonDemo> {
     final panels = <Widget>[];
     for (var step = 0; step < matrices.length; step++) {
       // Clone segments for this step.
-      final segments = baseSegments.map((s) => _Segment3D(
-            fromPt: List.of(s.fromPt),
-            toPt: List.of(s.toPt),
-          )).toList();
+      final segments = baseSegments
+          .map((s) => _Segment3D(
+                fromX: s.fromX,
+                fromY: s.fromY,
+                fromZ: s.fromZ,
+                toX: s.toX,
+                toY: s.toY,
+                toZ: s.toZ,
+              ))
+          .toList();
 
       // Apply cumulative transforms to non-axis segments.
       for (var m = 0; m <= step; m++) {
@@ -263,10 +278,16 @@ class _AxonDemoState extends State<AxonDemo> {
 
     // Panel 6: final orthographic top-down view.
     {
-      final segments = baseSegments.map((s) => _Segment3D(
-            fromPt: List.of(s.fromPt),
-            toPt: List.of(s.toPt),
-          )).toList();
+      final segments = baseSegments
+          .map((s) => _Segment3D(
+                fromX: s.fromX,
+                fromY: s.fromY,
+                fromZ: s.fromZ,
+                toX: s.toX,
+                toY: s.toY,
+                toZ: s.toZ,
+              ))
+          .toList();
 
       // Apply all 5 transforms.
       for (var m = 0; m < matrices.length; m++) {
@@ -275,7 +296,7 @@ class _AxonDemoState extends State<AxonDemo> {
       }
 
       // Apply top-down orthographic projection.
-      final orthoTop = _orthoTopMatrix();
+      final orthoTop = Matrix4x4.orthoTop();
       _transformSegments(segments, orthoTop, 0);
 
       panels.add(_buildPanel(segments, _panelLabels[5], firstNonAxis));
@@ -314,55 +335,6 @@ class _AxonDemoState extends State<AxonDemo> {
 
   // -- 3D math helpers --
 
-  /// 4x4 identity matrix (row-major, indexed [row][col]).
-  static List<List<double>> _identity() => [
-        [1, 0, 0, 0],
-        [0, 1, 0, 0],
-        [0, 0, 1, 0],
-        [0, 0, 0, 1],
-      ];
-
-  /// Multiply two 4x4 matrices: result = a * b.
-  static List<List<double>> _matMul(
-    List<List<double>> a,
-    List<List<double>> b,
-  ) {
-    final r = List.generate(4, (_) => List.filled(4, 0.0));
-    for (var i = 0; i < 4; i++) {
-      for (var j = 0; j < 4; j++) {
-        var sum = 0.0;
-        for (var k = 0; k < 4; k++) {
-          sum += a[i][k] * b[k][j];
-        }
-        r[i][j] = sum;
-      }
-    }
-    return r;
-  }
-
-  /// Apply a 4x4 matrix to a point [x, y, z, 1]. Returns [x', y', z', 1].
-  static List<double> _apply(List<List<double>> m, List<double> v) {
-    final r = List.filled(4, 0.0);
-    for (var i = 0; i < 4; i++) {
-      var sum = 0.0;
-      for (var j = 0; j < 4; j++) {
-        sum += v[j] * m[j][i];
-      }
-      r[i] = sum;
-    }
-    return r;
-  }
-
-  /// Translation matrix.
-  static List<List<double>> _translateMatrix(
-          double tx, double ty, double tz) =>
-      [
-        [1, 0, 0, 0],
-        [0, 1, 0, 0],
-        [0, 0, 1, 0],
-        [tx, ty, tz, 1],
-      ];
-
   /// Cross product of two 3D vectors.
   static (double, double, double) _cross(
     double x1,
@@ -378,109 +350,9 @@ class _AxonDemoState extends State<AxonDemo> {
         x1 * y2 - y1 * x2,
       );
 
-  /// Perspective projection matrix from spherical coordinates.
-  static List<List<double>> _buildPerspectiveProjection(
-    double r,
-    double phi,
-    double theta,
-  ) {
-    // Convert spherical to Cartesian (camera position).
-    final cy = r * sin(phi);
-    final r2 = r * cos(phi);
-    final cx = r2 * cos(theta);
-    final cz = r2 * sin(theta);
-
-    // Focus at origin, UP = (0, 1, 0).
-    return _buildProjectionMatrix(cx, cy, cz, 0, 0, 0, 0, 1, 0,
-        perspective: true);
-  }
-
-  /// Full projection matrix: translate, Y-rotate into YZ, X-rotate into Z,
-  /// Z-rotate UP into YZ, then perspective or orthographic.
-  static List<List<double>> _buildProjectionMatrix(
-    double cx,
-    double cy,
-    double cz,
-    double fx,
-    double fy,
-    double fz,
-    double ux,
-    double uy,
-    double uz, {
-    required bool perspective,
-  }) {
-    // M1: translate focus to origin.
-    final m1 = _translateMatrix(-fx, -fy, -fz);
-
-    final a = cx - fx;
-    final b = cy - fy;
-    final c = cz - fz;
-    final d1 = sqrt(a * a + c * c);
-    final d2 = sqrt(a * a + b * b + c * c);
-
-    // M2: rotate around Y so camera is in YZ plane.
-    final m2 = _identity();
-    if (d1 != 0) {
-      final cos1 = c / d1;
-      final sin1 = -a / d1;
-      m2[0][0] = cos1;
-      m2[0][2] = -sin1;
-      m2[2][0] = sin1;
-      m2[2][2] = cos1;
-    }
-
-    // M3: rotate around X so camera is along Z.
-    final m3 = _identity();
-    if (d2 != 0) {
-      final cos2 = d1 / d2;
-      final sin2 = b / d2;
-      m3[1][1] = cos2;
-      m3[1][2] = sin2;
-      m3[2][1] = -sin2;
-      m3[2][2] = cos2;
-    }
-
-    // Apply M2 and M3 to UP vector to find Z-rotation.
-    var up = [ux, uy, uz, 1.0];
-    up = _apply(m2, up);
-    up = _apply(m3, up);
-
-    final d3 = sqrt(up[0] * up[0] + up[1] * up[1]);
-    final m4 = _identity();
-    if (d3 != 0) {
-      final sin3 = up[0] / d3;
-      final cos3 = up[1] / d3;
-      m4[0][0] = cos3;
-      m4[0][1] = sin3;
-      m4[1][0] = -sin3;
-      m4[1][1] = cos3;
-    }
-
-    // M5: perspective or identity.
-    final m5 = _identity();
-    if (perspective && d2 != 0) {
-      m5[2][3] = -1.0 / d2;
-    }
-
-    // Combine: M1 * M2 * M3 * M4 * M5.
-    var result = _matMul(m1, m2);
-    result = _matMul(result, m3);
-    result = _matMul(result, m4);
-    result = _matMul(result, m5);
-    return result;
-  }
-
-  /// Orthographic top-down projection (drop Y, negate Z into Y).
-  static List<List<double>> _orthoTopMatrix() => [
-        [1, 0, 0, 0],
-        [0, 0, 0, 0],
-        [0, -1, 0, 0],
-        [0, 0, 0, 1],
-      ];
-
   /// Create the 5 axonometric decomposition matrices (identity, translate,
   /// rotate into YZ, rotate into Y, project out Y).
-  static List<List<List<double>>> _createAxonMatrices(
+  static List<Matrix4x4> _createAxonMatrices(
     double fx,
     double fy,
     double fz,
@@ -489,30 +361,30 @@ class _AxonDemoState extends State<AxonDemo> {
     double nz,
   ) {
     // M0: identity (original).
-    final m0 = _identity();
+    final m0 = Matrix4x4.identity();
 
     // M1: translate focus to origin.
-    final m1 = _translateMatrix(-fx, -fy, -fz);
+    final m1 = Matrix4x4.translate(-fx, -fy, -fz);
 
     // M2: rotate around Z until projection direction is in Y-Z plane.
-    final m2 = _identity();
+    final m2 = Matrix4x4.identity();
     final d = sqrt(nx * nx + ny * ny);
-    m2[0][0] = ny / d;
-    m2[0][1] = nx / d;
-    m2[1][0] = -nx / d;
-    m2[1][1] = ny / d;
+    m2.m[0][0] = ny / d;
+    m2.m[0][1] = nx / d;
+    m2.m[1][0] = -nx / d;
+    m2.m[1][1] = ny / d;
 
     // M3: rotate around X until normal lies along Y axis.
-    final m3 = _identity();
+    final m3 = Matrix4x4.identity();
     final l = sqrt(nx * nx + ny * ny + nz * nz);
-    m3[1][1] = d / l;
-    m3[1][2] = -nz / l;
-    m3[2][1] = nz / l;
-    m3[2][2] = d / l;
+    m3.m[1][1] = d / l;
+    m3.m[1][2] = -nz / l;
+    m3.m[2][1] = nz / l;
+    m3.m[2][2] = d / l;
 
     // M4: project — drop Y coordinate.
-    final m4 = _identity();
-    m4[1][1] = 0;
+    final m4 = Matrix4x4.identity();
+    m4.m[1][1] = 0;
 
     return [m0, m1, m2, m3, m4];
   }
@@ -524,8 +396,12 @@ class _AxonDemoState extends State<AxonDemo> {
     _Segment3D seg(
             double x1, double y1, double z1, double x2, double y2, double z2) =>
         _Segment3D(
-          fromPt: [x1, y1, z1, 1],
-          toPt: [x2, y2, z2, 1],
+          fromX: x1,
+          fromY: y1,
+          fromZ: z1,
+          toX: x2,
+          toY: y2,
+          toZ: z2,
         );
 
     // 3 axes.
@@ -607,24 +483,37 @@ class _AxonDemoState extends State<AxonDemo> {
   }
 
   /// Apply a transformation matrix to segments from [startIndex] onward.
+  ///
+  /// Uses [Matrix4x4.apply3d] so all three coordinates are available for
+  /// subsequent chaining steps.
   static void _transformSegments(
     List<_Segment3D> segments,
-    List<List<double>> m,
+    Matrix4x4 matrix,
     int startIndex,
   ) {
     for (var i = startIndex; i < segments.length; i++) {
-      segments[i].fromTr = _apply(m, segments[i].fromPt);
-      segments[i].toTr = _apply(m, segments[i].toPt);
+      final s = segments[i];
+      final (fx, fy, fz) = matrix.apply3d(s.fromX, s.fromY, s.fromZ);
+      final (tx, ty, tz) = matrix.apply3d(s.toX, s.toY, s.toZ);
+      s.fromTrX = fx;
+      s.fromTrY = fy;
+      s.fromTrZ = fz;
+      s.toTrX = tx;
+      s.toTrY = ty;
+      s.toTrZ = tz;
     }
   }
 
   /// Copy transformed coordinates back to original for chaining.
   static void _commitTransforms(List<_Segment3D> segments, int startIndex) {
     for (var i = startIndex; i < segments.length; i++) {
-      for (var j = 0; j < 3; j++) {
-        segments[i].fromPt[j] = segments[i].fromTr[j];
-        segments[i].toPt[j] = segments[i].toTr[j];
-      }
+      final s = segments[i];
+      s.fromX = s.fromTrX;
+      s.fromY = s.fromTrY;
+      s.fromZ = s.fromTrZ;
+      s.toX = s.toTrX;
+      s.toY = s.toTrY;
+      s.toZ = s.toTrZ;
     }
   }
 }
@@ -648,9 +537,9 @@ class _AxonPainter extends CustomPainter {
     final halfH = size.height / 2;
     final scale = min(halfW, halfH) / AxonDemo._worldExtent;
 
-    Offset toScreen(List<double> pt) => Offset(
-          halfW + pt[0] * scale,
-          halfH - pt[1] * scale,
+    Offset toScreen(_Segment3D s, {required bool from}) => Offset(
+          halfW + (from ? s.fromTrX : s.toTrX) * scale,
+          halfH - (from ? s.fromTrY : s.toTrY) * scale,
         );
 
     // Draw axes.
@@ -658,10 +547,12 @@ class _AxonPainter extends CustomPainter {
       ..color = AxonDemo._axisColor
       ..strokeWidth = AxonDemo._axisStrokeWidth
       ..style = PaintingStyle.stroke;
-    for (var i = 0; i < AxonDemo._axisSegmentCount && i < segments.length; i++) {
+    for (var i = 0;
+        i < AxonDemo._axisSegmentCount && i < segments.length;
+        i++) {
       canvas.drawLine(
-        toScreen(segments[i].fromTr),
-        toScreen(segments[i].toTr),
+        toScreen(segments[i], from: true),
+        toScreen(segments[i], from: false),
         axisPaint,
       );
     }
@@ -673,7 +564,11 @@ class _AxonPainter extends CustomPainter {
         ..strokeWidth = AxonDemo._normalStrokeWidth
         ..style = PaintingStyle.stroke;
       final s = segments[_normalSegmentIndex];
-      canvas.drawLine(toScreen(s.fromTr), toScreen(s.toTr), normalPaint);
+      canvas.drawLine(
+        toScreen(s, from: true),
+        toScreen(s, from: false),
+        normalPaint,
+      );
     }
 
     // Draw projection plane.
@@ -685,8 +580,8 @@ class _AxonPainter extends CustomPainter {
         i <= _planeEndIndex && i < segments.length;
         i++) {
       canvas.drawLine(
-        toScreen(segments[i].fromTr),
-        toScreen(segments[i].toTr),
+        toScreen(segments[i], from: true),
+        toScreen(segments[i], from: false),
         planePaint,
       );
     }
@@ -698,8 +593,8 @@ class _AxonPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     for (var i = _cubeStartIndex; i < segments.length; i++) {
       canvas.drawLine(
-        toScreen(segments[i].fromTr),
-        toScreen(segments[i].toTr),
+        toScreen(segments[i], from: true),
+        toScreen(segments[i], from: false),
         cubePaint,
       );
     }

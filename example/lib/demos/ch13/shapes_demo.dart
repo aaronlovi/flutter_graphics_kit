@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/compact_radio_group.dart';
 
@@ -171,161 +172,6 @@ class _ShapesDemoState extends State<ShapesDemo> {
 }
 
 // ---------------------------------------------------------------------------
-// 3D math helpers (porting M3Ops.bas)
-// ---------------------------------------------------------------------------
-
-/// 4x4 matrix stored as row-major nested list of doubles.
-typedef _Mat4 = List<List<double>>;
-
-_Mat4 _identity() => [
-  [1, 0, 0, 0],
-  [0, 1, 0, 0],
-  [0, 0, 1, 0],
-  [0, 0, 0, 1],
-];
-
-_Mat4 _translate(double tx, double ty, double tz) {
-  final m = _identity();
-  m[3][0] = tx;
-  m[3][1] = ty;
-  m[3][2] = tz;
-  return m;
-}
-
-_Mat4 _matMultiply(_Mat4 a, _Mat4 b) {
-  // Optimised for affine (last column = 0,0,0,1).
-  final r = _identity();
-  for (var i = 0; i < 3; i++) {
-    for (var j = 0; j < 3; j++) {
-      r[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
-    }
-  }
-  r[3][0] = a[3][0] * b[0][0] + a[3][1] * b[1][0] + a[3][2] * b[2][0] + b[3][0];
-  r[3][1] = a[3][0] * b[0][1] + a[3][1] * b[1][1] + a[3][2] * b[2][1] + b[3][1];
-  r[3][2] = a[3][0] * b[0][2] + a[3][1] * b[1][2] + a[3][2] * b[2][2] + b[3][2];
-  return r;
-}
-
-_Mat4 _matMultiplyFull(_Mat4 a, _Mat4 b) {
-  final r = List.generate(4, (_) => List.filled(4, 0.0));
-  for (var i = 0; i < 4; i++) {
-    for (var j = 0; j < 4; j++) {
-      var v = 0.0;
-      for (var k = 0; k < 4; k++) {
-        v += a[i][k] * b[k][j];
-      }
-      r[i][j] = v;
-    }
-  }
-  return r;
-}
-
-List<double> _apply(List<double> v, _Mat4 m) => [
-  v[0] * m[0][0] + v[1] * m[1][0] + v[2] * m[2][0] + m[3][0],
-  v[0] * m[0][1] + v[1] * m[1][1] + v[2] * m[2][1] + m[3][1],
-  v[0] * m[0][2] + v[1] * m[1][2] + v[2] * m[2][2] + m[3][2],
-  1,
-];
-
-List<double> _applyFull(List<double> v, _Mat4 m) {
-  final r = List.filled(4, 0.0);
-  for (var i = 0; i < 4; i++) {
-    var val = 0.0;
-    for (var j = 0; j < 4; j++) {
-      val += v[j] * m[j][i];
-    }
-    r[i] = val;
-  }
-  final w = r[3];
-  if (w != 0) {
-    r[0] /= w;
-    r[1] /= w;
-    // Do NOT normalise Z — preserve for clipping.
-  } else {
-    r[2] = double.infinity;
-  }
-  r[3] = 1;
-  return r;
-}
-
-_Mat4 _perspectiveXZ(double d) {
-  final m = _identity();
-  if (d != 0) m[2][3] = -1 / d;
-  return m;
-}
-
-/// Build the full perspective projection matrix matching m3PProject.
-_Mat4 _buildProjection({
-  required double eyeR,
-  required double eyeTheta,
-  required double eyePhi,
-}) {
-  // Spherical to Cartesian.
-  final cy = eyeR * sin(eyePhi);
-  final r2 = eyeR * cos(eyePhi);
-  final cx = r2 * cos(eyeTheta);
-  final cz = r2 * sin(eyeTheta);
-
-  const fx = 0.0, fy = 0.0, fz = 0.0;
-  const ux = 0.0, uy = 1.0, uz = 0.0;
-
-  final a = cx - fx, b = cy - fy, c = cz - fz;
-  final d1 = sqrt(a * a + c * c);
-  final d2 = sqrt(a * a + b * b + c * c);
-
-  // M1: translate focus to origin
-  final m1 = _translate(-fx, -fy, -fz);
-
-  // M2: rotate around Y to put eye in Y-Z plane
-  final m2 = _identity();
-  if (d1 != 0) {
-    final sin1 = -a / d1;
-    final cos1 = c / d1;
-    m2[0][0] = cos1;
-    m2[0][2] = -sin1;
-    m2[2][0] = sin1;
-    m2[2][2] = cos1;
-  }
-
-  // M3: rotate around X to put eye on Z axis
-  final m3 = _identity();
-  if (d2 != 0) {
-    final sin2 = b / d2;
-    final cos2 = d1 / d2;
-    m3[1][1] = cos2;
-    m3[1][2] = sin2;
-    m3[2][1] = -sin2;
-    m3[2][2] = cos2;
-  }
-
-  // Apply M2 and M3 to UP vector
-  var up = [ux, uy, uz, 1.0];
-  up = _apply(up, m2);
-  up = _apply(up, m3);
-
-  // M4: rotate around Z to put UP in Y-Z plane
-  final m4 = _identity();
-  final d3 = sqrt(up[0] * up[0] + up[1] * up[1]);
-  if (d3 != 0) {
-    final sin3 = up[0] / d3;
-    final cos3 = up[1] / d3;
-    m4[0][0] = cos3;
-    m4[0][1] = sin3;
-    m4[1][0] = -sin3;
-    m4[1][1] = cos3;
-  }
-
-  // M5: perspective
-  final m5 = (d2 != 0) ? _perspectiveXZ(d2) : _identity();
-
-  // Combine: M12 = M1 * M2, M34 = M3 * M4, M1234 = M12 * M34, result = M1234 * M5
-  final m12 = _matMultiply(m1, m2);
-  final m34 = _matMultiply(m3, m4);
-  final m1234 = _matMultiply(m12, m34);
-  return _matMultiplyFull(m1234, m5);
-}
-
-// ---------------------------------------------------------------------------
 // 3D geometry data
 // ---------------------------------------------------------------------------
 
@@ -344,7 +190,7 @@ class _Wireframe {
       final p = points[i];
       if (p[0] == x && p[1] == y && p[2] == z) return i;
     }
-    points.add([x, y, z, 1]);
+    points.add([x, y, z]);
     return points.length - 1;
   }
 
@@ -784,13 +630,13 @@ class _ShapesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final wireframe = _buildWireframe();
-    final proj = _buildProjection(
-      eyeR: eyeR, eyeTheta: eyeTheta, eyePhi: eyePhi,
+    final proj = Matrix4x4.project(
+      r: eyeR, theta: eyeTheta, phi: eyePhi,
     );
 
-    // Transform all points
+    // Transform all points via the library projection.
     final transformed = wireframe.points
-        .map((p) => _applyFull(p, proj))
+        .map((p) => proj.apply3d(p[0], p[1], p[2]))
         .toList();
 
     // Map from VB6 coordinate system (ScaleLeft=-400, ScaleWidth=800,
@@ -808,13 +654,14 @@ class _ShapesPainter extends CustomPainter {
     for (final seg in wireframe.segments) {
       final p1 = transformed[seg.p1];
       final p2 = transformed[seg.p2];
-      if (p1[2] == double.infinity || p2[2] == double.infinity) continue;
-      if (p1[2] >= eyeR || p2[2] >= eyeR) continue;
+      // Skip segments with points behind the camera.
+      if (!p1.$3.isFinite || !p2.$3.isFinite) continue;
+      if (p1.$3 >= eyeR || p2.$3 >= eyeR) continue;
 
-      final x1 = cx + p1[0] * scale;
-      final y1 = cy - p1[1] * scale; // VB6 Y axis inverted
-      final x2 = cx + p2[0] * scale;
-      final y2 = cy - p2[1] * scale;
+      final x1 = cx + p1.$1 * scale;
+      final y1 = cy - p1.$2 * scale; // VB6 Y axis inverted
+      final x2 = cx + p2.$1 * scale;
+      final y2 = cy - p2.$2 * scale;
       canvas.drawLine(Offset(x1, y1), Offset(x2, y2), paint);
     }
   }

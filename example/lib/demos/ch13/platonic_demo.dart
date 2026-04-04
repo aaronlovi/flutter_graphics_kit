@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 /// Replicates vb_reference/Ch13/Platonic.frm and frmPlatonic.frm --
 /// displays wireframe renderings of the five Platonic solids (tetrahedron,
@@ -134,17 +135,20 @@ class _PlatonicDemoState extends State<PlatonicDemo> {
 }
 
 // ---------------------------------------------------------------------------
-// 3D math helpers (ported from VB6 M3Ops.bas)
+// 3D point and segment helpers
 // ---------------------------------------------------------------------------
 
-/// A 3D point with original and transformed coordinates.
+/// A 3D point with original coordinates.
 class _Point3D {
-  final List<double> coord; // [x, y, z, w]
-  List<double> trans; // [x, y, z, w] after projection
+  final double x;
+  final double y;
+  final double z;
 
-  _Point3D(double x, double y, double z)
-      : coord = [x, y, z, 1.0],
-        trans = [0, 0, 0, 1.0];
+  /// Projected 2D coordinates, set during painting.
+  double projX = 0;
+  double projY = 0;
+
+  _Point3D(this.x, this.y, this.z);
 }
 
 /// A 3D line segment referencing two points by index.
@@ -168,146 +172,6 @@ class _SolidGroup {
     required this.points,
     required this.color,
   });
-}
-
-/// Multiplies two 4x4 matrices represented as nested lists.
-List<List<double>> _matMul(List<List<double>> a, List<List<double>> b) {
-  final r = List.generate(4, (_) => List.filled(4, 0.0));
-  for (var i = 0; i < 4; i++) {
-    for (var j = 0; j < 4; j++) {
-      var sum = 0.0;
-      for (var k = 0; k < 4; k++) {
-        sum += a[i][k] * b[k][j];
-      }
-      r[i][j] = sum;
-    }
-  }
-  return r;
-}
-
-/// Applies a 4x4 matrix to a 4-element vector, with perspective divide
-/// on x and y (preserving z for depth, matching VB6 m3ApplyFull).
-List<double> _applyFull(List<double> v, List<List<double>> m) {
-  final result = List.filled(4, 0.0);
-  for (var i = 0; i < 4; i++) {
-    var sum = 0.0;
-    for (var j = 0; j < 4; j++) {
-      sum += v[j] * m[j][i];
-    }
-    result[i] = sum;
-  }
-  final w = result[3];
-  if (w != 0) {
-    result[0] /= w;
-    result[1] /= w;
-  }
-  result[3] = 1.0;
-  return result;
-}
-
-/// Returns a 4x4 identity matrix.
-List<List<double>> _identity() =>
-    List.generate(4, (i) => List.generate(4, (j) => i == j ? 1.0 : 0.0));
-
-/// Returns a 4x4 translation matrix.
-List<List<double>> _translate(double tx, double ty, double tz) {
-  final m = _identity();
-  m[3][0] = tx;
-  m[3][1] = ty;
-  m[3][2] = tz;
-  return m;
-}
-
-/// Returns a 4x4 perspective projection matrix along Z onto X-Y plane.
-List<List<double>> _perspectiveXZ(double d) {
-  final m = _identity();
-  if (d != 0) m[2][3] = -1.0 / d;
-  return m;
-}
-
-/// Applies a 4x4 matrix to a 4-element vector (standard, no perspective divide).
-List<double> _apply(List<double> v, List<List<double>> m) {
-  final r1 = v[0] * m[0][0] + v[1] * m[1][0] + v[2] * m[2][0] + m[3][0];
-  final r2 = v[0] * m[0][1] + v[1] * m[1][1] + v[2] * m[2][1] + m[3][1];
-  final r3 = v[0] * m[0][2] + v[1] * m[1][2] + v[2] * m[2][2] + m[3][2];
-  return [r1, r2, r3, 1.0];
-}
-
-/// Builds a perspective projection matrix from spherical eye coordinates.
-/// Matches VB6's m3PProject with m3Perspective mode.
-List<List<double>> _buildProjectionMatrix(
-  double eyeR,
-  double eyePhi,
-  double eyeTheta,
-) {
-  // Convert spherical to Cartesian.
-  final cy = eyeR * sin(eyePhi);
-  final r2 = eyeR * cos(eyePhi);
-  final cx = r2 * cos(eyeTheta);
-  final cz = r2 * sin(eyeTheta);
-
-  // Focus at origin, UP = (0, 1, 0).
-  const fx = 0.0;
-  const fy = 0.0;
-  const fz = 0.0;
-  const ux = 0.0;
-  const uy = 1.0;
-  const uz = 0.0;
-
-  // Step 1: Translate focus to origin.
-  final m1 = _translate(-fx, -fy, -fz);
-
-  final a = cx - fx;
-  final b = cy - fy;
-  final c = cz - fz;
-  final d1 = sqrt(a * a + c * c);
-  final d2 = sqrt(a * a + b * b + c * c);
-
-  // Step 2: Rotate around Y to put centre of projection in Y-Z plane.
-  final m2 = _identity();
-  if (d1 != 0) {
-    final sin1 = -a / d1;
-    final cos1 = c / d1;
-    m2[0][0] = cos1;
-    m2[0][2] = -sin1;
-    m2[2][0] = sin1;
-    m2[2][2] = cos1;
-  }
-
-  // Step 3: Rotate around X to put centre of projection on Z axis.
-  final m3 = _identity();
-  if (d2 != 0) {
-    final sin2 = b / d2;
-    final cos2 = d1 / d2;
-    m3[1][1] = cos2;
-    m3[1][2] = sin2;
-    m3[2][1] = -sin2;
-    m3[2][2] = cos2;
-  }
-
-  // Step 4: Rotate around Z to put UP in Y-Z plane.
-  final up1 = [ux, uy, uz, 1.0];
-  final up2 = _apply(up1, m2);
-  final up3 = _apply(up2, m3);
-  final d3 = sqrt(up3[0] * up3[0] + up3[1] * up3[1]);
-  final m4 = _identity();
-  if (d3 != 0) {
-    final sin3 = up3[0] / d3;
-    final cos3 = up3[1] / d3;
-    m4[0][0] = cos3;
-    m4[0][1] = sin3;
-    m4[1][0] = -sin3;
-    m4[1][1] = cos3;
-  }
-
-  // Step 5: Perspective projection.
-  final m5 = (d2 != 0) ? _perspectiveXZ(d2) : _identity();
-
-  // Combine: M1 * M2 * M3 * M4 * M5.
-  final m12 = _matMul(m1, m2);
-  final m34 = _matMul(m3, m4);
-  final m1234 = _matMul(m12, m34);
-  return _matMul(m1234, m5);
 }
 
 // ---------------------------------------------------------------------------
@@ -535,9 +399,22 @@ class _PlatonicPainter extends CustomPainter {
     required this.showIcosahedron,
   });
 
+  static final _viewport = WorldViewport(
+    const Rect.fromLTRB(
+      -PlatonicDemo._viewHalfExtent,
+      -PlatonicDemo._viewHalfExtent,
+      PlatonicDemo._viewHalfExtent,
+      PlatonicDemo._viewHalfExtent,
+    ),
+  );
+
   @override
   void paint(Canvas canvas, Size size) {
-    final proj = _buildProjectionMatrix(eyeR, eyePhi, eyeTheta);
+    final proj = Matrix4x4.project(
+      r: eyeR,
+      phi: eyePhi,
+      theta: eyeTheta,
+    );
 
     final groups = <(_SolidGroup, bool, double)>[
       (_buildAxes(), showAxes, PlatonicDemo._axisStrokeWidth),
@@ -548,19 +425,14 @@ class _PlatonicPainter extends CustomPainter {
       (_buildIcosahedron(), showIcosahedron, PlatonicDemo._solidStrokeWidth),
     ];
 
-    // Map from world [-viewHalfExtent, viewHalfExtent] to screen coordinates.
-    const half = PlatonicDemo._viewHalfExtent;
-    final scaleX = size.width / (2 * half);
-    final scaleY = size.height / (2 * half);
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-
     for (final (group, visible, strokeWidth) in groups) {
       if (!visible) continue;
 
-      // Transform all points.
+      // Transform all points using the library projection matrix.
       for (final pt in group.points) {
-        pt.trans = _applyFull(pt.coord, proj);
+        final (px, py) = proj.apply(pt.x, pt.y, pt.z);
+        pt.projX = px;
+        pt.projY = py;
       }
 
       final paint = Paint()
@@ -569,13 +441,11 @@ class _PlatonicPainter extends CustomPainter {
         ..strokeWidth = strokeWidth;
 
       for (final seg in group.segments) {
-        final p1 = group.points[seg.p1].trans;
-        final p2 = group.points[seg.p2].trans;
-        final sx1 = cx + p1[0] * scaleX;
-        final sy1 = cy - p1[1] * scaleY;
-        final sx2 = cx + p2[0] * scaleX;
-        final sy2 = cy - p2[1] * scaleY;
-        canvas.drawLine(Offset(sx1, sy1), Offset(sx2, sy2), paint);
+        final p1 = group.points[seg.p1];
+        final p2 = group.points[seg.p2];
+        final s1 = _viewport.worldToScreen(Offset(p1.projX, p1.projY), size);
+        final s2 = _viewport.worldToScreen(Offset(p2.projX, p2.projY), size);
+        canvas.drawLine(s1, s2, paint);
       }
     }
   }
