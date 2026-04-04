@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/compact_radio_group.dart';
+import '../shared/sweep_presets.dart';
 
 /// Replicates vb_reference/Ch15/Trans2.frm — 3D surface generation by sweeping
 /// a 2D curve through a sequence of transformations, rendered as depth-sorted
@@ -21,34 +22,6 @@ class Trans2Demo extends StatefulWidget {
   static const _defaultEyePhi = pi * 0.1;
   static const _keyRotateStep = pi / 20;
   static const _dragSensitivity = 0.005;
-
-  // --- Geometry constants ---
-  static const _lineExtent = 2.0;
-  static const _squareExtent = 2.0;
-  static const _offSquareMin = 1.0;
-  static const _offSquareMax = 3.0;
-  static const _circleRadius = 2.0;
-  static const _offCircleRadius = 1.0;
-  static const _offCircleOffset = 2.0;
-  static const _starOuterRadius = 2.0;
-  static const _starInnerRadius = 1.0;
-  static const _starPoints = 5;
-  static const _semicircleRadius = 2.0;
-  static const _hexagonRadius = 3.0;
-  static const _hexagonSides = 6;
-  static const _offHexRadius = 2.0;
-  static const _circleSegments = 16;
-
-  // --- Transformation constants ---
-  static const _shortSteps = 9;
-  static const _longSteps = 18;
-  static const _shortYDivisor = 2.0;
-  static const _longYDivisor = 4.0;
-  static const _twistDtheta = pi / 12;
-  static const _waverAmplitude = pi / 2;
-  static const _growScaleDivisor = 9.0;
-  static const _shrinkGrowFrequency = 2.0;
-  static const _shrinkGrowAmplitude = 0.5;
 
   // --- Drawing constants ---
   static const _outlineStrokeWidth = 0.5;
@@ -331,244 +304,32 @@ class _Trans2DemoState extends State<Trans2Demo> {
   }
 
   // ---------------------------------------------------------------------------
-  // Curve generation (identical shapes to Ch14 Trans)
+  // Curve and transformation creation — delegates to shared sweep presets
   // ---------------------------------------------------------------------------
 
-  List<(double, double)> _createCurve() {
-    switch (_selectedCurve) {
-      case _CurveShape.lineSegment:
-        return _curveLineSegment();
-      case _CurveShape.square:
-        return _curveSquare();
-      case _CurveShape.offCenterSquare:
-        return _curveOffCenterSquare();
-      case _CurveShape.circle:
-        return _curveCircle();
-      case _CurveShape.offCenterCircle:
-        return _curveOffCenterCircle();
-      case _CurveShape.star:
-        return _curveStar();
-      case _CurveShape.semicircle:
-        return _curveSemicircle();
-      case _CurveShape.hexagon:
-        return _curveHexagon();
-      case _CurveShape.offCenterHexagon:
-        return _curveOffCenterHexagon();
-    }
-  }
+  List<(double, double)> _createCurve() => switch (_selectedCurve) {
+    _CurveShape.lineSegment => sweepLineSegment(),
+    _CurveShape.square => sweepSquare(),
+    _CurveShape.offCenterSquare => sweepOffCenterSquare(),
+    _CurveShape.circle => sweepCircle(),
+    _CurveShape.offCenterCircle => sweepOffCenterCircle(),
+    _CurveShape.star => sweepStar(),
+    _CurveShape.semicircle => sweepSemicircle(),
+    _CurveShape.hexagon => sweepHexagon(),
+    _CurveShape.offCenterHexagon => sweepOffCenterHexagon(),
+  };
 
-  List<(double, double)> _curveLineSegment() => [
-    (-Trans2Demo._lineExtent, 0),
-    (Trans2Demo._lineExtent, 0),
-  ];
-
-  List<(double, double)> _curveSquare() {
-    const e = Trans2Demo._squareExtent;
-    return [(-e, -e), (-e, e), (e, e), (e, -e), (-e, -e)];
-  }
-
-  List<(double, double)> _curveOffCenterSquare() {
-    const lo = Trans2Demo._offSquareMin;
-    const hi = Trans2Demo._offSquareMax;
-    return [(lo, lo), (lo, hi), (hi, hi), (hi, lo), (lo, lo)];
-  }
-
-  List<(double, double)> _curveCircle() {
-    final points = <(double, double)>[];
-    const r = Trans2Demo._circleRadius;
-    const steps = Trans2Demo._circleSegments;
-    final dTheta = 2 * pi / steps;
-    for (var i = 0; i < steps; i++) {
-      final theta = i * dTheta;
-      points.add((r * cos(theta), r * sin(theta)));
-    }
-    points.add((r, 0.0));
-    return points;
-  }
-
-  List<(double, double)> _curveOffCenterCircle() {
-    final points = <(double, double)>[];
-    const r = Trans2Demo._offCircleRadius;
-    const offset = Trans2Demo._offCircleOffset;
-    const steps = Trans2Demo._circleSegments;
-    final dTheta = 2 * pi / steps;
-    for (var i = 0; i < steps; i++) {
-      final theta = i * dTheta;
-      points.add((offset + r * cos(theta), offset + r * sin(theta)));
-    }
-    points.add((offset + r, offset));
-    return points;
-  }
-
-  List<(double, double)> _curveStar() {
-    final points = <(double, double)>[];
-    const rOuter = Trans2Demo._starOuterRadius;
-    const rInner = Trans2Demo._starInnerRadius;
-    const n = Trans2Demo._starPoints;
-    final dTheta = 2 * pi / n / 2;
-    var theta = pi;
-    for (var i = 0; i < n; i++) {
-      points.add((rOuter * cos(theta), rOuter * sin(theta)));
-      theta += dTheta;
-      points.add((rInner * cos(theta), rInner * sin(theta)));
-      theta += dTheta;
-    }
-    points.add((rOuter * cos(pi), rOuter * sin(pi)));
-    return points;
-  }
-
-  List<(double, double)> _curveSemicircle() {
-    final points = <(double, double)>[];
-    const r = Trans2Demo._semicircleRadius;
-    const steps = Trans2Demo._circleSegments ~/ 2;
-    final dTheta = pi / steps;
-    for (var i = 0; i <= steps; i++) {
-      final theta = i * dTheta;
-      points.add((r * cos(theta), r * sin(theta)));
-    }
-    return points;
-  }
-
-  List<(double, double)> _curveHexagon() {
-    final points = <(double, double)>[];
-    const r = Trans2Demo._hexagonRadius;
-    const sides = Trans2Demo._hexagonSides;
-    final dTheta = 2 * pi / sides;
-    for (var i = 0; i <= sides; i++) {
-      final theta = i * dTheta;
-      points.add((r * cos(theta), r * sin(theta)));
-    }
-    return points;
-  }
-
-  List<(double, double)> _curveOffCenterHexagon() {
-    final points = <(double, double)>[];
-    const r = Trans2Demo._offHexRadius;
-    const sides = Trans2Demo._hexagonSides;
-    final dTheta = 2 * pi / sides;
-    for (var i = 0; i <= sides; i++) {
-      final theta = i * dTheta;
-      points.add((r * cos(theta), r + r * sin(theta)));
-    }
-    return points;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Transformation sequences
-  // ---------------------------------------------------------------------------
-
-  List<Matrix4x4> _createTransformations() {
-    switch (_selectedTransform) {
-      case _TransformType.upTwist:
-        return _transUpTwist();
-      case _TransformType.upShrink:
-        return _transUpShrink();
-      case _TransformType.upShrinkTwist:
-        return _transUpShrinkTwist();
-      case _TransformType.upShrinkGrow:
-        return _transUpShrinkGrow();
-      case _TransformType.weird:
-        return _transWeird();
-      case _TransformType.growRotate:
-        return _transGrowRotate();
-      case _TransformType.xRotate:
-        return _transAxisRotate(Matrix4x4.rotateX);
-      case _TransformType.yRotate:
-        return _transAxisRotate(Matrix4x4.rotateY);
-      case _TransformType.zRotate:
-        return _transAxisRotate(Matrix4x4.rotateZ);
-    }
-  }
-
-  List<Matrix4x4> _transUpTwist() {
-    final result = <Matrix4x4>[];
-    for (var i = 1; i <= Trans2Demo._shortSteps; i++) {
-      final y = i / Trans2Demo._shortYDivisor;
-      final theta = i * Trans2Demo._twistDtheta;
-      final a = Matrix4x4.translate(0, y, 0);
-      final b = Matrix4x4.rotateY(theta);
-      result.add(a * b);
-    }
-    return result;
-  }
-
-  List<Matrix4x4> _transUpShrink() {
-    final result = <Matrix4x4>[];
-    for (var i = 1; i <= Trans2Demo._shortSteps; i++) {
-      final y = i / Trans2Demo._shortYDivisor;
-      final s = (Trans2Demo._shortSteps - i) / Trans2Demo._shortSteps;
-      final a = Matrix4x4.scale(s, 1, s);
-      final b = Matrix4x4.translate(0, y, 0);
-      result.add(a * b);
-    }
-    return result;
-  }
-
-  List<Matrix4x4> _transUpShrinkTwist() {
-    final result = <Matrix4x4>[];
-    for (var i = 1; i <= Trans2Demo._shortSteps; i++) {
-      final y = i / Trans2Demo._shortYDivisor;
-      final s = (Trans2Demo._shortSteps - i) / Trans2Demo._shortSteps;
-      final theta = i * Trans2Demo._twistDtheta;
-      final a = Matrix4x4.scale(s, 1, s);
-      final b = Matrix4x4.translate(0, y, 0);
-      final ab = a * b;
-      final c = Matrix4x4.rotateY(theta);
-      result.add(ab * c);
-    }
-    return result;
-  }
-
-  List<Matrix4x4> _transUpShrinkGrow() {
-    final result = <Matrix4x4>[];
-    for (var i = 1; i <= Trans2Demo._longSteps; i++) {
-      final y = i / Trans2Demo._longYDivisor;
-      final theta = i * Trans2Demo._twistDtheta;
-      final s = 1 +
-          sin(Trans2Demo._shrinkGrowFrequency * theta) *
-              Trans2Demo._shrinkGrowAmplitude;
-      final a = Matrix4x4.scale(s, 1, s);
-      final b = Matrix4x4.translate(0, y, 0);
-      result.add(a * b);
-    }
-    return result;
-  }
-
-  List<Matrix4x4> _transWeird() {
-    final result = <Matrix4x4>[];
-    for (var i = 1; i <= Trans2Demo._longSteps; i++) {
-      final y = i / Trans2Demo._longYDivisor;
-      final theta = i * Trans2Demo._twistDtheta;
-      final a = Matrix4x4.rotateZ(Trans2Demo._waverAmplitude * sin(theta));
-      final b = Matrix4x4.translate(0, y, 0);
-      result.add(a * b);
-    }
-    return result;
-  }
-
-  List<Matrix4x4> _transGrowRotate() {
-    final result = <Matrix4x4>[];
-    for (var i = 1; i <= Trans2Demo._longSteps; i++) {
-      final theta = i * Trans2Demo._twistDtheta;
-      final s = i / Trans2Demo._growScaleDivisor;
-      final a = Matrix4x4.rotateZ(Trans2Demo._waverAmplitude * sin(theta));
-      final b = Matrix4x4.scale(s, s, s);
-      result.add(a * b);
-    }
-    return result;
-  }
-
-  List<Matrix4x4> _transAxisRotate(
-    Matrix4x4 Function(double) rotateFactory,
-  ) {
-    final result = <Matrix4x4>[];
-    final dTheta = 2 * pi / Trans2Demo._longSteps;
-    for (var i = 1; i <= Trans2Demo._longSteps; i++) {
-      final theta = i * dTheta;
-      result.add(rotateFactory(theta));
-    }
-    return result;
-  }
+  List<Matrix4x4> _createTransformations() => switch (_selectedTransform) {
+    _TransformType.upTwist => sweepUpTwist(),
+    _TransformType.upShrink => sweepUpShrink(),
+    _TransformType.upShrinkTwist => sweepUpShrinkTwist(),
+    _TransformType.upShrinkGrow => sweepUpShrinkGrow(),
+    _TransformType.weird => sweepWeird(),
+    _TransformType.growRotate => sweepGrowRotate(),
+    _TransformType.xRotate => sweepAxisRotate(Matrix4x4.rotateX),
+    _TransformType.yRotate => sweepAxisRotate(Matrix4x4.rotateY),
+    _TransformType.zRotate => sweepAxisRotate(Matrix4x4.rotateZ),
+  };
 
   // ---------------------------------------------------------------------------
   // Sweep algorithm producing faces

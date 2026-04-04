@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../utils.dart';
 import '../../widgets/slider_control.dart';
 
 /// Replicates vb_reference/Ch10/FlakeAn1.frm — Animated Koch snowflake fractal.
@@ -275,7 +276,7 @@ class _FlakePainter extends CustomPainter {
       final dy = y2 - y1;
       final theta = atan2(dy, dx);
 
-      final cursor = _Cursor(x1, y1);
+      final cursor = Cursor(x1, y1);
       _drawFlakeEdge(path, depth, cursor, theta, length, scaledOffset);
     }
 
@@ -285,7 +286,7 @@ class _FlakePainter extends CustomPainter {
   void _drawFlakeEdge(
     Path path,
     int depth,
-    _Cursor cursor,
+    Cursor cursor,
     double theta,
     double dist,
     double offset,
@@ -351,10 +352,3 @@ class _FlakePainter extends CustomPainter {
       offset != oldDelegate.offset;
 }
 
-/// Mutable cursor for tracking drawing position through recursive calls.
-class _Cursor {
-  double x;
-  double y;
-
-  _Cursor(this.x, this.y);
-}

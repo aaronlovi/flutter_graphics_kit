@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../utils.dart';
 import '../../widgets/slider_control.dart';
 
 /// Replicates vb_reference/Ch10/Sierp.frm — draws a Sierpinski space-filling
@@ -93,7 +94,7 @@ class _SierpPainter extends CustomPainter {
     final offsetY = (size.height - totalLength) / SierpDemo._centerDivisor + dist;
 
     final path = Path()..moveTo(offsetX, offsetY);
-    final cursor = _Cursor(offsetX, offsetY);
+    final cursor = Cursor(offsetX, offsetY);
 
     _sierpinski(path, cursor, depth, dist);
 
@@ -109,7 +110,7 @@ class _SierpPainter extends CustomPainter {
   bool shouldRepaint(covariant _SierpPainter oldDelegate) =>
       oldDelegate.depth != depth;
 
-  void _sierpinski(Path path, _Cursor c, int d, double dist) {
+  void _sierpinski(Path path, Cursor c, int d, double dist) {
     _sierpB(path, c, d, dist);
     c.lineBy(path, dist, dist);
     _sierpC(path, c, d, dist);
@@ -120,7 +121,7 @@ class _SierpPainter extends CustomPainter {
     c.lineBy(path, -dist, dist);
   }
 
-  void _sierpA(Path path, _Cursor c, int d, double dist) {
+  void _sierpA(Path path, Cursor c, int d, double dist) {
     if (d == SierpDemo._baseDepth) {
       c.lineBy(path, -dist, dist);
       c.lineBy(path, -dist, 0);
@@ -136,7 +137,7 @@ class _SierpPainter extends CustomPainter {
     _sierpA(path, c, d - 1, dist);
   }
 
-  void _sierpB(Path path, _Cursor c, int d, double dist) {
+  void _sierpB(Path path, Cursor c, int d, double dist) {
     if (d == SierpDemo._baseDepth) {
       c.lineBy(path, dist, dist);
       c.lineBy(path, 0, dist);
@@ -152,7 +153,7 @@ class _SierpPainter extends CustomPainter {
     _sierpB(path, c, d - 1, dist);
   }
 
-  void _sierpC(Path path, _Cursor c, int d, double dist) {
+  void _sierpC(Path path, Cursor c, int d, double dist) {
     if (d == SierpDemo._baseDepth) {
       c.lineBy(path, dist, -dist);
       c.lineBy(path, dist, 0);
@@ -168,7 +169,7 @@ class _SierpPainter extends CustomPainter {
     _sierpC(path, c, d - 1, dist);
   }
 
-  void _sierpD(Path path, _Cursor c, int d, double dist) {
+  void _sierpD(Path path, Cursor c, int d, double dist) {
     if (d == SierpDemo._baseDepth) {
       c.lineBy(path, -dist, -dist);
       c.lineBy(path, 0, -dist);
@@ -185,17 +186,3 @@ class _SierpPainter extends CustomPainter {
   }
 }
 
-/// Tracks the current drawing position for relative line-to operations,
-/// mirroring VB6's CurrentX/CurrentY with `Line -Step(dx, dy)`.
-class _Cursor {
-  double x;
-  double y;
-
-  _Cursor(this.x, this.y);
-
-  void lineBy(Path path, double dx, double dy) {
-    x += dx;
-    y += dy;
-    path.lineTo(x, y);
-  }
-}

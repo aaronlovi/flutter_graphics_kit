@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../utils.dart';
 import '../../widgets/compact_radio_group.dart';
@@ -24,8 +25,7 @@ class ChaosDemo extends StatefulWidget {
   static const _minIterations = 1000;
   static const _maxIterations = 200000;
   static const _iterationStep = 1000;
-  static const _midpointFraction = 0.5;
-  static const _batchSize = 5000;
+  static const _midpointRatio = 0.5;
 
   /// Anchor point presets from the VB6 .cha data files.
   static const _presets = [
@@ -182,30 +182,29 @@ class _ChaosDemoState extends State<ChaosDemo> {
       pixels[i + 3] = 255;
     }
 
-    // Run the chaos game: pick random anchor, move halfway, plot.
-    var x = rng.nextDouble() * dim;
-    var y = rng.nextDouble() * dim;
-    final anchors = _preset.anchors;
-    final numAnchors = anchors.length;
+    // Scale anchors from normalized (0..1) coordinates to pixel coordinates.
+    final scaledAnchors = [
+      for (final a in _preset.anchors)
+        Offset(a.dx * dim, a.dy * dim),
+    ];
 
-    for (var i = 0; i < _iterations; i++) {
-      final anchor = anchors[rng.nextInt(numAnchors)];
-      x = (x + anchor.dx * dim) * ChaosDemo._midpointFraction;
-      y = (y + anchor.dy * dim) * ChaosDemo._midpointFraction;
+    // Use the library function to generate chaos game points.
+    final points = chaosGame(
+      anchors: scaledAnchors,
+      iterations: _iterations,
+      ratio: ChaosDemo._midpointRatio,
+      rng: rng,
+    );
 
-      final px = x.round().clamp(0, dim - 1);
-      final py = y.round().clamp(0, dim - 1);
+    // Plot the generated points into the pixel buffer.
+    for (final pt in points) {
+      final px = pt.dx.round().clamp(0, dim - 1);
+      final py = pt.dy.round().clamp(0, dim - 1);
       final idx = (py * dim + px) * 4;
       pixels[idx] = 0;
       pixels[idx + 1] = 0;
       pixels[idx + 2] = 0;
       // alpha already 255
-
-      // Yield periodically to keep UI responsive.
-      if (i % ChaosDemo._batchSize == 0) {
-        await Future<void>.delayed(Duration.zero);
-        if (!mounted) return;
-      }
     }
 
     final image = await imageFromBytes(pixels, dim, dim);

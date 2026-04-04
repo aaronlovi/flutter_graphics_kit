@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/slider_control.dart';
 
@@ -87,16 +88,21 @@ class _HilbertPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final minDim = size.shortestSide;
     final totalLength = HilbertDemo._canvasFraction * minDim;
-    final divisor = (1 << depth) - 1; // 2^depth - 1
-    final segmentLength = totalLength / divisor;
 
     final startX = (size.width - totalLength) / 2;
     final startY = (size.height - totalLength) / 2;
 
-    final path = Path();
-    path.moveTo(startX, startY);
+    // Generate the Hilbert curve points using the library function.
+    final points = hilbertCurve(depth, totalLength);
 
-    _hilbert(path, depth, segmentLength, 0);
+    // Translate points to the centred position.
+    final path = Path()..moveTo(
+      points.first.dx + startX,
+      points.first.dy + startY,
+    );
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx + startX, points[i].dy + startY);
+    }
 
     final paint = Paint()
       ..color = HilbertDemo._curveColor
@@ -105,21 +111,6 @@ class _HilbertPainter extends CustomPainter {
       ..strokeJoin = ui.StrokeJoin.round;
 
     canvas.drawPath(path, paint);
-  }
-
-  /// Recursively appends Hilbert curve segments to [path].
-  ///
-  /// [dx] and [dy] define the primary direction for this recursion level.
-  /// At the top level, dx = segmentLength and dy = 0 to draw left-to-right.
-  void _hilbert(Path path, int depth, double dx, double dy) {
-    if (depth <= 0) return;
-    if (depth > 1) _hilbert(path, depth - 1, dy, dx);
-    path.relativeLineTo(dx, dy);
-    if (depth > 1) _hilbert(path, depth - 1, dx, dy);
-    path.relativeLineTo(dy, dx);
-    if (depth > 1) _hilbert(path, depth - 1, dx, dy);
-    path.relativeLineTo(-dx, -dy);
-    if (depth > 1) _hilbert(path, depth - 1, -dy, -dx);
   }
 
   @override

@@ -40,7 +40,6 @@ class BezierSurfaceDemo extends StatefulWidget {
   static const _controlGridColor = Color(0xFF2196F3);
   static const _controlPointColor = Color(0xFFF44336);
   static const _marginFraction = 0.05;
-  static const _epsilonDivisor = 100.0;
 
   // --- VB6 viewport scale/translate for projection ---
   static const _viewScaleX = 35.0;
@@ -259,97 +258,6 @@ class _BezierSurface {
   });
 }
 
-double _factorial(int n) {
-  var result = 1.0;
-  for (var i = 2; i <= n; i++) {
-    result *= i;
-  }
-  return result;
-}
-
-/// Evaluates the Bezier surface at parameters (u, v).
-(double, double, double) _surfaceValue(
-  List<List<List<double>>> pts,
-  double u,
-  double v,
-) {
-  final maxU = pts.length - 1;
-  final maxV = pts[0].length - 1;
-  var x = 0.0, y = 0.0, z = 0.0;
-
-  for (var i = 0; i <= maxU; i++) {
-    final bix = _factorial(maxU) /
-        _factorial(i) /
-        _factorial(maxU - i) *
-        pow(u, i) *
-        pow(1 - u, maxU - i);
-
-    for (var j = 0; j <= maxV; j++) {
-      final bjv = _factorial(maxV) /
-          _factorial(j) /
-          _factorial(maxV - j) *
-          pow(v, j) *
-          pow(1 - v, maxV - j);
-
-      final w = bix * bjv;
-      x += pts[i][j][0] * w;
-      y += pts[i][j][1] * w;
-      z += pts[i][j][2] * w;
-    }
-  }
-  return (x, y, z);
-}
-
-/// Tessellates the Bezier surface into wireframe segments.
-List<Segment3D> _tessellate(
-  List<List<List<double>>> pts,
-  double gapU,
-  double gapV,
-  double du,
-  double dv,
-) {
-  final segments = <Segment3D>[];
-  final epsilon = gapU / BezierSurfaceDemo._epsilonDivisor;
-
-  // Curves with constant u.
-  var u = 0.0;
-  while (u <= 1.0 + epsilon) {
-    final uc = u.clamp(0.0, 1.0);
-    var (x1, y1, z1) = _surfaceValue(pts, uc, 0);
-    var v = dv;
-    while (v <= 1.0 + dv / BezierSurfaceDemo._epsilonDivisor) {
-      final vc = v.clamp(0.0, 1.0);
-      final (x2, y2, z2) = _surfaceValue(pts, uc, vc);
-      segments.add(Segment3D(x1, y1, z1, x2, y2, z2));
-      x1 = x2;
-      y1 = y2;
-      z1 = z2;
-      v += dv;
-    }
-    u += gapU;
-  }
-
-  // Curves with constant v.
-  var v0 = 0.0;
-  while (v0 <= 1.0 + epsilon) {
-    final vc = v0.clamp(0.0, 1.0);
-    var (x1, y1, z1) = _surfaceValue(pts, 0, vc);
-    var u2 = du;
-    while (u2 <= 1.0 + du / BezierSurfaceDemo._epsilonDivisor) {
-      final uc = u2.clamp(0.0, 1.0);
-      final (x2, y2, z2) = _surfaceValue(pts, uc, vc);
-      segments.add(Segment3D(x1, y1, z1, x2, y2, z2));
-      x1 = x2;
-      y1 = y2;
-      z1 = z2;
-      u2 += du;
-    }
-    v0 += gapV;
-  }
-
-  return segments;
-}
-
 // ---------------------------------------------------------------------------
 // Surface presets (ported from VB6 Bezier3d.cls / frmBezier)
 // ---------------------------------------------------------------------------
@@ -368,12 +276,22 @@ void _setPoint(
 
 _BezierSurface _buildPreset(_SurfacePreset preset) {
   final pts = _controlPointsForPreset(preset);
-  final segments = _tessellate(
-    pts,
-    BezierSurfaceDemo._gapU,
-    BezierSurfaceDemo._gapV,
-    BezierSurfaceDemo._stepU,
-    BezierSurfaceDemo._stepV,
+  final rowsU = pts.length;
+  final colsV = pts[0].length;
+  // Flatten the nested control point grid into the flat (x, y, z) list
+  // expected by the library's bezierSurfaceSegments.
+  final flat = <(double, double, double)>[
+    for (final row in pts)
+      for (final p in row) (p[0], p[1], p[2]),
+  ];
+  final segments = bezierSurfaceSegments(
+    controlPoints: flat,
+    rowsU: rowsU,
+    colsV: colsV,
+    gapU: BezierSurfaceDemo._gapU,
+    gapV: BezierSurfaceDemo._gapV,
+    du: BezierSurfaceDemo._stepU,
+    dv: BezierSurfaceDemo._stepV,
   );
   return _BezierSurface(controlPoints: pts, segments: segments);
 }

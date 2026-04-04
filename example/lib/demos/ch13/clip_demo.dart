@@ -246,25 +246,9 @@ class _ClipDemoState extends State<ClipDemo> {
   }
 
   _ProjectedSegment _projectOne(Segment3D s, Matrix4x4 mat) {
-    final (x1, y1, z1) = _applyWithRawZ(s.x1, s.y1, s.z1, mat);
-    final (x2, y2, z2) = _applyWithRawZ(s.x2, s.y2, s.z2, mat);
+    final (x1, y1, z1) = mat.applyWithZ(s.x1, s.y1, s.z1);
+    final (x2, y2, z2) = mat.applyWithZ(s.x2, s.y2, s.z2);
     return _ProjectedSegment(x1, y1, z1, x2, y2, z2);
-  }
-
-  /// Applies the projection matrix and returns (x/w, y/w, rawZ).
-  ///
-  /// The un-normalized Z is needed for clipping: segments with raw Z >= eyeR
-  /// are behind the centre of projection and should be culled.
-  static (double, double, double) _applyWithRawZ(
-    double x, double y, double z, Matrix4x4 mat,
-  ) {
-    final m = mat.m;
-    final rx = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
-    final ry = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
-    final rz = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
-    final rw = x * m[0][3] + y * m[1][3] + z * m[2][3] + m[3][3];
-    if (rw == 0) return (0, 0, double.infinity);
-    return (rx / rw, ry / rw, rz);
   }
 }
 

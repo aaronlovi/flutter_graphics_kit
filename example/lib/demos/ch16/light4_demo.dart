@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/compact_radio_group.dart';
+import '../shared/solid_scenes.dart';
 
 /// Replicates vb_reference/Ch16/Light4.frm — demonstrates Phong lighting on 3D
 /// solids with multiple colored light sources, backface culling, and
@@ -38,11 +39,6 @@ class Light4Demo extends StatefulWidget {
   static const _redLightPos = (-200.0, 200.0, 1000.0);
   static const _greenLightPos = (300.0, -500.0, 300.0);
   static const _blueLightPos = (1000.0, 300.0, -300.0);
-
-  // --- Sphere tessellation ---
-  static const _coarseSubdivisions = 10;
-  static const _mediumSubdivisions = 30;
-  static const _fineSubdivisions = 100;
 
   // --- Drawing ---
   static const _controlPanelWidth = 180.0;
@@ -588,172 +584,108 @@ class _Light4Painter extends CustomPainter {
   }
 
   // ---------------------------------------------------------------------------
-  // Scene construction
+  // Scene construction — delegates to shared scene builders
   // ---------------------------------------------------------------------------
 
-  List<_Solid> _buildScene() {
-    switch (scene) {
-      case _SceneType.tetrahedra:
-        return [
-          _tetrahedron(0.75, 0.5, 0, 0.4),
-          _tetrahedron(0, 1.25, 0, 0.4),
-          _tetrahedron(0, 0.5, 0.75, 0.4),
-          _tetrahedron(-0.75, 0.5, 0, 0.4),
-          _tetrahedron(0, -0.25, 0, 0.4),
-          _tetrahedron(0, 0.5, -0.75, 0.4),
-        ];
-      case _SceneType.cubes:
-        return [
-          _cube(0.5, 0.5, 0.5, 0.4),
-          _cube(0.5, 0.5, -0.5, 0.4),
-          _cube(0.5, -0.5, 0.5, 0.4),
-          _cube(-0.5, 0.5, 0.5, 0.4),
-          _cube(0.5, -0.5, -0.5, 0.4),
-          _cube(-0.5, 0.5, -0.5, 0.4),
-          _cube(-0.5, -0.5, 0.5, 0.4),
-          _cube(-0.5, -0.5, -0.5, 0.4),
-        ];
-      case _SceneType.octahedra:
-        return [
-          _octahedron(0.75, 0, 0, 0.4),
-          _octahedron(0, 0.75, 0, 0.4),
-          _octahedron(0, 0, 0.75, 0.4),
-          _octahedron(-0.75, 0, 0, 0.4),
-          _octahedron(0, -0.75, 0, 0.4),
-          _octahedron(0, 0, -0.75, 0.4),
-        ];
-      case _SceneType.dodecahedra:
-        return [
-          _dodecahedron(0.75, 0, 0, 0.3),
-          _dodecahedron(0, 0.75, 0, 0.3),
-          _dodecahedron(0, 0, 0.75, 0.3),
-          _dodecahedron(-0.75, 0, 0, 0.3),
-          _dodecahedron(0, -0.75, 0, 0.3),
-          _dodecahedron(0, 0, -0.75, 0.3),
-        ];
-      case _SceneType.icosahedra:
-        return [
-          _icosahedron(0.75, 0, 0, 0.4),
-          _icosahedron(0, 0.75, 0, 0.4),
-          _icosahedron(0, 0, 0.75, 0.4),
-          _icosahedron(-0.75, 0, 0, 0.4),
-          _icosahedron(0, -0.75, 0, 0.4),
-          _icosahedron(0, 0, -0.75, 0.4),
-        ];
-      case _SceneType.platonicSolids:
-        return [
-          _tetrahedron(0, 1.35, 0, 0.4),
-          _cube(0.75, 0, 0, 0.6),
-          _octahedron(0, 0, 0.75, 0.5),
-          _dodecahedron(-0.75, 0, 0, 0.4),
-          _icosahedron(0, 0, -0.75, 0.5),
-        ];
-      case _SceneType.stellateOctahedron:
-        return _stellateOctahedron(0.75);
-      case _SceneType.coarseSphere:
-        return [_sphere(0, 0, 0, 1,
-            Light4Demo._coarseSubdivisions, Light4Demo._coarseSubdivisions)];
-      case _SceneType.mediumSphere:
-        return [_sphere(0, 0, 0, 1,
-            Light4Demo._mediumSubdivisions, Light4Demo._mediumSubdivisions)];
-      case _SceneType.fineSphere:
-        return [_sphere(0, 0, 0, 1,
-            Light4Demo._fineSubdivisions, Light4Demo._fineSubdivisions)];
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Solid builders — using library solid geometry
-  // ---------------------------------------------------------------------------
-
-  /// Converts a [SolidGeometry] into a [_Solid], applying optional uniform
-  /// [scale] and offset, with the given diffuse/ambient coefficients.
-  static _Solid _fromGeometry(
-    SolidGeometry geometry, {
-    double scale = 1.0,
-    double cx = 0.0,
-    double cy = 0.0,
-    double cz = 0.0,
-    double diffuseR = 1,
-    double diffuseG = 1,
-    double diffuseB = 1,
-    double ambientR = 1,
-    double ambientG = 1,
-    double ambientB = 1,
+  /// Converts a [SceneSolid] into the local [_Solid] (vertex-index based)
+  /// by deduplicating vertices from the inline face coordinates.
+  static _Solid _fromScene(
+    SceneSolid scene, {
+    double diffuseR = 1, double diffuseG = 1, double diffuseB = 1,
+    double ambientR = 1, double ambientG = 1, double ambientB = 1,
   }) {
-    final verts = [
-      for (final v in geometry.vertices)
-        _Vertex(cx + v.x * scale, cy + v.y * scale, cz + v.z * scale),
-    ];
-    final faces = [for (final face in geometry.faces) _Face(face)];
+    final vertices = <_Vertex>[];
+    final faces = <_Face>[];
+    final indexMap = <String, int>{};
+
+    int getOrAddVertex(double x, double y, double z) {
+      final key = '${x.toStringAsFixed(8)},${y.toStringAsFixed(8)},'
+          '${z.toStringAsFixed(8)}';
+      return indexMap.putIfAbsent(key, () {
+        vertices.add(_Vertex(x, y, z));
+        return vertices.length - 1;
+      });
+    }
+
+    for (final face in scene.faces) {
+      final indices = [
+        for (final (x, y, z) in face) getOrAddVertex(x, y, z),
+      ];
+      faces.add(_Face(indices));
+    }
+
     return _Solid(
-      vertices: verts,
+      vertices: vertices,
       faces: faces,
       diffuseR: diffuseR, diffuseG: diffuseG, diffuseB: diffuseB,
       ambientR: ambientR, ambientG: ambientG, ambientB: ambientB,
     );
   }
 
-  static _Solid _tetrahedron(
-    double cx, double cy, double cz, double scale,
-  ) =>
-      _fromGeometry(buildTetrahedron(),
-          scale: scale, cx: cx, cy: cy, cz: cz,
-          diffuseR: 1, diffuseG: 0.5, diffuseB: 0.5,
-          ambientR: 1, ambientG: 0.5, ambientB: 0.5);
+  /// Converts a list of [SceneSolid]s with uniform material.
+  static List<_Solid> _fromScenes(
+    List<SceneSolid> scenes, {
+    double diffuseR = 1, double diffuseG = 1, double diffuseB = 1,
+    double ambientR = 1, double ambientG = 1, double ambientB = 1,
+  }) =>
+      [for (final s in scenes)
+        _fromScene(s,
+            diffuseR: diffuseR, diffuseG: diffuseG, diffuseB: diffuseB,
+            ambientR: ambientR, ambientG: ambientG, ambientB: ambientB)];
 
-  static _Solid _cube(
-    double cx, double cy, double cz, double scale,
-  ) =>
-      _fromGeometry(buildCube(),
-          scale: scale / 2, cx: cx, cy: cy, cz: cz,
-          diffuseR: 0.5, diffuseG: 1, diffuseB: 0.5,
-          ambientR: 0.5, ambientG: 1, ambientB: 0.5);
+  List<_Solid> _buildScene() {
+    switch (scene) {
+      case _SceneType.tetrahedra:
+        return _fromScenes(buildTetrahedraScene(),
+            diffuseR: 1, diffuseG: 0.5, diffuseB: 0.5,
+            ambientR: 1, ambientG: 0.5, ambientB: 0.5);
+      case _SceneType.cubes:
+        return _fromScenes(buildCubesScene(),
+            diffuseR: 0.5, diffuseG: 1, diffuseB: 0.5,
+            ambientR: 0.5, ambientG: 1, ambientB: 0.5);
+      case _SceneType.octahedra:
+        return _fromScenes(buildOctahedraScene(),
+            diffuseR: 0.5, diffuseG: 0.5, diffuseB: 1,
+            ambientR: 0.5, ambientG: 0.5, ambientB: 1);
+      case _SceneType.dodecahedra:
+        return _fromScenes(buildDodecahedraScene(),
+            diffuseR: 1, diffuseG: 1, diffuseB: 0.5,
+            ambientR: 1, ambientG: 1, ambientB: 0.5);
+      case _SceneType.icosahedra:
+        return _fromScenes(buildIcosahedraScene(),
+            diffuseR: 0.5, diffuseG: 1, diffuseB: 1,
+            ambientR: 0.5, ambientG: 1, ambientB: 1);
+      case _SceneType.platonicSolids:
+        return _buildPlatonicSolids();
+      case _SceneType.stellateOctahedron:
+        return _fromScenes(buildStellateOctahedronScene(),
+            diffuseR: 1, diffuseG: 0.5, diffuseB: 1,
+            ambientR: 1, ambientG: 0.5, ambientB: 1);
+      case _SceneType.coarseSphere:
+        return _fromScenes(
+            buildSphereScene(divisions: sceneCoarseSphereDiv));
+      case _SceneType.mediumSphere:
+        return _fromScenes(
+            buildSphereScene(divisions: sceneMediumSphereDiv));
+      case _SceneType.fineSphere:
+        return _fromScenes(
+            buildSphereScene(divisions: sceneFineSphereDiv));
+    }
+  }
 
-  static _Solid _octahedron(
-    double cx, double cy, double cz, double scale,
-  ) =>
-      _fromGeometry(buildOctahedron(),
-          scale: scale, cx: cx, cy: cy, cz: cz,
-          diffuseR: 0.5, diffuseG: 0.5, diffuseB: 1,
-          ambientR: 0.5, ambientG: 0.5, ambientB: 1);
-
-  static _Solid _dodecahedron(
-    double cx, double cy, double cz, double scale,
-  ) =>
-      _fromGeometry(buildDodecahedron(),
-          scale: scale, cx: cx, cy: cy, cz: cz,
-          diffuseR: 1, diffuseG: 1, diffuseB: 0.5,
-          ambientR: 1, ambientG: 1, ambientB: 0.5);
-
-  static _Solid _icosahedron(
-    double cx, double cy, double cz, double scale,
-  ) =>
-      _fromGeometry(buildIcosahedron(),
-          scale: scale, cx: cx, cy: cy, cz: cz,
-          diffuseR: 0.5, diffuseG: 1, diffuseB: 1,
-          ambientR: 0.5, ambientG: 1, ambientB: 1);
-
-  static _Solid _sphere(
-    double cx, double cy, double cz,
-    double radius, int numHorizontal, int numVertical,
-  ) =>
-      _fromGeometry(
-        buildSphere(
-          radius: radius,
-          latDivisions: numVertical,
-          lonDivisions: numHorizontal,
-        ),
-        cx: cx, cy: cy, cz: cz,
-      );
-
-  static List<_Solid> _stellateOctahedron(double scale) {
-    final base = buildOctahedron();
-    final scaledVertices = [for (final v in base.vertices) v * scale];
-    final stellate = buildStellateSolid(scaledVertices, base.faces, scale);
-    return [_fromGeometry(stellate,
-        diffuseR: 1, diffuseG: 0.5, diffuseB: 1,
-        ambientR: 1, ambientG: 0.5, ambientB: 1)];
+  static List<_Solid> _buildPlatonicSolids() {
+    final scenes = buildPlatonicSolidsScene();
+    final materials = <(double, double, double)>[
+      (1, 0.5, 0.5), (0.5, 1, 0.5), (0.5, 0.5, 1), (1, 1, 0.5), (0.5, 1, 1),
+    ];
+    return [
+      for (var i = 0; i < scenes.length; i++)
+        _fromScene(scenes[i],
+            diffuseR: materials[i].$1, diffuseG: materials[i].$2,
+            diffuseB: materials[i].$3,
+            ambientR: materials[i].$1, ambientG: materials[i].$2,
+            ambientB: materials[i].$3),
+    ];
   }
 
   @override

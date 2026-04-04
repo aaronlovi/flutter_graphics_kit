@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../constants.dart';
 import '../../widgets/compact_radio_group.dart';
@@ -141,39 +142,15 @@ class _RobotPose {
     return _RobotPose(
       cx: s * a.cx + t * b.cx,
       cy: s * a.cy + t * b.cy,
-      lShoulderAngle: _combineAngle(a.lShoulderAngle, b.lShoulderAngle, s, t),
-      rShoulderAngle: _combineAngle(a.rShoulderAngle, b.rShoulderAngle, s, t),
-      lElbowAngle: _combineAngle(a.lElbowAngle, b.lElbowAngle, s, t),
-      rElbowAngle: _combineAngle(a.rElbowAngle, b.rElbowAngle, s, t),
-      lHipAngle: _combineAngle(a.lHipAngle, b.lHipAngle, s, t),
-      rHipAngle: _combineAngle(a.rHipAngle, b.rHipAngle, s, t),
-      lKneeAngle: _combineAngle(a.lKneeAngle, b.lKneeAngle, s, t),
-      rKneeAngle: _combineAngle(a.rKneeAngle, b.rKneeAngle, s, t),
+      lShoulderAngle: lerpAngle(a.lShoulderAngle, b.lShoulderAngle, t),
+      rShoulderAngle: lerpAngle(a.rShoulderAngle, b.rShoulderAngle, t),
+      lElbowAngle: lerpAngle(a.lElbowAngle, b.lElbowAngle, t),
+      rElbowAngle: lerpAngle(a.rElbowAngle, b.rElbowAngle, t),
+      lHipAngle: lerpAngle(a.lHipAngle, b.lHipAngle, t),
+      rHipAngle: lerpAngle(a.rHipAngle, b.rHipAngle, t),
+      lKneeAngle: lerpAngle(a.lKneeAngle, b.lKneeAngle, t),
+      rKneeAngle: lerpAngle(a.rKneeAngle, b.rKneeAngle, t),
     );
-  }
-
-  /// Combine two angles, adjusting so they differ by at most pi to ensure
-  /// shortest-arc interpolation (from VB6 CombinedAngle).
-  static double _combineAngle(
-    double a1,
-    double a2,
-    double f1,
-    double f2,
-  ) {
-    var aa = a1;
-    var bb = a2;
-    if ((aa - bb).abs() > pi) {
-      if (aa > bb) {
-        while (aa > bb) {
-          aa -= 2 * pi;
-        }
-      } else {
-        while (bb > aa) {
-          bb -= 2 * pi;
-        }
-      }
-    }
-    return f1 * aa + f2 * bb;
   }
 
   /// Returns the position of a robot part.

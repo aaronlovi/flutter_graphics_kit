@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/compact_radio_group.dart';
+import '../shared/solid_scenes.dart';
 
 /// Replicates vb_reference/Ch16/Light2.frm — 3D solid rendering with diffuse
 /// and ambient lighting from multiple colored light sources. Demonstrates
@@ -32,26 +33,6 @@ class Light2Demo extends StatefulWidget {
   static const _hintColor = Color(0xFF666666);
   static const _lightCheckboxFontSize = 11.0;
   static const _sceneScaleFactor = 100.0;
-
-  // --- Solid geometry ---
-  static const _tetrahedronOffset = 0.5;
-  static const _axisOffset = 0.75;
-  static const _tetrahedronRadius = 0.4;
-  static const _cubeRadius = 0.4;
-  static const _cubeAxisOffset = 0.5;
-  static const _octahedronRadius = 0.4;
-  static const _dodecahedronRadius = 0.3;
-  static const _icosahedronRadius = 0.4;
-  static const _platonicTetraY = 0.6;
-  static const _platonicCubeRadius = 0.6;
-  static const _platonicOctaRadius = 0.5;
-  static const _platonicDodecaRadius = 0.4;
-  static const _platonicIcosaRadius = 0.5;
-  static const _stellateScale = 0.75;
-  static const _sphereRadius = 1.0;
-  static const _coarseSphereSegments = 10;
-  static const _mediumSphereSegments = 30;
-  static const _fineSphereSegments = 100;
 
   @override
   State<Light2Demo> createState() => _Light2DemoState();
@@ -331,132 +312,74 @@ class _LitSolidPainter extends CustomPainter {
   }
 
   // ---------------------------------------------------------------------------
-  // Scene construction
+  // Scene construction — delegates to shared scene builders
   // ---------------------------------------------------------------------------
+
+  /// Converts a [SceneSolid] into the local [_Solid] with given material
+  /// coefficients.
+  static _Solid _fromScene(
+    SceneSolid scene, {
+    required (double, double, double) diffuse,
+    required (double, double, double) ambient,
+    bool convex = true,
+  }) {
+    final solid = _Solid(isConvex: convex);
+    for (final face in scene.faces) {
+      solid.addFace(face);
+    }
+    solid.setDiffuseCoefficients(diffuse.$1, diffuse.$2, diffuse.$3);
+    solid.setAmbientCoefficients(ambient.$1, ambient.$2, ambient.$3);
+    return solid;
+  }
+
+  /// Converts a list of [SceneSolid]s with uniform material.
+  static List<_Solid> _fromScenes(
+    List<SceneSolid> scenes, (double, double, double) coefficients,
+  ) =>
+      [for (final s in scenes) _fromScene(s,
+          diffuse: coefficients, ambient: coefficients)];
 
   List<_Solid> _buildScene() {
     switch (scene) {
       case _SceneType.tetrahedra:
-        return _buildTetrahedra();
+        return _fromScenes(buildTetrahedraScene(), (1, 0.5, 0.5));
       case _SceneType.cubes:
-        return _buildCubes();
+        return _fromScenes(buildCubesScene(), (0.5, 1, 0.5));
       case _SceneType.octahedra:
-        return _buildOctahedra();
+        return _fromScenes(buildOctahedraScene(), (0.5, 0.5, 1));
       case _SceneType.dodecahedra:
-        return _buildDodecahedra();
+        return _fromScenes(buildDodecahedraScene(), (1, 1, 0.5));
       case _SceneType.icosahedra:
-        return _buildIcosahedra();
+        return _fromScenes(buildIcosahedraScene(), (0.5, 1, 1));
       case _SceneType.platonicSolids:
         return _buildPlatonicSolids();
       case _SceneType.stellateOctahedron:
-        return _buildStellateOctahedron();
+        return [_fromScene(
+          buildStellateOctahedronScene().first,
+          diffuse: (1, 0.5, 1), ambient: (1, 0.5, 1), convex: false,
+        )];
       case _SceneType.coarseSphere:
-        return [_buildSphere(0, 0, 0, Light2Demo._sphereRadius,
-            Light2Demo._coarseSphereSegments,
-            Light2Demo._coarseSphereSegments)];
+        return _fromScenes(
+            buildSphereScene(divisions: sceneCoarseSphereDiv), (1, 1, 1));
       case _SceneType.mediumSphere:
-        return [_buildSphere(0, 0, 0, Light2Demo._sphereRadius,
-            Light2Demo._mediumSphereSegments,
-            Light2Demo._mediumSphereSegments)];
+        return _fromScenes(
+            buildSphereScene(divisions: sceneMediumSphereDiv), (1, 1, 1));
       case _SceneType.fineSphere:
-        return [_buildSphere(0, 0, 0, Light2Demo._sphereRadius,
-            Light2Demo._fineSphereSegments,
-            Light2Demo._fineSphereSegments)];
+        return _fromScenes(
+            buildSphereScene(divisions: sceneFineSphereDiv), (1, 1, 1));
     }
   }
 
-  List<_Solid> _buildTetrahedra() {
-    const r = Light2Demo._tetrahedronRadius;
-    const o = Light2Demo._axisOffset;
-    const y = Light2Demo._tetrahedronOffset;
-    return [
-      _buildTetrahedron(o, y, 0, r),
-      _buildTetrahedron(0, y + o, 0, r),
-      _buildTetrahedron(0, y, o, r),
-      _buildTetrahedron(-o, y, 0, r),
-      _buildTetrahedron(0, y - o, 0, r),
-      _buildTetrahedron(0, y, -o, r),
+  List<_Solid> _buildPlatonicSolids() {
+    final scenes = buildPlatonicSolidsScene();
+    final materials = <(double, double, double)>[
+      (1, 0.5, 0.5), (0.5, 1, 0.5), (0.5, 0.5, 1), (1, 1, 0.5), (0.5, 1, 1),
     ];
-  }
-
-  List<_Solid> _buildCubes() {
-    const r = Light2Demo._cubeRadius;
-    const o = Light2Demo._cubeAxisOffset;
     return [
-      _buildCube(o, o, o, r),
-      _buildCube(o, o, -o, r),
-      _buildCube(o, -o, o, r),
-      _buildCube(-o, o, o, r),
-      _buildCube(o, -o, -o, r),
-      _buildCube(-o, o, -o, r),
-      _buildCube(-o, -o, o, r),
-      _buildCube(-o, -o, -o, r),
+      for (var i = 0; i < scenes.length; i++)
+        _fromScene(scenes[i],
+            diffuse: materials[i], ambient: materials[i]),
     ];
-  }
-
-  List<_Solid> _buildOctahedra() {
-    const r = Light2Demo._octahedronRadius;
-    const o = Light2Demo._axisOffset;
-    return [
-      _buildOctahedron(o, 0, 0, r),
-      _buildOctahedron(0, o, 0, r),
-      _buildOctahedron(0, 0, o, r),
-      _buildOctahedron(-o, 0, 0, r),
-      _buildOctahedron(0, -o, 0, r),
-      _buildOctahedron(0, 0, -o, r),
-    ];
-  }
-
-  List<_Solid> _buildDodecahedra() {
-    const r = Light2Demo._dodecahedronRadius;
-    const o = Light2Demo._axisOffset;
-    return [
-      _buildDodecahedron(o, 0, 0, r),
-      _buildDodecahedron(0, o, 0, r),
-      _buildDodecahedron(0, 0, o, r),
-      _buildDodecahedron(-o, 0, 0, r),
-      _buildDodecahedron(0, -o, 0, r),
-      _buildDodecahedron(0, 0, -o, r),
-    ];
-  }
-
-  List<_Solid> _buildIcosahedra() {
-    const r = Light2Demo._icosahedronRadius;
-    const o = Light2Demo._axisOffset;
-    return [
-      _buildIcosahedron(o, 0, 0, r),
-      _buildIcosahedron(0, o, 0, r),
-      _buildIcosahedron(0, 0, o, r),
-      _buildIcosahedron(-o, 0, 0, r),
-      _buildIcosahedron(0, -o, 0, r),
-      _buildIcosahedron(0, 0, -o, r),
-    ];
-  }
-
-  List<_Solid> _buildPlatonicSolids() => [
-    _buildTetrahedron(
-        0, Light2Demo._platonicTetraY + Light2Demo._axisOffset, 0,
-        Light2Demo._tetrahedronRadius),
-    _buildCube(Light2Demo._axisOffset, 0, 0, Light2Demo._platonicCubeRadius),
-    _buildOctahedron(
-        0, 0, Light2Demo._axisOffset, Light2Demo._platonicOctaRadius),
-    _buildDodecahedron(
-        -Light2Demo._axisOffset, 0, 0, Light2Demo._platonicDodecaRadius),
-    _buildIcosahedron(
-        0, 0, -Light2Demo._axisOffset, Light2Demo._platonicIcosaRadius),
-  ];
-
-  // ---------------------------------------------------------------------------
-  // Stellate octahedron — using library buildStellateSolid
-  // ---------------------------------------------------------------------------
-
-  List<_Solid> _buildStellateOctahedron() {
-    const s = Light2Demo._stellateScale;
-    final base = buildOctahedron();
-    final scaledVertices = [for (final v in base.vertices) v * s];
-    final stellate = buildStellateSolid(scaledVertices, base.faces, s);
-    return [_fromGeometry(stellate,
-        diffuse: (1, 0.5, 1), ambient: (1, 0.5, 1), convex: false)];
   }
 
   // ---------------------------------------------------------------------------
@@ -464,78 +387,11 @@ class _LitSolidPainter extends CustomPainter {
   // ---------------------------------------------------------------------------
 
   void _sortSolids(List<_Solid> solids) {
-    // Compute zMax for each solid.
     for (final solid in solids) {
       solid.computeZmax();
     }
-    // Sort back-to-front (smallest zMax first).
     solids.sort((a, b) => a.zMax.compareTo(b.zMax));
   }
-
-  // ---------------------------------------------------------------------------
-  // Primitive builders — using library solid geometry
-  // ---------------------------------------------------------------------------
-
-  /// Converts a [SolidGeometry] into a [_Solid] with the given diffuse/ambient
-  /// coefficients, applying optional uniform [scale] and offset.
-  static _Solid _fromGeometry(
-    SolidGeometry geometry, {
-    required (double, double, double) diffuse,
-    required (double, double, double) ambient,
-    double scale = 1.0,
-    double cx = 0.0,
-    double cy = 0.0,
-    double cz = 0.0,
-    bool convex = true,
-  }) {
-    final solid = _Solid(isConvex: convex);
-    final verts = geometry.vertices;
-    for (final face in geometry.faces) {
-      solid.addFace([
-        for (final i in face)
-          (cx + verts[i].x * scale, cy + verts[i].y * scale,
-              cz + verts[i].z * scale),
-      ]);
-    }
-    solid.setDiffuseCoefficients(diffuse.$1, diffuse.$2, diffuse.$3);
-    solid.setAmbientCoefficients(ambient.$1, ambient.$2, ambient.$3);
-    return solid;
-  }
-
-  _Solid _buildTetrahedron(double cx, double cy, double cz, double s) =>
-      _fromGeometry(buildTetrahedron(),
-          diffuse: (1, 0.5, 0.5), ambient: (1, 0.5, 0.5),
-          scale: s, cx: cx, cy: cy, cz: cz);
-
-  _Solid _buildCube(double cx, double cy, double cz, double s) =>
-      _fromGeometry(buildCube(),
-          diffuse: (0.5, 1, 0.5), ambient: (0.5, 1, 0.5),
-          scale: s / 2, cx: cx, cy: cy, cz: cz);
-
-  _Solid _buildOctahedron(double cx, double cy, double cz, double s) =>
-      _fromGeometry(buildOctahedron(),
-          diffuse: (0.5, 0.5, 1), ambient: (0.5, 0.5, 1),
-          scale: s, cx: cx, cy: cy, cz: cz);
-
-  _Solid _buildDodecahedron(double cx, double cy, double cz, double s) =>
-      _fromGeometry(buildDodecahedron(),
-          diffuse: (1, 1, 0.5), ambient: (1, 1, 0.5),
-          scale: s, cx: cx, cy: cy, cz: cz);
-
-  _Solid _buildIcosahedron(double cx, double cy, double cz, double s) =>
-      _fromGeometry(buildIcosahedron(),
-          diffuse: (0.5, 1, 1), ambient: (0.5, 1, 1),
-          scale: s, cx: cx, cy: cy, cz: cz);
-
-  _Solid _buildSphere(
-    double cx, double cy, double cz,
-    double radius, int numH, int numV,
-  ) =>
-      _fromGeometry(
-        buildSphere(radius: radius, latDivisions: numV, lonDivisions: numH),
-        diffuse: (1, 1, 1), ambient: (1, 1, 1),
-        cx: cx, cy: cy, cz: cz,
-      );
 }
 
 // =============================================================================

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../constants.dart';
 import '../../widgets/compact_radio_group.dart';
@@ -308,39 +309,21 @@ class _RobotPose {
       atan2(anchor.dy - point.dy, point.dx - anchor.dx);
 
   /// Creates a tween between two poses at the given fraction.
+  /// [f1] is the fraction of pose [a]; `1 - f1` is the fraction of pose [b].
   static _RobotPose tween(_RobotPose a, _RobotPose b, double f1) {
     final f2 = 1.0 - f1;
     return _RobotPose(
       cx: f1 * a.cx + f2 * b.cx,
       cy: f1 * a.cy + f2 * b.cy,
-      lShoulderAngle: _combinedAngle(a.lShoulderAngle, b.lShoulderAngle, f1, f2),
-      rShoulderAngle: _combinedAngle(a.rShoulderAngle, b.rShoulderAngle, f1, f2),
-      lElbowAngle: _combinedAngle(a.lElbowAngle, b.lElbowAngle, f1, f2),
-      rElbowAngle: _combinedAngle(a.rElbowAngle, b.rElbowAngle, f1, f2),
-      lHipAngle: _combinedAngle(a.lHipAngle, b.lHipAngle, f1, f2),
-      rHipAngle: _combinedAngle(a.rHipAngle, b.rHipAngle, f1, f2),
-      lKneeAngle: _combinedAngle(a.lKneeAngle, b.lKneeAngle, f1, f2),
-      rKneeAngle: _combinedAngle(a.rKneeAngle, b.rKneeAngle, f1, f2),
+      lShoulderAngle: lerpAngle(a.lShoulderAngle, b.lShoulderAngle, f2),
+      rShoulderAngle: lerpAngle(a.rShoulderAngle, b.rShoulderAngle, f2),
+      lElbowAngle: lerpAngle(a.lElbowAngle, b.lElbowAngle, f2),
+      rElbowAngle: lerpAngle(a.rElbowAngle, b.rElbowAngle, f2),
+      lHipAngle: lerpAngle(a.lHipAngle, b.lHipAngle, f2),
+      rHipAngle: lerpAngle(a.rHipAngle, b.rHipAngle, f2),
+      lKneeAngle: lerpAngle(a.lKneeAngle, b.lKneeAngle, f2),
+      rKneeAngle: lerpAngle(a.rKneeAngle, b.rKneeAngle, f2),
     );
-  }
-
-  /// Interpolates two angles, adjusting so they differ by at most pi.
-  static double _combinedAngle(double a1, double a2, double f1, double f2) {
-    const twoPi = 2 * pi;
-    var aa1 = a1;
-    var aa2 = a2;
-    if ((aa1 - aa2).abs() > pi) {
-      if (aa1 > aa2) {
-        while (aa1 > aa2) {
-          aa1 -= twoPi;
-        }
-      } else {
-        while (aa2 > aa1) {
-          aa2 -= twoPi;
-        }
-      }
-    }
-    return f1 * aa1 + f2 * aa2;
   }
 }
 

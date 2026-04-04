@@ -400,3 +400,21 @@ void _setPixel(Uint8List pixels, int dimension, int x, int y, int shade) {
   pixels[index + 2] = shade;
   pixels[index + 3] = 255;
 }
+
+/// Tracks a mutable drawing position for recursive curve generation.
+///
+/// Mirrors VB6's CurrentX/CurrentY pattern. The [lineBy] method appends a
+/// relative line segment to a [Path] and advances the cursor.
+class Cursor {
+  double x;
+  double y;
+
+  Cursor(this.x, this.y);
+
+  /// Appends a line from the current position to (x+dx, y+dy) and advances.
+  void lineBy(Path path, double dx, double dy) {
+    x += dx;
+    y += dy;
+    path.lineTo(x, y);
+  }
+}

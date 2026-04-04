@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/slider_control.dart';
 
@@ -44,12 +45,6 @@ class FlakeAn2Demo extends StatefulWidget {
 
   /// Fraction of the available canvas dimension to use for sizing.
   static const canvasFitFraction = 0.9;
-
-  /// Number of sides in the initiator triangle.
-  static const initiatorSides = 3;
-
-  /// Number of generator segments per edge.
-  static const generatorSegments = 4;
 
   /// Stroke width for the snowflake outline.
   static const strokeWidth = 1.5;
@@ -200,57 +195,25 @@ class _SnowflakePainter extends CustomPainter {
     final sqrtThird = FlakeAn2Demo.triangleHeightFactor / 3;
 
     final initiator = [
-      // Point 0 (= point 3, bottom) is the starting/closing point.
       Offset(xMid, yMid + halfLen * sqrtThird * 2),
       Offset(xMid + halfLen, yMid - halfLen * sqrtThird),
       Offset(xMid - halfLen, yMid - halfLen * sqrtThird),
-      Offset(xMid, yMid + halfLen * sqrtThird * 2),
     ];
 
-    // Build the generator angle deltas and scale factor.
-    final scaleFactor = 1.0 / (2 * (1 + cos(thetaRad)));
-    final generatorDTheta = [
-      0.0,
-      thetaRad,
-      -2 * thetaRad,
-      thetaRad,
-    ];
+    // Use the library function to generate the snowflake points.
+    final points = kochSnowflake(
+      depth: depth,
+      theta: thetaRad,
+      initiator: initiator,
+    );
 
-    // Build the complete path by iterating over each initiator edge.
-    final path = Path();
-    var first = true;
+    if (points.isEmpty) return;
 
-    for (var i = 0;
-        i < FlakeAn2Demo.initiatorSides;
-        i++) {
-      final p1 = initiator[i];
-      final p2 = initiator[i + 1];
-      final dx = p2.dx - p1.dx;
-      final dy = p2.dy - p1.dy;
-      final edgeTheta = atan2(dy, dx);
-
-      final points = <Offset>[];
-      _generateEdge(
-        depth,
-        p1.dx,
-        p1.dy,
-        edgeTheta,
-        length,
-        scaleFactor,
-        generatorDTheta,
-        points,
-      );
-
-      for (final pt in points) {
-        if (first) {
-          path.moveTo(pt.dx, pt.dy);
-          first = false;
-        } else {
-          path.lineTo(pt.dx, pt.dy);
-        }
-      }
+    // Build path from the generated points.
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx, points[i].dy);
     }
-
     path.close();
 
     final paint = Paint()
@@ -262,52 +225,6 @@ class _SnowflakePainter extends CustomPainter {
 
     // Draw angle label overlay.
     _drawAngleLabel(canvas, size);
-  }
-
-  /// Recursively generates points for one edge of the snowflake.
-  ///
-  /// At depth 0, adds the endpoint of a straight line segment.
-  /// At higher depths, subdivides into [FlakeAn2Demo.generatorSegments]
-  /// sub-edges using the generator angle pattern.
-  void _generateEdge(
-    int d,
-    double x,
-    double y,
-    double theta,
-    double dist,
-    double scaleFactor,
-    List<double> generatorDTheta,
-    List<Offset> points,
-  ) {
-    if (d <= 0) {
-      final x2 = x + dist * cos(theta);
-      final y2 = y + dist * sin(theta);
-      points.add(Offset(x2, y2));
-      return;
-    }
-
-    final subDist = dist * scaleFactor;
-    var cx = x;
-    var cy = y;
-    var subTheta = theta;
-
-    for (var i = 0; i < FlakeAn2Demo.generatorSegments; i++) {
-      subTheta += generatorDTheta[i];
-      _generateEdge(
-        d - 1,
-        cx,
-        cy,
-        subTheta,
-        subDist,
-        scaleFactor,
-        generatorDTheta,
-        points,
-      );
-      // After recursion, the last point added is the new current position.
-      final last = points.last;
-      cx = last.dx;
-      cy = last.dy;
-    }
   }
 
   void _drawAngleLabel(Canvas canvas, Size size) {

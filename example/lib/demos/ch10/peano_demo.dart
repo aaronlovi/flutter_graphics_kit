@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/slider_control.dart';
 
@@ -17,7 +18,6 @@ class PeanoDemo extends StatefulWidget {
   static const _canvasPaddingFraction = 0.05;
   static const _strokeWidth = 1.0;
   static const _curveColor = Color(0xFF000000);
-  static const _stepDivisor = 3.0;
 
   const PeanoDemo({super.key});
 
@@ -77,12 +77,16 @@ class _PeanoPainter extends CustomPainter {
     final startX = (size.width - totalLength) / 2;
     final startY = (size.height - totalLength) / 2;
 
-    final points = <Offset>[Offset(startX, startY)];
-    _peano(points, depth, 0, totalLength);
+    // Generate the Peano curve points using the library function.
+    final points = peanoCurve(depth, totalLength);
 
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    // Translate points to the centred position.
+    final path = Path()..moveTo(
+      points.first.dx + startX,
+      points.first.dy + startY,
+    );
     for (var i = 1; i < points.length; i++) {
-      path.lineTo(points[i].dx, points[i].dy);
+      path.lineTo(points[i].dx + startX, points[i].dy + startY);
     }
 
     final paint = Paint()
@@ -91,32 +95,6 @@ class _PeanoPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     canvas.drawPath(path, paint);
-  }
-
-  /// Recursively builds the Peano curve as a list of points.
-  ///
-  /// At each level the step (dx, dy) is divided by 3 and 9 sub-curves are
-  /// drawn, alternating the roles of dx/dy to create the space-filling
-  /// pattern. At depth 0 a single line segment is appended.
-  void _peano(List<Offset> points, int d, double dx, double dy) {
-    if (d <= 0) {
-      final last = points.last;
-      points.add(Offset(last.dx + dx, last.dy + dy));
-      return;
-    }
-
-    final dx3 = dx / PeanoDemo._stepDivisor;
-    final dy3 = dy / PeanoDemo._stepDivisor;
-
-    _peano(points, d - 1, dx3, dy3);
-    _peano(points, d - 1, dy3, dx3);
-    _peano(points, d - 1, dx3, dy3);
-    _peano(points, d - 1, -dy3, -dx3);
-    _peano(points, d - 1, -dx3, -dy3);
-    _peano(points, d - 1, -dy3, -dx3);
-    _peano(points, d - 1, dx3, dy3);
-    _peano(points, d - 1, dy3, dx3);
-    _peano(points, d - 1, dx3, dy3);
   }
 
   @override

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/compact_radio_group.dart';
+import '../shared/solid_scenes.dart';
 
 /// Replicates vb_reference/Ch15/Depth1.frm -- demonstrates the painter's
 /// algorithm (depth sorting) for hidden surface removal of 3D solids.
@@ -21,26 +22,6 @@ class Depth1Demo extends StatefulWidget {
 
   // --- Viewport scale (VB6 scales by 100, maps to ~2.6 range) ---
   static const _viewHalfExtent = 2.6;
-
-  // --- Solid placement offsets ---
-  static const _axisOffset = 0.75;
-  static const _tetrahedronScale = 0.4;
-  static const _tetrahedronYOffset = 0.5;
-  static const _cubeScale = 0.4;
-  static const _cubeOffset = 0.5;
-  static const _octahedronScale = 0.4;
-  static const _dodecahedronScale = 0.3;
-  static const _icosahedronScale = 0.4;
-  static const _platonicTetraY = 1.35;
-  static const _platonicTetraScale = 0.4;
-  static const _platonicCubeScale = 0.6;
-  static const _platonicOctaScale = 0.5;
-  static const _platonicDodecaScale = 0.4;
-  static const _platonicIcosaScale = 0.5;
-  static const _stellateScale = 0.75;
-  static const _sphereRadius = 1.0;
-  static const _sphereSlices = 10;
-  static const _sphereStacks = 10;
 
   // --- Stroke width ---
   static const _strokeWidth = 1.0;
@@ -359,145 +340,27 @@ class _DepthSortPainter extends CustomPainter {
 }
 
 // ---------------------------------------------------------------------------
-// Solid creation — using library geometry with scale/offset adaptation
+// Solid creation — delegates to shared scene builders
 // ---------------------------------------------------------------------------
 
-/// Converts a [SolidGeometry] into a [_Solid3D] by expanding vertex indices
-/// into inline coordinate tuples, with optional uniform [scale] and offset.
-_Solid3D _solidFromGeometry(
-  SolidGeometry geometry, {
-  double scale = 1.0,
-  double cx = 0.0,
-  double cy = 0.0,
-  double cz = 0.0,
-}) {
-  final verts = geometry.vertices;
-  return _Solid3D([
-    for (final face in geometry.faces)
-      _Face3D([
-        for (final i in face)
-          (cx + verts[i].x * scale, cy + verts[i].y * scale,
-              cz + verts[i].z * scale),
-      ]),
-  ]);
-}
+/// Converts a [SceneSolid] into the local [_Solid3D] format.
+_Solid3D _solidFromScene(SceneSolid scene) => _Solid3D(
+  [for (final face in scene.faces) _Face3D(face)],
+);
+
+/// Converts a list of [SceneSolid]s to local format.
+List<_Solid3D> _solidsFromScene(List<SceneSolid> scenes) =>
+    [for (final s in scenes) _solidFromScene(s)];
 
 List<_Solid3D> _createSolids(_ShapeChoice choice) => switch (choice) {
-  _ShapeChoice.tetrahedra => _createTetrahedra(),
-  _ShapeChoice.cubes => _createCubes(),
-  _ShapeChoice.octahedra => _createOctahedra(),
-  _ShapeChoice.dodecahedra => _createDodecahedra(),
-  _ShapeChoice.icosahedra => _createIcosahedra(),
-  _ShapeChoice.platonicSolids => _createPlatonicSolids(),
-  _ShapeChoice.stellateOctahedron => _createStellateOctahedron(),
-  _ShapeChoice.sphere => _createSphere(),
+  _ShapeChoice.tetrahedra => _solidsFromScene(buildTetrahedraScene()),
+  _ShapeChoice.cubes => _solidsFromScene(buildCubesScene()),
+  _ShapeChoice.octahedra => _solidsFromScene(buildOctahedraScene()),
+  _ShapeChoice.dodecahedra => _solidsFromScene(buildDodecahedraScene()),
+  _ShapeChoice.icosahedra => _solidsFromScene(buildIcosahedraScene()),
+  _ShapeChoice.platonicSolids =>
+      _solidsFromScene(buildPlatonicSolidsScene()),
+  _ShapeChoice.stellateOctahedron =>
+      _solidsFromScene(buildStellateOctahedronScene()),
+  _ShapeChoice.sphere => _solidsFromScene(buildSphereScene()),
 };
-
-List<_Solid3D> _createTetrahedra() {
-  const s = Depth1Demo._tetrahedronScale;
-  const o = Depth1Demo._axisOffset;
-  const y = Depth1Demo._tetrahedronYOffset;
-  final g = buildTetrahedron();
-  return [
-    _solidFromGeometry(g, scale: s, cx: o, cy: y),
-    _solidFromGeometry(g, scale: s, cy: y + o),
-    _solidFromGeometry(g, scale: s, cy: y, cz: o),
-    _solidFromGeometry(g, scale: s, cx: -o, cy: y),
-    _solidFromGeometry(g, scale: s, cy: y - o),
-    _solidFromGeometry(g, scale: s, cy: y, cz: -o),
-  ];
-}
-
-List<_Solid3D> _createCubes() {
-  const s = Depth1Demo._cubeScale / 2;
-  const o = Depth1Demo._cubeOffset;
-  final g = buildCube();
-  return [
-    _solidFromGeometry(g, scale: s, cx: o, cy: o, cz: o),
-    _solidFromGeometry(g, scale: s, cx: o, cy: o, cz: -o),
-    _solidFromGeometry(g, scale: s, cx: o, cy: -o, cz: o),
-    _solidFromGeometry(g, scale: s, cx: -o, cy: o, cz: o),
-    _solidFromGeometry(g, scale: s, cx: o, cy: -o, cz: -o),
-    _solidFromGeometry(g, scale: s, cx: -o, cy: o, cz: -o),
-    _solidFromGeometry(g, scale: s, cx: -o, cy: -o, cz: o),
-    _solidFromGeometry(g, scale: s, cx: -o, cy: -o, cz: -o),
-  ];
-}
-
-List<_Solid3D> _createOctahedra() {
-  const s = Depth1Demo._octahedronScale;
-  const o = Depth1Demo._axisOffset;
-  final g = buildOctahedron();
-  return [
-    _solidFromGeometry(g, scale: s, cx: o),
-    _solidFromGeometry(g, scale: s, cy: o),
-    _solidFromGeometry(g, scale: s, cz: o),
-    _solidFromGeometry(g, scale: s, cx: -o),
-    _solidFromGeometry(g, scale: s, cy: -o),
-    _solidFromGeometry(g, scale: s, cz: -o),
-  ];
-}
-
-List<_Solid3D> _createDodecahedra() {
-  const s = Depth1Demo._dodecahedronScale;
-  const o = Depth1Demo._axisOffset;
-  final g = buildDodecahedron();
-  return [
-    _solidFromGeometry(g, scale: s, cx: o),
-    _solidFromGeometry(g, scale: s, cy: o),
-    _solidFromGeometry(g, scale: s, cz: o),
-    _solidFromGeometry(g, scale: s, cx: -o),
-    _solidFromGeometry(g, scale: s, cy: -o),
-    _solidFromGeometry(g, scale: s, cz: -o),
-  ];
-}
-
-List<_Solid3D> _createIcosahedra() {
-  const s = Depth1Demo._icosahedronScale;
-  const o = Depth1Demo._axisOffset;
-  final g = buildIcosahedron();
-  return [
-    _solidFromGeometry(g, scale: s, cx: o),
-    _solidFromGeometry(g, scale: s, cy: o),
-    _solidFromGeometry(g, scale: s, cz: o),
-    _solidFromGeometry(g, scale: s, cx: -o),
-    _solidFromGeometry(g, scale: s, cy: -o),
-    _solidFromGeometry(g, scale: s, cz: -o),
-  ];
-}
-
-List<_Solid3D> _createPlatonicSolids() => [
-  _solidFromGeometry(buildTetrahedron(),
-      scale: Depth1Demo._platonicTetraScale,
-      cy: Depth1Demo._platonicTetraY),
-  _solidFromGeometry(buildCube(),
-      scale: Depth1Demo._platonicCubeScale / 2,
-      cx: Depth1Demo._axisOffset),
-  _solidFromGeometry(buildOctahedron(),
-      scale: Depth1Demo._platonicOctaScale,
-      cz: Depth1Demo._axisOffset),
-  _solidFromGeometry(buildDodecahedron(),
-      scale: Depth1Demo._platonicDodecaScale,
-      cx: -Depth1Demo._axisOffset),
-  _solidFromGeometry(buildIcosahedron(),
-      scale: Depth1Demo._platonicIcosaScale,
-      cz: -Depth1Demo._axisOffset),
-];
-
-List<_Solid3D> _createStellateOctahedron() {
-  const s = Depth1Demo._stellateScale;
-  final base = buildOctahedron();
-  final scaledVertices = [for (final v in base.vertices) v * s];
-  final stellate = buildStellateSolid(scaledVertices, base.faces, s);
-  return [_solidFromGeometry(stellate)];
-}
-
-List<_Solid3D> _createSphere() => [
-  _solidFromGeometry(
-    buildSphere(
-      radius: Depth1Demo._sphereRadius,
-      latDivisions: Depth1Demo._sphereStacks,
-      lonDivisions: Depth1Demo._sphereSlices,
-    ),
-  ),
-];

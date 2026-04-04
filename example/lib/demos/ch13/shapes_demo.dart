@@ -227,18 +227,9 @@ _Wireframe _wireframeFromGeometry(
   for (final v in geometry.vertices) {
     w.points.add([cx + v.x * scale, cy + v.y * scale, cz + v.z * scale]);
   }
-  // Extract unique edges from faces.
-  final edgeSet = <int>{};
-  final vertexCount = geometry.vertices.length;
-  for (final face in geometry.faces) {
-    for (var i = 0; i < face.length; i++) {
-      final a = face[i];
-      final b = face[(i + 1) % face.length];
-      final key = a < b ? a * vertexCount + b : b * vertexCount + a;
-      if (edgeSet.add(key)) {
-        w.segments.add(_Segment(a, b));
-      }
-    }
+  // Extract unique edges from faces using the library helper.
+  for (final (a, b) in uniqueEdges(geometry)) {
+    w.segments.add(_Segment(a, b));
   }
   return w;
 }

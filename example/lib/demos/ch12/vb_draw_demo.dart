@@ -127,13 +127,13 @@ class _DrawnObject {
     if (points.length < 2) return false;
     // Check if inside the polygon (using even-odd rule).
     if (fillPattern != FillPattern.transparent &&
-        _isInsidePolygon(point, points)) {
+        isInsidePolygon(point, points)) {
       return true;
     }
     // Check distance to edges.
     for (var i = 0; i < points.length; i++) {
       final j = (i + 1) % points.length;
-      if (_distanceToSegment(point, points[i], points[j]) <= radius) {
+      if (distancePointToSegment2D(point, points[i], points[j]) <= radius) {
         return true;
       }
     }
@@ -142,7 +142,7 @@ class _DrawnObject {
 
   bool _hitTestPolyline(Offset point, double radius) {
     for (var i = 0; i < points.length - 1; i++) {
-      if (_distanceToSegment(point, points[i], points[i + 1]) <= radius) {
+      if (distancePointToSegment2D(point, points[i], points[i + 1]) <= radius) {
         return true;
       }
     }
@@ -159,35 +159,10 @@ class _DrawnObject {
     ];
     for (var i = 0; i < corners.length; i++) {
       final j = (i + 1) % corners.length;
-      final d = _distanceToSegment(point, corners[i], corners[j]);
+      final d = distancePointToSegment2D(point, corners[i], corners[j]);
       if (d < minDist) minDist = d;
     }
     return minDist;
-  }
-
-  static double _distanceToSegment(Offset point, Offset a, Offset b) {
-    final ab = b - a;
-    final lengthSquared = ab.dx * ab.dx + ab.dy * ab.dy;
-    if (lengthSquared == 0) return (point - a).distance;
-    final t = ((point - a).dx * ab.dx + (point - a).dy * ab.dy) / lengthSquared;
-    final clamped = t.clamp(0.0, 1.0);
-    final projection = Offset(a.dx + clamped * ab.dx, a.dy + clamped * ab.dy);
-    return (point - projection).distance;
-  }
-
-  static bool _isInsidePolygon(Offset point, List<Offset> polygon) {
-    var inside = false;
-    for (int i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-      if ((polygon[i].dy > point.dy) != (polygon[j].dy > point.dy) &&
-          point.dx <
-              (polygon[j].dx - polygon[i].dx) *
-                      (point.dy - polygon[i].dy) /
-                      (polygon[j].dy - polygon[i].dy) +
-                  polygon[i].dx) {
-        inside = !inside;
-      }
-    }
-    return inside;
   }
 }
 

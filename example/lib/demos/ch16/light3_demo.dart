@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/compact_radio_group.dart';
+import '../shared/solid_scenes.dart';
 
 /// Replicates vb_reference/Ch16/Light3.frm — 3D solid rendering with diffuse
 /// and ambient lighting from multiple colored light sources. Demonstrates
@@ -298,26 +299,9 @@ class _LitSolidPainter extends CustomPainter {
   static const _greenLightPos = (300.0, -500.0, 300.0);
   static const _blueLightPos = (1000.0, 300.0, -300.0);
 
-  // --- Solid placement constants ---
-  static const _axisOffset = 0.75;
-  static const _tetraRadius = 0.4;
-  static const _tetraYOffset = 0.5;
-  static const _cubeOffset = 0.5;
-  static const _cubeRadius = 0.4;
-  static const _octaRadius = 0.4;
-  static const _dodecaRadius = 0.3;
-  static const _icosaRadius = 0.4;
-  static const _platonicTetraY = 1.35; // 0.6 + 0.75
-  static const _platonicCubeRadius = 0.6;
-  static const _platonicOctaRadius = 0.5;
-  static const _platonicDodecaRadius = 0.4;
-  static const _platonicIcosaRadius = 0.5;
+  // --- Stellate octahedron constants (unique to this demo) ---
   static const _stellateScale = 0.75;
   static const _stellateApexScale = 2.0 / 3.0;
-  static const _sphereRadius = 1.0;
-  static const _coarseSphereDiv = 10;
-  static const _mediumSphereDiv = 30;
-  static const _fineSphereDiv = 100;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -478,143 +462,85 @@ class _LitSolidPainter extends CustomPainter {
   }
 
   // ---------------------------------------------------------------------------
-  // Scene building
+  // Scene building — delegates to shared scene builders
   // ---------------------------------------------------------------------------
+
+  /// Converts a [SceneSolid] into the local [_Solid3D] with given material.
+  _Solid3D _fromScene(
+    SceneSolid scene, {
+    double diffR = 1,
+    double diffG = 1,
+    double diffB = 1,
+  }) =>
+      _Solid3D(
+        faces: [
+          for (final face in scene.faces)
+            _faceN(
+              [for (final (x, y, z) in face) _Point3(x, y, z)],
+              diffR: diffR, diffG: diffG, diffB: diffB,
+            ),
+        ],
+      );
+
+  /// Converts a list of [SceneSolid]s with uniform material.
+  List<_Solid3D> _fromScenes(
+    List<SceneSolid> scenes, {
+    double diffR = 1,
+    double diffG = 1,
+    double diffB = 1,
+  }) =>
+      [for (final s in scenes)
+        _fromScene(s, diffR: diffR, diffG: diffG, diffB: diffB)];
 
   List<_Solid3D> _buildScene() {
     switch (scene) {
       case _SceneType.tetrahedra:
-        return [
-          _tetrahedron(_axisOffset, _tetraYOffset, 0, _tetraRadius),
-          _tetrahedron(0, _tetraYOffset + _axisOffset, 0, _tetraRadius),
-          _tetrahedron(0, _tetraYOffset, _axisOffset, _tetraRadius),
-          _tetrahedron(-_axisOffset, _tetraYOffset, 0, _tetraRadius),
-          _tetrahedron(0, _tetraYOffset - _axisOffset, 0, _tetraRadius),
-          _tetrahedron(0, _tetraYOffset, -_axisOffset, _tetraRadius),
-        ];
+        return _fromScenes(buildTetrahedraScene(),
+            diffR: 1, diffG: 0.5, diffB: 0.5);
       case _SceneType.cubes:
-        return [
-          for (final sx in [-1.0, 1.0])
-            for (final sy in [-1.0, 1.0])
-              for (final sz in [-1.0, 1.0])
-                _cube(
-                  sx * _cubeOffset,
-                  sy * _cubeOffset,
-                  sz * _cubeOffset,
-                  _cubeRadius,
-                ),
-        ];
+        return _fromScenes(buildCubesScene(),
+            diffR: 0.5, diffG: 1, diffB: 0.5);
       case _SceneType.octahedra:
-        return [
-          _octahedron(_axisOffset, 0, 0, _octaRadius),
-          _octahedron(0, _axisOffset, 0, _octaRadius),
-          _octahedron(0, 0, _axisOffset, _octaRadius),
-          _octahedron(-_axisOffset, 0, 0, _octaRadius),
-          _octahedron(0, -_axisOffset, 0, _octaRadius),
-          _octahedron(0, 0, -_axisOffset, _octaRadius),
-        ];
+        return _fromScenes(buildOctahedraScene(),
+            diffR: 0.5, diffG: 0.5, diffB: 1);
       case _SceneType.dodecahedra:
-        return [
-          _dodecahedron(_axisOffset, 0, 0, _dodecaRadius),
-          _dodecahedron(0, _axisOffset, 0, _dodecaRadius),
-          _dodecahedron(0, 0, _axisOffset, _dodecaRadius),
-          _dodecahedron(-_axisOffset, 0, 0, _dodecaRadius),
-          _dodecahedron(0, -_axisOffset, 0, _dodecaRadius),
-          _dodecahedron(0, 0, -_axisOffset, _dodecaRadius),
-        ];
+        return _fromScenes(buildDodecahedraScene(),
+            diffR: 1, diffG: 1, diffB: 0.5);
       case _SceneType.icosahedra:
-        return [
-          _icosahedron(_axisOffset, 0, 0, _icosaRadius),
-          _icosahedron(0, _axisOffset, 0, _icosaRadius),
-          _icosahedron(0, 0, _axisOffset, _icosaRadius),
-          _icosahedron(-_axisOffset, 0, 0, _icosaRadius),
-          _icosahedron(0, -_axisOffset, 0, _icosaRadius),
-          _icosahedron(0, 0, -_axisOffset, _icosaRadius),
-        ];
+        return _fromScenes(buildIcosahedraScene(),
+            diffR: 0.5, diffG: 1, diffB: 1);
       case _SceneType.platonic:
-        return [
-          _tetrahedron(0, _platonicTetraY, 0, _tetraRadius),
-          _cube(_axisOffset, 0, 0, _platonicCubeRadius),
-          _octahedron(0, 0, _axisOffset, _platonicOctaRadius),
-          _dodecahedron(-_axisOffset, 0, 0, _platonicDodecaRadius),
-          _icosahedron(0, 0, -_axisOffset, _platonicIcosaRadius),
-        ];
+        return _buildPlatonicSolids();
       case _SceneType.stellate:
         return _stellateOctahedron(_stellateScale);
       case _SceneType.coarseSphere:
-        return [_sphere(0, 0, 0, _sphereRadius, _coarseSphereDiv, _coarseSphereDiv)];
+        return _fromScenes(
+            buildSphereScene(divisions: sceneCoarseSphereDiv));
       case _SceneType.mediumSphere:
-        return [_sphere(0, 0, 0, _sphereRadius, _mediumSphereDiv, _mediumSphereDiv)];
+        return _fromScenes(
+            buildSphereScene(divisions: sceneMediumSphereDiv));
       case _SceneType.fineSphere:
-        return [_sphere(0, 0, 0, _sphereRadius, _fineSphereDiv, _fineSphereDiv)];
+        return _fromScenes(
+            buildSphereScene(divisions: sceneFineSphereDiv));
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Solid generators
-  // ---------------------------------------------------------------------------
-
-  /// Converts a [SolidGeometry] into a [_Solid3D], applying optional uniform
-  /// [scale] and offset, with the given diffuse/ambient coefficients.
-  _Solid3D _fromGeometry(
-    SolidGeometry geometry, {
-    double scale = 1.0,
-    double cx = 0.0,
-    double cy = 0.0,
-    double cz = 0.0,
-    double diffR = 1,
-    double diffG = 1,
-    double diffB = 1,
-  }) {
-    final verts = geometry.vertices;
-    return _Solid3D(
-      faces: [
-        for (final face in geometry.faces)
-          _faceN(
-            [
-              for (final i in face)
-                _Point3(cx + verts[i].x * scale, cy + verts[i].y * scale,
-                    cz + verts[i].z * scale),
-            ],
-            diffR: diffR, diffG: diffG, diffB: diffB,
-          ),
-      ],
-    );
+  List<_Solid3D> _buildPlatonicSolids() {
+    final scenes = buildPlatonicSolidsScene();
+    final diffuses = <(double, double, double)>[
+      (1, 0.5, 0.5), (0.5, 1, 0.5), (0.5, 0.5, 1), (1, 1, 0.5), (0.5, 1, 1),
+    ];
+    return [
+      for (var i = 0; i < scenes.length; i++)
+        _fromScene(scenes[i],
+            diffR: diffuses[i].$1, diffG: diffuses[i].$2,
+            diffB: diffuses[i].$3),
+    ];
   }
 
-  _Solid3D _tetrahedron(double cx, double cy, double cz, double scale) =>
-      _fromGeometry(buildTetrahedron(),
-          scale: scale, cx: cx, cy: cy, cz: cz,
-          diffR: 1, diffG: 0.5, diffB: 0.5);
-
-  _Solid3D _cube(double cx, double cy, double cz, double scale) =>
-      _fromGeometry(buildCube(),
-          scale: scale / 2, cx: cx, cy: cy, cz: cz,
-          diffR: 0.5, diffG: 1, diffB: 0.5);
-
-  _Solid3D _octahedron(double cx, double cy, double cz, double s) =>
-      _fromGeometry(buildOctahedron(),
-          scale: s, cx: cx, cy: cy, cz: cz,
-          diffR: 0.5, diffG: 0.5, diffB: 1);
-
-  _Solid3D _dodecahedron(double cx, double cy, double cz, double s) =>
-      _fromGeometry(buildDodecahedron(),
-          scale: s, cx: cx, cy: cy, cz: cz,
-          diffR: 1, diffG: 1, diffB: 0.5);
-
-  _Solid3D _icosahedron(double cx, double cy, double cz, double s) =>
-      _fromGeometry(buildIcosahedron(),
-          scale: s, cx: cx, cy: cy, cz: cz,
-          diffR: 0.5, diffG: 1, diffB: 1);
-
-  _Solid3D _sphere(
-    double cx, double cy, double cz,
-    double radius, int numH, int numV,
-  ) =>
-      _fromGeometry(
-        buildSphere(radius: radius, latDivisions: numV, lonDivisions: numH),
-        cx: cx, cy: cy, cz: cz,
-      );
+  // ---------------------------------------------------------------------------
+  // Stellate octahedron — unique geometry not covered by shared builders
+  // ---------------------------------------------------------------------------
 
   List<_Solid3D> _stellateOctahedron(double s) {
     const dr = 1.0;

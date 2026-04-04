@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 import '../../widgets/slider_control.dart';
 
@@ -24,12 +25,6 @@ class FlakeDemo extends StatefulWidget {
   static const _minTheta = 10.0;
   static const _maxTheta = 89.0;
 
-  /// Number of vertices in the equilateral-triangle initiator.
-  static const _initiatorPoints = 3;
-
-  /// Number of angular turns per generator segment.
-  static const _generatorSegments = 4;
-
   /// Fraction of canvas dimension used for sizing the triangle.
   static const _canvasFillFraction = 0.8;
 
@@ -51,10 +46,6 @@ class FlakeDemo extends StatefulWidget {
 
   /// Fraction of sqrt(3) for the bottom portion of the triangle (2/3 of height).
   static const _bottomHeightFraction = 2.0 / 3.0;
-
-  /// The generator delta-theta offsets are: [0, +theta, -2*theta, +theta].
-  /// Index 0 is the multiplier for the first turn (always 0).
-  static const _generatorMultipliers = [0.0, 1.0, -2.0, 1.0];
 
   const FlakeDemo({super.key});
 
@@ -129,7 +120,6 @@ class _FlakePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final thetaRadians = thetaDegrees * FlakeDemo._degreesToRadians;
-    final scaleFactor = _scaleFactor(thetaRadians);
 
     // Compute the largest equilateral triangle that fits.
     final vunit =
@@ -145,36 +135,24 @@ class _FlakePainter extends CustomPainter {
     final cy = size.height / 2;
     final initiator = _buildInitiator(cx, cy, length);
 
-    // Draw fractal edges between successive initiator vertices.
+    // Use the library function to generate the snowflake points.
+    final points = kochSnowflake(
+      depth: depth,
+      theta: thetaRadians,
+      initiator: initiator,
+    );
+
+    // Draw the snowflake as a single path.
     final paint = Paint()
       ..color = const Color(0xFF000000)
       ..strokeWidth = FlakeDemo._strokeWidth
       ..style = PaintingStyle.stroke;
 
-    final path = Path();
-    for (var i = 0; i < FlakeDemo._initiatorPoints; i++) {
-      final p1 = initiator[i];
-      final p2 = initiator[(i + 1) % FlakeDemo._initiatorPoints];
-      final dx = p2.dx - p1.dx;
-      final dy = p2.dy - p1.dy;
-      final baseTheta = atan2(dy, dx);
+    if (points.isEmpty) return;
 
-      final edgePoints = <Offset>[p1];
-      _drawFlakeEdge(
-        depth,
-        p1.dx,
-        p1.dy,
-        baseTheta,
-        length,
-        scaleFactor,
-        thetaRadians,
-        edgePoints,
-      );
-
-      path.moveTo(edgePoints.first.dx, edgePoints.first.dy);
-      for (var j = 1; j < edgePoints.length; j++) {
-        path.lineTo(edgePoints[j].dx, edgePoints[j].dy);
-      }
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx, points[i].dy);
     }
 
     canvas.drawPath(path, paint);
@@ -193,52 +171,6 @@ class _FlakePainter extends CustomPainter {
       Offset(cx - halfLen, topY), // VB6 index 2
     ];
   }
-
-  /// Recursively subdivides an edge and appends endpoint offsets.
-  void _drawFlakeEdge(
-    int depth,
-    double x1,
-    double y1,
-    double theta,
-    double dist,
-    double scaleFactor,
-    double thetaRadians,
-    List<Offset> points,
-  ) {
-    if (depth <= 0) {
-      final x2 = x1 + dist * cos(theta);
-      final y2 = y1 + dist * sin(theta);
-      points.add(Offset(x2, y2));
-      return;
-    }
-
-    final subDist = dist * scaleFactor;
-    var currentX = x1;
-    var currentY = y1;
-    var currentTheta = theta;
-
-    for (var i = 0; i < FlakeDemo._generatorSegments; i++) {
-      currentTheta += FlakeDemo._generatorMultipliers[i] * thetaRadians;
-      _drawFlakeEdge(
-        depth - 1,
-        currentX,
-        currentY,
-        currentTheta,
-        subDist,
-        scaleFactor,
-        thetaRadians,
-        points,
-      );
-      // Advance to the last appended point for the next segment.
-      final last = points.last;
-      currentX = last.dx;
-      currentY = last.dy;
-    }
-  }
-
-  /// Koch generator scale factor: each sub-edge is this fraction of the parent.
-  static double _scaleFactor(double thetaRadians) =>
-      1 / (2 * (1 + cos(thetaRadians)));
 
   @override
   bool shouldRepaint(_FlakePainter oldDelegate) =>

@@ -185,21 +185,10 @@ _SolidGroup _solidGroupFromGeometry(
   final points = [
     for (final v in geometry.vertices) _Point3D(v.x, v.y, v.z),
   ];
-  final edgeSet = <int>{};
-  final segments = <_Segment3D>[];
-  final vertexCount = geometry.vertices.length;
-
-  for (final face in geometry.faces) {
-    for (var i = 0; i < face.length; i++) {
-      final a = face[i];
-      final b = face[(i + 1) % face.length];
-      // Canonical edge key so each edge is added only once.
-      final key = a < b ? a * vertexCount + b : b * vertexCount + a;
-      if (edgeSet.add(key)) {
-        segments.add(_Segment3D(a, b));
-      }
-    }
-  }
+  // Extract unique edges from faces using the library helper.
+  final segments = [
+    for (final (a, b) in uniqueEdges(geometry)) _Segment3D(a, b),
+  ];
 
   return _SolidGroup(
     name: name,

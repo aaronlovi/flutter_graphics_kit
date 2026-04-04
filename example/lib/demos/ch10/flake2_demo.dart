@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../utils.dart';
 import '../../widgets/compact_radio_group.dart';
 import '../../widgets/slider_control.dart';
 
@@ -171,7 +172,7 @@ class _FlakePainter extends CustomPainter {
       final theta = atan2(dy, dx);
       final length = sqrt(dx * dx + dy * dy);
 
-      final cursor = _Cursor(p1.dx, p1.dy);
+      final cursor = Cursor(p1.dx, p1.dy);
       _drawFlakeEdge(path, cursor, depth, theta, length);
     }
 
@@ -223,7 +224,7 @@ class _FlakePainter extends CustomPainter {
   /// Recursively draw a fractal edge.
   void _drawFlakeEdge(
     Path path,
-    _Cursor cursor,
+    Cursor cursor,
     int depth,
     double theta,
     double dist,
@@ -247,10 +248,3 @@ class _FlakePainter extends CustomPainter {
   }
 }
 
-/// Mutable cursor position passed through recursive calls.
-class _Cursor {
-  double x;
-  double y;
-
-  _Cursor(this.x, this.y);
-}
