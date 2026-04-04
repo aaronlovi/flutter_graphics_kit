@@ -28,14 +28,15 @@ flutter run -d chrome              # Run on web
 - **Pixel processing**: `filters.dart` (kernels, blur, sharpen, rank, morphological, dissolve, rotate, fish-eye, reflect), `threshold.dart` (binary/channel threshold, edge detection, chroma key, amplify), `histogram.dart` (RGB/brightness histograms), `resize.dart` (bilinear enlarge, area-average reduce), `warp.dart` (grid warp, morph), `image_utils.dart` (stretch/crop)
 - **Drawing**: `fill_pattern.dart` (hatch fills), `dash_path.dart` (dashed/dotted paths), `canvas_text.dart` (text on path), `flood_fill.dart`, `primitives.dart` (regularPolygonPath, reflectPointAcrossLine, pointOnEllipse, arcPath, leastSquaresLine, ColoredRect)
 - **Curves**: `bezier.dart` (Bezier evaluation), `bspline.dart` (periodic B-spline), `hermite.dart` (cubic Hermite), `least_squares.dart` (polynomial fitting)
-- **Fractals**: `fractal.dart` (Mandelbrot/Julia computation + rendering)
-- **3D math**: `vec3.dart` (Vec3 — arithmetic, dot/cross product, normalize), `face3d.dart` (Face3D — normal, centroid, backface culling), `distance3d.dart` (point/line/plane distances)
-- **3D transforms**: `transform3d.dart` (Matrix4x4 — projection, rotation, reflection, Segment3D/2D, projectSegments), `wireframe_painter.dart` (auto-fitting wireframe CustomPainter)
-- **3D geometry**: `platonic_solids.dart` (5 Platonic solids + stellate + sphere tessellation), `surface_of_revolution.dart` (2D profile rotation), `sweep.dart` (2D curve swept through transforms), `bspline_surface.dart` (clamped B-spline surfaces), `terrain.dart` (midpoint displacement fractal terrain), `surfaces.dart` (14 mathematical surface functions)
-- **3D rendering**: `lighting.dart` (Phong illumination — LightSource, Material, diffuse + specular + ambient)
-- **4D transforms**: `transform4d.dart` (Matrix5x5 — 4D rotations, perspective, Segment4D, projectSegments4D)
+- **Fractals**: `fractal.dart` (Mandelbrot/Julia computation + rendering), `fractal_curves.dart` (Koch snowflake, Hilbert/Peano curves, chaos game, Pickover attractor)
+- **2D geometry**: `distortions.dart` (wave, twist, fish-eye coordinate transforms)
+- **3D math**: `vec3.dart` (Vec3 — arithmetic, dot/cross product, normalize, fromSpherical), `face3d.dart` (Face3D — normal, centroid, backface culling), `distance3d.dart` (point/line/plane distances)
+- **3D transforms**: `transform3d.dart` (Matrix4x4 — projection, rotation, reflection, applyWithZ, Segment3D/2D, projectSegments), `wireframe_painter.dart` (auto-fitting wireframe CustomPainter, computeAutoFit)
+- **3D geometry**: `platonic_solids.dart` (5 Platonic solids + stellate + sphere + uniqueEdges), `surface_of_revolution.dart` (2D profile rotation), `sweep.dart` (2D curve swept through transforms), `bezier_surface.dart` (Bezier surface tessellation), `bspline_surface.dart` (clamped B-spline surfaces), `terrain.dart` (midpoint displacement fractal terrain), `surfaces.dart` (14 mathematical surfaces + 7 terrain types + surface normals)
+- **3D rendering**: `lighting.dart` (Phong illumination — LightSource, Material, diffuse + specular + ambient), `ray_tracing.dart` (Ray, sphere/plane intersection, Snell's law refraction)
+- **4D transforms**: `transform4d.dart` (Matrix5x5 — 4D rotations, perspective, Segment4D, projectSegments4D), `hypercube.dart` (tesseract vertices/edges)
 - **Spatial**: `quadtree.dart` (generic QuadTree with SpatialObject interface), `world_viewport.dart` (WorldViewport, clampWorldRect, fitWorldRectToAspect)
-- **Utilities**: `range_mapper.dart` (linear range mapping with invert), `key_interceptor.dart` (keyboard event interception widget)
+- **Utilities**: `range_mapper.dart` (linear range mapping with invert), `key_interceptor.dart` (keyboard event interception widget), `primitives.dart` also includes distancePointToSegment2D, isInsidePolygon, lerpAngle, starPolygonPath
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
 
