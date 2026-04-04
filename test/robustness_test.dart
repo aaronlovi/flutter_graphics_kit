@@ -127,20 +127,16 @@ void main() {
       expect(result[8], 0);
     });
 
-    test('amplifyEdges with negative factor throws', () {
-      final pixels = makeBuffer(1, 1, 100, 100, 100, 255);
-      expect(() => amplifyEdges(pixels, -1.0), throwsArgumentError);
-    });
-
-    test('amplifyEdges with NaN factor throws', () {
-      final pixels = makeBuffer(1, 1, 100, 100, 100, 255);
-      expect(() => amplifyEdges(pixels, double.nan), throwsArgumentError);
-    });
-
-    test('amplifyEdges with infinity factor throws', () {
-      final pixels = makeBuffer(1, 1, 100, 100, 100, 255);
-      expect(() => amplifyEdges(pixels, double.infinity), throwsArgumentError);
-    });
+    for (final (desc, factor) in [
+      ('negative factor', -1.0),
+      ('NaN factor', double.nan),
+      ('infinity factor', double.infinity),
+    ]) {
+      test('amplifyEdges with $desc throws', () {
+        final pixels = makeBuffer(1, 1, 100, 100, 100, 255);
+        expect(() => amplifyEdges(pixels, factor), throwsArgumentError);
+      });
+    }
 
     test('averageImages with mismatched lengths throws', () {
       final short = makeBuffer(1, 1, 100, 100, 100, 255);
@@ -254,18 +250,15 @@ void main() {
       );
     });
 
-    test('rotateImage with NaN angle throws', () {
-      final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
-      expect(() => rotateImage(pixels, 4, 4, double.nan), throwsArgumentError);
-    });
-
-    test('rotateImage with infinity angle throws', () {
-      final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
-      expect(
-        () => rotateImage(pixels, 4, 4, double.infinity),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, angle) in [
+      ('NaN angle', double.nan),
+      ('infinity angle', double.infinity),
+    ]) {
+      test('rotateImage with $desc throws', () {
+        final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
+        expect(() => rotateImage(pixels, 4, 4, angle), throwsArgumentError);
+      });
+    }
 
     test('remapChannelRange with outputMin=0, outputRange=0 zeros all channels', () {
       final pixels = Uint8List.fromList([128, 64, 200, 255]);
@@ -493,44 +486,18 @@ void main() {
       expect(() => pointOnEllipse(bounds, double.nan), throwsArgumentError);
     });
 
-    test('regularPolygonPath with sides < 3 throws', () {
-      expect(
-        () => regularPolygonPath(Offset.zero, 50, 2),
-        throwsArgumentError,
-      );
-    });
-
-    test('regularPolygonPath with infinity radius throws', () {
-      expect(
-        () => regularPolygonPath(Offset.zero, double.infinity, 4),
-        throwsArgumentError,
-      );
-    });
-
-    test('regularPolygonPath with NaN radius throws', () {
-      expect(
-        () => regularPolygonPath(Offset.zero, double.nan, 4),
-        throwsArgumentError,
-      );
-    });
-
-    test('regularPolygonPath with NaN startAngle throws', () {
-      expect(
-        () => regularPolygonPath(Offset.zero, 50, 4, startAngle: double.nan),
-        throwsArgumentError,
-      );
-    });
-
-    test('regularPolygonPath with sides 0 and -1 throws', () {
-      expect(
-        () => regularPolygonPath(Offset.zero, 50, 0),
-        throwsArgumentError,
-      );
-      expect(
-        () => regularPolygonPath(Offset.zero, 50, -1),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, call) in [
+      ('sides < 3', () => regularPolygonPath(Offset.zero, 50, 2)),
+      ('infinity radius', () => regularPolygonPath(Offset.zero, double.infinity, 4)),
+      ('NaN radius', () => regularPolygonPath(Offset.zero, double.nan, 4)),
+      ('NaN startAngle', () => regularPolygonPath(Offset.zero, 50, 4, startAngle: double.nan)),
+      ('sides 0', () => regularPolygonPath(Offset.zero, 50, 0)),
+      ('sides -1', () => regularPolygonPath(Offset.zero, 50, -1)),
+    ]) {
+      test('regularPolygonPath with $desc throws', () {
+        expect(call, throwsArgumentError);
+      });
+    }
 
     test('arcPath with negative radius produces valid path', () {
       // radius = -10 flips direction but produces a path
@@ -976,267 +943,48 @@ void main() {
   // ── WorldViewport ─────────────────────────────────────────────────────────
 
   group('WorldViewport — degenerate inputs', () {
-    test('zero-width worldRect throws ArgumentError', () {
-      expect(
-        () => WorldViewport(const Rect.fromLTRB(5, 0, 5, 10)),
-        throwsArgumentError,
-      );
-    });
-
-    test('zero-height worldRect throws ArgumentError', () {
-      expect(
-        () => WorldViewport(const Rect.fromLTRB(0, 5, 10, 5)),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN in worldRect throws ArgumentError', () {
-      expect(
-        () => WorldViewport(const Rect.fromLTRB(double.nan, 0, 10, 10)),
-        throwsArgumentError,
-      );
-      expect(
-        () => WorldViewport(const Rect.fromLTRB(0, double.nan, 10, 10)),
-        throwsArgumentError,
-      );
-      expect(
-        () => WorldViewport(const Rect.fromLTRB(0, 0, double.nan, 10)),
-        throwsArgumentError,
-      );
-      expect(
-        () => WorldViewport(const Rect.fromLTRB(0, 0, 10, double.nan)),
-        throwsArgumentError,
-      );
-    });
-
-    test('infinity in worldRect throws ArgumentError', () {
-      expect(
-        () => WorldViewport(
-          const Rect.fromLTRB(double.infinity, 0, 10, 10),
-        ),
-        throwsArgumentError,
-      );
-      expect(
-        () => WorldViewport(
-          const Rect.fromLTRB(0, double.negativeInfinity, 10, 10),
-        ),
-        throwsArgumentError,
-      );
-      expect(
-        () => WorldViewport(
-          const Rect.fromLTRB(0, 0, double.infinity, 10),
-        ),
-        throwsArgumentError,
-      );
-      expect(
-        () => WorldViewport(
-          const Rect.fromLTRB(0, 0, 10, double.negativeInfinity),
-        ),
-        throwsArgumentError,
-      );
-    });
-  });
-
-  // ── Matrix4x4 (transform3d) ─────────────────────────────────────────────
-
-  group('Matrix4x4 — degenerate inputs', () {
-    for (final (desc, call) in [
-      ('translate NaN tx', () => Matrix4x4.translate(double.nan, 0, 0)),
-      ('translate infinity ty', () => Matrix4x4.translate(0, double.infinity, 0)),
-      ('translate -infinity tz', () => Matrix4x4.translate(0, 0, double.negativeInfinity)),
-      ('scale NaN sx', () => Matrix4x4.scale(double.nan, 1, 1)),
-      ('scale infinity sy', () => Matrix4x4.scale(1, double.infinity, 1)),
-      ('scale -infinity sz', () => Matrix4x4.scale(1, 1, double.negativeInfinity)),
-      ('rotateX NaN', () => Matrix4x4.rotateX(double.nan)),
-      ('rotateX infinity', () => Matrix4x4.rotateX(double.infinity)),
-      ('rotateY NaN', () => Matrix4x4.rotateY(double.nan)),
-      ('rotateY -infinity', () => Matrix4x4.rotateY(double.negativeInfinity)),
-      ('rotateZ NaN', () => Matrix4x4.rotateZ(double.nan)),
-      ('rotateZ infinity', () => Matrix4x4.rotateZ(double.infinity)),
-      ('perspectiveZ NaN', () => Matrix4x4.perspectiveZ(double.nan)),
-      ('perspectiveZ infinity', () => Matrix4x4.perspectiveZ(double.infinity)),
-      ('obliqueXY NaN scale', () => Matrix4x4.obliqueXY(double.nan, 0)),
-      ('obliqueXY infinity angle', () => Matrix4x4.obliqueXY(0.5, double.infinity)),
+    for (final (desc, rect) in [
+      ('zero-width worldRect', const Rect.fromLTRB(5, 0, 5, 10)),
+      ('zero-height worldRect', const Rect.fromLTRB(0, 5, 10, 5)),
+      ('NaN left', const Rect.fromLTRB(double.nan, 0, 10, 10)),
+      ('NaN top', const Rect.fromLTRB(0, double.nan, 10, 10)),
+      ('NaN right', const Rect.fromLTRB(0, 0, double.nan, 10)),
+      ('NaN bottom', const Rect.fromLTRB(0, 0, 10, double.nan)),
+      ('infinity left', const Rect.fromLTRB(double.infinity, 0, 10, 10)),
+      ('-infinity top', const Rect.fromLTRB(0, double.negativeInfinity, 10, 10)),
+      ('infinity right', const Rect.fromLTRB(0, 0, double.infinity, 10)),
+      ('-infinity bottom', const Rect.fromLTRB(0, 0, 10, double.negativeInfinity)),
     ]) {
       test('$desc throws ArgumentError', () {
-        expect(call, throwsArgumentError);
+        expect(() => WorldViewport(rect), throwsArgumentError);
       });
     }
-
-    test('reflectAcrossPlane zero-length normal throws', () {
-      expect(
-        () => Matrix4x4.reflectAcrossPlane(0, 0, 0, 0, 0, 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('reflectAcrossPlane NaN in normal throws', () {
-      expect(
-        () => Matrix4x4.reflectAcrossPlane(0, 0, 0, double.nan, 1, 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('reflectAcrossPlane infinity in point throws', () {
-      expect(
-        () => Matrix4x4.reflectAcrossPlane(double.infinity, 0, 0, 0, 1, 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('rotateAroundLine zero-length direction throws', () {
-      expect(
-        () => Matrix4x4.rotateAroundLine(0, 0, 0, 0, 0, 0, 1.0),
-        throwsArgumentError,
-      );
-    });
-
-    test('rotateAroundLine NaN in direction throws', () {
-      expect(
-        () => Matrix4x4.rotateAroundLine(0, 0, 0, double.nan, 1, 0, 1.0),
-        throwsArgumentError,
-      );
-    });
-
-    test('rotateAroundLine NaN theta throws', () {
-      expect(
-        () => Matrix4x4.rotateAroundLine(0, 0, 0, 0, 1, 0, double.nan),
-        throwsArgumentError,
-      );
-    });
-
-    test('rotateAroundLine infinity in point throws', () {
-      expect(
-        () => Matrix4x4.rotateAroundLine(
-          double.infinity, 0, 0, 0, 1, 0, 1.0,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('project NaN r throws', () {
-      expect(
-        () => Matrix4x4.project(r: double.nan, phi: 0, theta: 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('project infinity phi throws', () {
-      expect(
-        () => Matrix4x4.project(r: 5, phi: double.infinity, theta: 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('projectCartesian NaN cx throws', () {
-      expect(
-        () => Matrix4x4.projectCartesian(cx: double.nan, cy: 0, cz: 5),
-        throwsArgumentError,
-      );
-    });
-
-    test('projectCartesian infinity uy throws', () {
-      expect(
-        () => Matrix4x4.projectCartesian(
-          cx: 0, cy: 0, cz: 5, uy: double.infinity,
-        ),
-        throwsArgumentError,
-      );
-    });
   });
+
+  // Matrix4x4 validation tests live in transform3d_test.dart — not
+  // duplicated here.
 
   // ── QuadTree ────────────────────────────────────────────────────────────
 
   group('QuadTree — invalid construction', () {
-    test('zero-width bounds throws ArgumentError', () {
-      expect(
-        () => QuadTree<SpatialObject>(
-          bounds: const Rect.fromLTWH(0, 0, 0, 100),
-          maxPerLeaf: 4,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('zero-height bounds throws ArgumentError', () {
-      expect(
-        () => QuadTree<SpatialObject>(
-          bounds: const Rect.fromLTWH(0, 0, 100, 0),
-          maxPerLeaf: 4,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('negative-width bounds throws ArgumentError', () {
-      expect(
-        () => QuadTree<SpatialObject>(
-          bounds: const Rect.fromLTRB(100, 0, 50, 100),
-          maxPerLeaf: 4,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('negative-height bounds throws ArgumentError', () {
-      expect(
-        () => QuadTree<SpatialObject>(
-          bounds: const Rect.fromLTRB(0, 100, 100, 50),
-          maxPerLeaf: 4,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN in bounds throws ArgumentError', () {
-      expect(
-        () => QuadTree<SpatialObject>(
-          bounds: const Rect.fromLTWH(double.nan, 0, 100, 100),
-          maxPerLeaf: 4,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('infinity in bounds throws ArgumentError', () {
-      expect(
-        () => QuadTree<SpatialObject>(
-          bounds: const Rect.fromLTWH(0, 0, double.infinity, 100),
-          maxPerLeaf: 4,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('negative infinity in bounds throws ArgumentError', () {
-      expect(
-        () => QuadTree<SpatialObject>(
-          bounds: const Rect.fromLTWH(0, double.negativeInfinity, 100, 100),
-          maxPerLeaf: 4,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('maxPerLeaf=0 throws ArgumentError', () {
-      expect(
-        () => QuadTree<SpatialObject>(
-          bounds: const Rect.fromLTWH(0, 0, 100, 100),
-          maxPerLeaf: 0,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('maxPerLeaf=-1 throws ArgumentError', () {
-      expect(
-        () => QuadTree<SpatialObject>(
-          bounds: const Rect.fromLTWH(0, 0, 100, 100),
-          maxPerLeaf: -1,
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, bounds, maxPerLeaf) in [
+      ('zero-width bounds', const Rect.fromLTWH(0, 0, 0, 100), 4),
+      ('zero-height bounds', const Rect.fromLTWH(0, 0, 100, 0), 4),
+      ('negative-width bounds', const Rect.fromLTRB(100, 0, 50, 100), 4),
+      ('negative-height bounds', const Rect.fromLTRB(0, 100, 100, 50), 4),
+      ('NaN in bounds', const Rect.fromLTWH(double.nan, 0, 100, 100), 4),
+      ('infinity in bounds', const Rect.fromLTWH(0, 0, double.infinity, 100), 4),
+      ('-infinity in bounds', const Rect.fromLTWH(0, double.negativeInfinity, 100, 100), 4),
+      ('maxPerLeaf=0', const Rect.fromLTWH(0, 0, 100, 100), 0),
+      ('maxPerLeaf=-1', const Rect.fromLTWH(0, 0, 100, 100), -1),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(
+          () => QuadTree<SpatialObject>(bounds: bounds, maxPerLeaf: maxPerLeaf),
+          throwsArgumentError,
+        );
+      });
+    }
   });
 
   // ── bsplineSurfaceSegments — invalid inputs ───────────────────────────────
@@ -1513,70 +1261,29 @@ void main() {
   // ── Matrix5x5 — invalid inputs ────────────────────────────────────────────
 
   group('Matrix5x5 — invalid inputs', () {
-    test('NaN in translate throws ArgumentError', () {
-      expect(() => Matrix5x5.translate(double.nan, 0, 0, 0), throwsArgumentError);
-      expect(() => Matrix5x5.translate(0, double.nan, 0, 0), throwsArgumentError);
-      expect(() => Matrix5x5.translate(0, 0, double.nan, 0), throwsArgumentError);
-      expect(() => Matrix5x5.translate(0, 0, 0, double.nan), throwsArgumentError);
-    });
-
-    test('infinity in scale throws ArgumentError', () {
-      expect(
-        () => Matrix5x5.scale(double.infinity, 1, 1, 1),
-        throwsArgumentError,
-      );
-      expect(
-        () => Matrix5x5.scale(1, double.negativeInfinity, 1, 1),
-        throwsArgumentError,
-      );
-      expect(
-        () => Matrix5x5.scale(1, 1, double.infinity, 1),
-        throwsArgumentError,
-      );
-      expect(
-        () => Matrix5x5.scale(1, 1, 1, double.infinity),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN in rotateXY throws ArgumentError', () {
-      expect(() => Matrix5x5.rotateXY(double.nan), throwsArgumentError);
-    });
-
-    test('NaN in rotateXZ throws ArgumentError', () {
-      expect(() => Matrix5x5.rotateXZ(double.nan), throwsArgumentError);
-    });
-
-    test('NaN in rotateYZ throws ArgumentError', () {
-      expect(() => Matrix5x5.rotateYZ(double.nan), throwsArgumentError);
-    });
-
-    test('NaN in rotateXW throws ArgumentError', () {
-      expect(() => Matrix5x5.rotateXW(double.nan), throwsArgumentError);
-    });
-
-    test('NaN in rotateYW throws ArgumentError', () {
-      expect(() => Matrix5x5.rotateYW(double.nan), throwsArgumentError);
-    });
-
-    test('NaN in rotateZW throws ArgumentError', () {
-      expect(() => Matrix5x5.rotateZW(double.nan), throwsArgumentError);
-    });
-
-    test('infinity in rotate throws ArgumentError', () {
-      expect(() => Matrix5x5.rotateXY(double.infinity), throwsArgumentError);
-    });
-
-    test('NaN in perspectiveW throws ArgumentError', () {
-      expect(() => Matrix5x5.perspectiveW(double.nan), throwsArgumentError);
-    });
-
-    test('infinity in perspectiveW throws ArgumentError', () {
-      expect(
-        () => Matrix5x5.perspectiveW(double.infinity),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, call) in [
+      ('translate NaN tx', () => Matrix5x5.translate(double.nan, 0, 0, 0)),
+      ('translate NaN ty', () => Matrix5x5.translate(0, double.nan, 0, 0)),
+      ('translate NaN tz', () => Matrix5x5.translate(0, 0, double.nan, 0)),
+      ('translate NaN tw', () => Matrix5x5.translate(0, 0, 0, double.nan)),
+      ('scale infinity sx', () => Matrix5x5.scale(double.infinity, 1, 1, 1)),
+      ('scale -infinity sy', () => Matrix5x5.scale(1, double.negativeInfinity, 1, 1)),
+      ('scale infinity sz', () => Matrix5x5.scale(1, 1, double.infinity, 1)),
+      ('scale infinity sw', () => Matrix5x5.scale(1, 1, 1, double.infinity)),
+      ('rotateXY NaN', () => Matrix5x5.rotateXY(double.nan)),
+      ('rotateXZ NaN', () => Matrix5x5.rotateXZ(double.nan)),
+      ('rotateYZ NaN', () => Matrix5x5.rotateYZ(double.nan)),
+      ('rotateXW NaN', () => Matrix5x5.rotateXW(double.nan)),
+      ('rotateYW NaN', () => Matrix5x5.rotateYW(double.nan)),
+      ('rotateZW NaN', () => Matrix5x5.rotateZW(double.nan)),
+      ('rotateXY infinity', () => Matrix5x5.rotateXY(double.infinity)),
+      ('perspectiveW NaN', () => Matrix5x5.perspectiveW(double.nan)),
+      ('perspectiveW infinity', () => Matrix5x5.perspectiveW(double.infinity)),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(call, throwsArgumentError);
+      });
+    }
   });
 
   // ── Vec3 ──────────────────────────────────────────────────────────────────
@@ -1605,89 +1312,48 @@ void main() {
   // ── Face3D ────────────────────────────────────────────────────────────────
 
   group('Face3D — invalid inputs', () {
-    test('fewer than 3 vertices throws ArgumentError', () {
-      expect(
-        () => Face3D([const Vec3(0, 0, 0), const Vec3(1, 0, 0)]),
-        throwsArgumentError,
-      );
-    });
-
-    test('empty vertex list throws ArgumentError', () {
-      expect(() => Face3D([]), throwsArgumentError);
-    });
-
-    test('single vertex throws ArgumentError', () {
-      expect(
-        () => Face3D([const Vec3(0, 0, 0)]),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, vertices) in [
+      ('empty vertex list', <Vec3>[]),
+      ('single vertex', [const Vec3(0, 0, 0)]),
+      ('fewer than 3 vertices', [const Vec3(0, 0, 0), const Vec3(1, 0, 0)]),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(() => Face3D(vertices), throwsArgumentError);
+      });
+    }
   });
 
   // ── Ray tracing — degenerate inputs ───────────────────────────────────────
 
   group('Ray — degenerate inputs', () {
-    test('NaN in origin throws ArgumentError', () {
-      expect(
-        () => Ray(const Vec3(double.nan, 0, 0), const Vec3(0, 0, 1)),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN in direction throws ArgumentError', () {
-      expect(
-        () => Ray(const Vec3(0, 0, 0), const Vec3(0, double.nan, 0)),
-        throwsArgumentError,
-      );
-    });
-
-    test('infinity in origin throws ArgumentError', () {
-      expect(
-        () => Ray(const Vec3(double.infinity, 0, 0), const Vec3(0, 0, 1)),
-        throwsArgumentError,
-      );
-    });
-
-    test('infinity in direction throws ArgumentError', () {
-      expect(
-        () => Ray(Vec3.zero, const Vec3(0, 0, double.negativeInfinity)),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, origin, direction) in [
+      ('NaN in origin', const Vec3(double.nan, 0, 0), const Vec3(0, 0, 1)),
+      ('NaN in direction', Vec3.zero, const Vec3(0, double.nan, 0)),
+      ('infinity in origin', const Vec3(double.infinity, 0, 0), const Vec3(0, 0, 1)),
+      ('-infinity in direction', Vec3.zero, const Vec3(0, 0, double.negativeInfinity)),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(() => Ray(origin, direction), throwsArgumentError);
+      });
+    }
   });
 
   group('raySphereIntersect — degenerate inputs', () {
-    test('negative radius throws ArgumentError', () {
-      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
-      expect(
-        () => raySphereIntersect(ray, Vec3.zero, -1),
-        throwsArgumentError,
-      );
-    });
+    final defaultRay = Ray(Vec3.zero, const Vec3(0, 0, 1));
 
-    test('NaN radius throws ArgumentError', () {
-      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
-      expect(
-        () => raySphereIntersect(ray, Vec3.zero, double.nan),
-        throwsArgumentError,
-      );
-    });
-
-    test('infinity radius throws ArgumentError', () {
-      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
-      expect(
-        () => raySphereIntersect(ray, Vec3.zero, double.infinity),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN in center throws ArgumentError', () {
-      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
-      expect(
-        () => raySphereIntersect(ray, const Vec3(0, double.nan, 0), 1),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, center, radius) in [
+      ('negative radius', Vec3.zero, -1.0),
+      ('NaN radius', Vec3.zero, double.nan),
+      ('infinity radius', Vec3.zero, double.infinity),
+      ('NaN in center', const Vec3(0, double.nan, 0), 1.0),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(
+          () => raySphereIntersect(defaultRay, center, radius),
+          throwsArgumentError,
+        );
+      });
+    }
 
     test('zero-radius sphere on the ray line succeeds', () {
       final ray = Ray(const Vec3(0, 0, -5), const Vec3(0, 0, 1));
@@ -1697,43 +1363,35 @@ void main() {
   });
 
   group('rayPlaneIntersect — degenerate inputs', () {
-    test('NaN in planePoint throws ArgumentError', () {
-      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
-      expect(
-        () => rayPlaneIntersect(ray, const Vec3(double.nan, 0, 0), const Vec3(0, 1, 0)),
-        throwsArgumentError,
-      );
-    });
+    final defaultRay = Ray(Vec3.zero, const Vec3(0, 0, 1));
 
-    test('NaN in planeNormal throws ArgumentError', () {
-      final ray = Ray(Vec3.zero, const Vec3(0, 0, 1));
-      expect(
-        () => rayPlaneIntersect(ray, Vec3.zero, const Vec3(0, double.nan, 0)),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, planePoint, planeNormal) in [
+      ('NaN in planePoint', const Vec3(double.nan, 0, 0), const Vec3(0, 1, 0)),
+      ('NaN in planeNormal', Vec3.zero, const Vec3(0, double.nan, 0)),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(
+          () => rayPlaneIntersect(defaultRay, planePoint, planeNormal),
+          throwsArgumentError,
+        );
+      });
+    }
 
     test('zero-length normal treats ray as parallel (returns null)', () {
       final ray = Ray(const Vec3(0, 5, 0), const Vec3(0, -1, 0));
       final t = rayPlaneIntersect(ray, Vec3.zero, Vec3.zero);
-      // Zero normal means denom = 0 for any direction, so null.
       expect(t, isNull);
     });
   });
 
   group('sphereNormalAt — degenerate inputs', () {
-    test('NaN in point throws ArgumentError', () {
-      expect(
-        () => sphereNormalAt(const Vec3(double.nan, 0, 0), Vec3.zero),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN in center throws ArgumentError', () {
-      expect(
-        () => sphereNormalAt(const Vec3(1, 0, 0), const Vec3(0, double.nan, 0)),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, point, center) in [
+      ('NaN in point', const Vec3(double.nan, 0, 0), Vec3.zero),
+      ('NaN in center', const Vec3(1, 0, 0), const Vec3(0, double.nan, 0)),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(() => sphereNormalAt(point, center), throwsArgumentError);
+      });
+    }
   });
 }

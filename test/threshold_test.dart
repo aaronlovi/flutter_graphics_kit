@@ -6,6 +6,8 @@ import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 import 'test_helpers.dart';
 
 void main() {
+  // ── binaryThreshold ──────────────────────────────────────────────────────────
+
   group('binaryThreshold', () {
     // Data-driven: (description, r, g, b, cutoff, expectedValue)
     final cases = [
@@ -55,15 +57,15 @@ void main() {
     });
   });
 
+  // ── channelThreshold ────────────────────────────────────────────────────────
+
   group('channelThreshold', () {
-    // Data-driven: (channel, channelValue, cutoff, expectedOutput)
-    final cases = [
+    for (final (desc, channel, value, cutoff, expected) in [
       ('red above cutoff → white', ColorChannel.red, 200, 100, 255),
       ('green below cutoff → black', ColorChannel.green, 50, 100, 0),
       ('blue above cutoff → white', ColorChannel.blue, 200, 100, 255),
       ('exact cutoff → white', ColorChannel.red, 100, 100, 255),
-    ];
-    for (final (desc, channel, value, cutoff, expected) in cases) {
+    ]) {
       test(desc, () {
         final pixels = Uint8List(4);
         pixels[channel.index] = value;
@@ -79,6 +81,8 @@ void main() {
       expect(result[3], 128);
     });
   });
+
+  // ── subtractiveEdge ──────────────────────────────────────────────────────────
 
   group('subtractiveEdge', () {
     test('uniform image produces black edges', () {
@@ -119,6 +123,8 @@ void main() {
     });
   });
 
+  // ── neighborhoodEdge ────────────────────────────────────────────────────────
+
   group('neighborhoodEdge', () {
     test('uniform image produces zero edges', () {
       final pixels = makeBuffer(3, 3, 100, 100, 100, 255);
@@ -135,10 +141,7 @@ void main() {
 
     test('bright center surrounded by dark produces max edge', () {
       final pixels = makeBuffer(3, 3, 0, 0, 0, 255);
-      final i = (1 * 3 + 1) * 4; // center pixel
-      pixels[i] = 255;
-      pixels[i + 1] = 255;
-      pixels[i + 2] = 255;
+      setPixelAt(pixels, 3, 1, 1, 255, 255, 255, 255);
       final result = neighborhoodEdge(pixels, 3, 3);
       // 8 * 255 = 2040, clamped to 255
       expect(getPixelAt(result, 3, 1, 1)[0], 255);
@@ -151,6 +154,8 @@ void main() {
       expect(centerAlpha, 128);
     });
   });
+
+  // ── chromaKeyMask ──────────────────────────────────────────────────────────
 
   group('chromaKeyMask', () {
     test('key color pixels become white, others black', () {
@@ -176,6 +181,8 @@ void main() {
     });
   });
 
+  // ── chromaKeyCompose ────────────────────────────────────────────────────────
+
   group('chromaKeyCompose', () {
     test('key pixels use background, non-key use foreground', () {
       final bg = Uint8List.fromList([10, 20, 30, 255, 40, 50, 60, 255]);
@@ -196,6 +203,8 @@ void main() {
       expect(result[3], 255);
     });
   });
+
+  // ── chromaKeyComposeAntiAliased ──────────────────────────────────────────────
 
   group('chromaKeyComposeAntiAliased', () {
     test('all-key image uses background', () {
@@ -226,6 +235,8 @@ void main() {
       expect(getPixelAt(result, 3, 1, 1)[0], closeTo(171, 2));
     });
   });
+
+  // ── averageImages ──────────────────────────────────────────────────────────
 
   group('averageImages', () {
     test('identical buffers equal original', () {
@@ -266,16 +277,16 @@ void main() {
     });
   });
 
+  // ── amplifyEdges ──────────────────────────────────────────────────────────
+
   group('amplifyEdges', () {
-    // Data-driven: (factor, inputValue, expected)
-    final cases = [
+    for (final (desc, factor, input, expected) in [
       ('factor 1.0 unchanged', 1.0, 100, 100),
       ('factor 2.0 doubles', 2.0, 50, 100),
       ('factor 2.0 clamps to 255', 2.0, 200, 255),
       ('factor 0.0 produces black', 0.0, 128, 0),
       ('factor 0.5 halves', 0.5, 200, 100),
-    ];
-    for (final (desc, factor, input, expected) in cases) {
+    ]) {
       test(desc, () {
         final pixels = makeBuffer(1, 1, input, input, input, 255);
         final result = amplifyEdges(pixels, factor);

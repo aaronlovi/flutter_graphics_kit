@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
+/// Shared tolerance for floating-point comparisons.
+const _epsilon = 1e-10;
+
 void main() {
   group('bezierPoint', () {
     test('returns endpoints at t=0 and t=1', () {
@@ -18,8 +21,8 @@ void main() {
       final points = [const Offset(0, 0), const Offset(10, 20)];
       final mid = bezierPoint(points, 0.5);
 
-      expect(mid.dx, closeTo(5.0, 1e-10));
-      expect(mid.dy, closeTo(10.0, 1e-10));
+      expect(mid.dx, closeTo(5.0, _epsilon));
+      expect(mid.dy, closeTo(10.0, _epsilon));
     });
 
     test('quadratic curve matches known midpoint', () {
@@ -30,8 +33,8 @@ void main() {
       ];
       final mid = bezierPoint(points, 0.5);
 
-      expect(mid.dx, closeTo(10.0, 1e-10));
-      expect(mid.dy, closeTo(5.0, 1e-10));
+      expect(mid.dx, closeTo(10.0, _epsilon));
+      expect(mid.dy, closeTo(5.0, _epsilon));
     });
 
     test('cubic curve matches known values', () {
@@ -48,8 +51,8 @@ void main() {
         (0.75, const Offset(10.125, 6.75)),
       ]) {
         final result = bezierPoint(points, t);
-        expect(result.dx, closeTo(expected.dx, 1e-10), reason: 't=$t');
-        expect(result.dy, closeTo(expected.dy, 1e-10), reason: 't=$t');
+        expect(result.dx, closeTo(expected.dx, _epsilon), reason: 't=$t');
+        expect(result.dy, closeTo(expected.dy, _epsilon), reason: 't=$t');
       }
     });
 
@@ -58,8 +61,8 @@ void main() {
 
       for (final t in [-1.0, 0.0, 0.25, 0.5, 1.0, 2.0]) {
         final result = bezierPoint(points, t);
-        expect(result.dx, closeTo(42.0, 1e-10), reason: 't=$t');
-        expect(result.dy, closeTo(77.0, 1e-10), reason: 't=$t');
+        expect(result.dx, closeTo(42.0, _epsilon), reason: 't=$t');
+        expect(result.dy, closeTo(77.0, _epsilon), reason: 't=$t');
       }
     });
 
@@ -86,10 +89,10 @@ void main() {
       ];
       final curve = bezierCurve(points, 0.25);
 
-      expect(curve.first.dx, closeTo(points.first.dx, 1e-10));
-      expect(curve.first.dy, closeTo(points.first.dy, 1e-10));
-      expect(curve.last.dx, closeTo(points.last.dx, 1e-10));
-      expect(curve.last.dy, closeTo(points.last.dy, 1e-10));
+      expect(curve.first.dx, closeTo(points.first.dx, _epsilon));
+      expect(curve.first.dy, closeTo(points.first.dy, _epsilon));
+      expect(curve.last.dx, closeTo(points.last.dx, _epsilon));
+      expect(curve.last.dy, closeTo(points.last.dy, _epsilon));
     });
 
     test('smaller dt produces more samples', () {
@@ -156,8 +159,8 @@ void main() {
       var t = 0.0;
       for (var i = 0; i < curve.length - 1; i++) {
         final expected = bezierPoint(points, t);
-        expect(curve[i].dx, closeTo(expected.dx, 1e-10), reason: 'i=$i, t=$t');
-        expect(curve[i].dy, closeTo(expected.dy, 1e-10), reason: 'i=$i, t=$t');
+        expect(curve[i].dx, closeTo(expected.dx, _epsilon), reason: 'i=$i, t=$t');
+        expect(curve[i].dy, closeTo(expected.dy, _epsilon), reason: 'i=$i, t=$t');
         t += dt;
       }
     });

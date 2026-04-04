@@ -5,33 +5,32 @@ import 'test_helpers.dart';
 
 void main() {
   group('resizePixels', () {
-    test('shrink produces correct output size', () {
-      final pixels = makeBuffer(8, 8, 100, 100, 100, 255);
-      expect(resizePixels(pixels, 8, 8, 4, 4).length, 4 * 4 * 4);
-    });
+    // Data-driven: output size for shrink and enlarge
+    for (final (desc, srcW, srcH, dstW, dstH) in [
+      ('shrink produces correct output size', 8, 8, 4, 4),
+      ('enlarge produces correct output size', 4, 4, 8, 8),
+    ]) {
+      test(desc, () {
+        final pixels = makeBuffer(srcW, srcH, 100, 100, 100, 255);
+        expect(resizePixels(pixels, srcW, srcH, dstW, dstH).length,
+            dstW * dstH * 4);
+      });
+    }
 
-    test('enlarge produces correct output size', () {
-      final pixels = makeBuffer(4, 4, 100, 100, 100, 255);
-      expect(resizePixels(pixels, 4, 4, 8, 8).length, 8 * 8 * 4);
-    });
-
-    test('shrink uniform image preserves color', () {
-      final pixels = makeBuffer(8, 8, 100, 150, 200, 255);
-      final result = resizePixels(pixels, 8, 8, 4, 4);
-      final p = getPixelAt(result, 4, 2, 2);
-      expect(p[0], closeTo(100, 2));
-      expect(p[1], closeTo(150, 2));
-      expect(p[2], closeTo(200, 2));
-    });
-
-    test('enlarge uniform image preserves color', () {
-      final pixels = makeBuffer(4, 4, 100, 150, 200, 255);
-      final result = resizePixels(pixels, 4, 4, 8, 8);
-      final p = getPixelAt(result, 8, 4, 4);
-      expect(p[0], closeTo(100, 2));
-      expect(p[1], closeTo(150, 2));
-      expect(p[2], closeTo(200, 2));
-    });
+    // Data-driven: uniform image preserves color after resize
+    for (final (desc, srcW, srcH, dstW, dstH, sampleX, sampleY) in [
+      ('shrink uniform image preserves color', 8, 8, 4, 4, 2, 2),
+      ('enlarge uniform image preserves color', 4, 4, 8, 8, 4, 4),
+    ]) {
+      test(desc, () {
+        final pixels = makeBuffer(srcW, srcH, 100, 150, 200, 255);
+        final result = resizePixels(pixels, srcW, srcH, dstW, dstH);
+        final p = getPixelAt(result, dstW, sampleX, sampleY);
+        expect(p[0], closeTo(100, 2));
+        expect(p[1], closeTo(150, 2));
+        expect(p[2], closeTo(200, 2));
+      });
+    }
 
     test('same dimensions returns copy', () {
       final pixels = makeBuffer(4, 4, 42, 42, 42, 255);
@@ -63,7 +62,7 @@ void main() {
       // Top-left quadrant → red 200
       for (var y = 0; y < 2; y++) {
         for (var x = 0; x < 2; x++) {
-          pixels[(y * 4 + x) * 4] = 200;
+          setPixelAt(pixels, 4, x, y, 200, 0, 0, 255);
         }
       }
       final result = resizePixels(pixels, 4, 4, 2, 2);

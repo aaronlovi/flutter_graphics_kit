@@ -60,7 +60,9 @@ void main() {
   group('all edges same length', () {
     final edgeCases = [
       ('tetrahedron', buildTetrahedron),
+      ('cube', buildCube),
       ('octahedron', buildOctahedron),
+      ('dodecahedron', buildDodecahedron),
       ('icosahedron', buildIcosahedron),
     ];
 
@@ -78,24 +80,6 @@ void main() {
         }
       });
     }
-
-    test('cube has uniform edge lengths', () {
-      final (:vertices, :faces) = buildCube();
-      final edgeLengths = _uniqueEdgeLengths(vertices, faces);
-      final firstLen = edgeLengths.first;
-      for (final len in edgeLengths) {
-        expect(len, closeTo(firstLen, 1e-10));
-      }
-    });
-
-    test('dodecahedron has uniform edge lengths', () {
-      final (:vertices, :faces) = buildDodecahedron();
-      final edgeLengths = _uniqueEdgeLengths(vertices, faces);
-      final firstLen = edgeLengths.first;
-      for (final len in edgeLengths) {
-        expect(len, closeTo(firstLen, 1e-10));
-      }
-    });
   });
 
   // ---------------------------------------------------------------------------
@@ -271,28 +255,17 @@ void main() {
       expect(faces.length, 8 + 8 + 8 * 3);
     });
 
-    test('throws on negative radius', () {
-      expect(() => buildSphere(radius: -1), throwsArgumentError);
-    });
-
-    test('throws on NaN radius', () {
-      expect(() => buildSphere(radius: double.nan), throwsArgumentError);
-    });
-
-    test('throws on infinite radius', () {
-      expect(
-        () => buildSphere(radius: double.infinity),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws on latDivisions < 3', () {
-      expect(() => buildSphere(latDivisions: 2), throwsArgumentError);
-    });
-
-    test('throws on lonDivisions < 3', () {
-      expect(() => buildSphere(lonDivisions: 2), throwsArgumentError);
-    });
+    for (final (desc, call) in [
+      ('negative radius', () => buildSphere(radius: -1)),
+      ('NaN radius', () => buildSphere(radius: double.nan)),
+      ('infinite radius', () => buildSphere(radius: double.infinity)),
+      ('latDivisions < 3', () => buildSphere(latDivisions: 2)),
+      ('lonDivisions < 3', () => buildSphere(lonDivisions: 2)),
+    ]) {
+      test('throws on $desc', () {
+        expect(call, throwsArgumentError);
+      });
+    }
 
     test('zero radius produces degenerate sphere at origin', () {
       final (:vertices, :faces) = buildSphere(

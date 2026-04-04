@@ -61,39 +61,19 @@ void main() {
   });
 
   group('surfaceOfRevolution — validation', () {
-    test('throws on divisions=0', () {
-      expect(
-        () => surfaceOfRevolution(profile: [(1, 0), (1, 1)], divisions: 0),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('throws on negative divisions', () {
-      expect(
-        () => surfaceOfRevolution(profile: [(1, 0), (1, 1)], divisions: -1),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('throws on NaN in profile', () {
-      expect(
-        () => surfaceOfRevolution(
-          profile: [(double.nan, 0)],
-          divisions: 4,
-        ),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('throws on infinity in profile', () {
-      expect(
-        () => surfaceOfRevolution(
-          profile: [(1, double.infinity)],
-          divisions: 4,
-        ),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
+    for (final (desc, profile, divisions) in [
+      ('divisions=0', [(1.0, 0.0), (1.0, 1.0)], 0),
+      ('negative divisions', [(1.0, 0.0), (1.0, 1.0)], -1),
+      ('NaN in profile', [(double.nan, 0.0)], 4),
+      ('infinity in profile', [(1.0, double.infinity)], 4),
+    ]) {
+      test('throws on $desc', () {
+        expect(
+          () => surfaceOfRevolution(profile: profile, divisions: divisions),
+          throwsA(isA<ArgumentError>()),
+        );
+      });
+    }
   });
 
   group('surfaceOfRevolutionFaces — face count', () {
@@ -137,25 +117,17 @@ void main() {
   });
 
   group('surfaceOfRevolutionFaces — validation', () {
-    test('throws on divisions=0', () {
-      expect(
-        () => surfaceOfRevolutionFaces(
-          profile: [(1, 0), (1, 1)],
-          divisions: 0,
-        ),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('throws on NaN in profile', () {
-      expect(
-        () => surfaceOfRevolutionFaces(
-          profile: [(double.nan, 0)],
-          divisions: 4,
-        ),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
+    for (final (desc, profile, divisions) in [
+      ('divisions=0', [(1.0, 0.0), (1.0, 1.0)], 0),
+      ('NaN in profile', [(double.nan, 0.0)], 4),
+    ]) {
+      test('throws on $desc', () {
+        expect(
+          () => surfaceOfRevolutionFaces(profile: profile, divisions: divisions),
+          throwsA(isA<ArgumentError>()),
+        );
+      });
+    }
   });
 
   group('surfaceOfRevolution — circle geometry', () {

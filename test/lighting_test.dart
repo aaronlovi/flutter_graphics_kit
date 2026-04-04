@@ -520,41 +520,23 @@ void main() {
   // ── Material validation ───────────────────────────────────────────────────
 
   group('Material validation', () {
-    test('throws ArgumentError for NaN specularK', () {
-      expect(
-        () => Material(
-          ambient: const Vec3(1, 1, 1),
-          diffuse: const Vec3(1, 1, 1),
-          specularK: double.nan,
-          specularN: 50,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws ArgumentError for infinity specularN', () {
-      expect(
-        () => Material(
-          ambient: const Vec3(1, 1, 1),
-          diffuse: const Vec3(1, 1, 1),
-          specularK: 0.5,
-          specularN: double.infinity,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws ArgumentError for negative specularN', () {
-      expect(
-        () => Material(
-          ambient: const Vec3(1, 1, 1),
-          diffuse: const Vec3(1, 1, 1),
-          specularK: 0.5,
-          specularN: -1,
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, specularK, specularN) in [
+      ('NaN specularK', double.nan, 50.0),
+      ('infinity specularN', 0.5, double.infinity),
+      ('negative specularN', 0.5, -1.0),
+    ]) {
+      test('throws ArgumentError for $desc', () {
+        expect(
+          () => Material(
+            ambient: const Vec3(1, 1, 1),
+            diffuse: const Vec3(1, 1, 1),
+            specularK: specularK,
+            specularN: specularN,
+          ),
+          throwsArgumentError,
+        );
+      });
+    }
 
     test('specularN = 0 is valid', () {
       expect(
@@ -572,32 +554,23 @@ void main() {
   // ── computePhongLighting validation ───────────────────────────────────────
 
   group('computePhongLighting validation', () {
-    test('throws ArgumentError for NaN ambientIntensity', () {
-      expect(
-        () => computePhongLighting(
-          point: Vec3.zero,
-          normal: const Vec3(0, 1, 0),
-          eye: const Vec3(0, 5, 0),
-          lights: [],
-          material: Material.defaultMaterial,
-          ambientIntensity: double.nan,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws ArgumentError for infinity ambientIntensity', () {
-      expect(
-        () => computePhongLighting(
-          point: Vec3.zero,
-          normal: const Vec3(0, 1, 0),
-          eye: const Vec3(0, 5, 0),
-          lights: [],
-          material: Material.defaultMaterial,
-          ambientIntensity: double.infinity,
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, intensity) in [
+      ('NaN ambientIntensity', double.nan),
+      ('infinity ambientIntensity', double.infinity),
+    ]) {
+      test('throws ArgumentError for $desc', () {
+        expect(
+          () => computePhongLighting(
+            point: Vec3.zero,
+            normal: const Vec3(0, 1, 0),
+            eye: const Vec3(0, 5, 0),
+            lights: [],
+            material: Material.defaultMaterial,
+            ambientIntensity: intensity,
+          ),
+          throwsArgumentError,
+        );
+      });
+    }
   });
 }

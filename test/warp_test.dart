@@ -61,8 +61,7 @@ void main() {
       final pixels = makeBuffer(w, h, 0, 0, 0, 255);
       for (var y = 0; y < h; y++) {
         for (var x = w ~/ 2; x < w; x++) {
-          final i = (y * w + x) * 4;
-          pixels[i] = 255; pixels[i + 1] = 255; pixels[i + 2] = 255;
+          setPixelAt(pixels, w, x, y, 255, 255, 255, 255);
         }
       }
 
@@ -94,43 +93,37 @@ void main() {
   });
 
   group('morphImages', () {
-    test('identity grids with fraction=0 returns pixels0', () {
-      const w = 4, h = 4, cols = 2, rows = 2;
-      final pixels0 = makeBuffer(w, h, 200, 100, 50, 255);
-      final pixels1 = makeBuffer(w, h, 0, 0, 0, 255);
-      final grid = _identityGrid(w, h, cols, rows);
+    // Data-driven: fraction endpoints return the corresponding source image
+    for (final (desc, fraction, srcR, srcG, srcB, otherR, otherG, otherB) in [
+      ('fraction=0 returns pixels0', 0.0, 200, 100, 50, 0, 0, 0),
+      ('fraction=1 returns pixels1', 1.0, 0, 0, 0, 50, 150, 250),
+    ]) {
+      test('identity grids with $desc', () {
+        const w = 4, h = 4, cols = 2, rows = 2;
+        final pixels0 = fraction == 0.0
+            ? makeBuffer(w, h, srcR, srcG, srcB, 255)
+            : makeBuffer(w, h, otherR, otherG, otherB, 255);
+        final pixels1 = fraction == 0.0
+            ? makeBuffer(w, h, otherR, otherG, otherB, 255)
+            : makeBuffer(w, h, srcR, srcG, srcB, 255);
+        final expectedR = fraction == 0.0 ? srcR : srcR;
+        final expectedG = fraction == 0.0 ? srcG : srcG;
+        final expectedB = fraction == 0.0 ? srcB : srcB;
+        final grid = _identityGrid(w, h, cols, rows);
 
-      final result = morphImages(
-        pixels0, pixels1, w, h,
-        grid.x, grid.y, grid.x, grid.y,
-        cols, rows, 0.0,
-      );
+        final result = morphImages(
+          pixels0, pixels1, w, h,
+          grid.x, grid.y, grid.x, grid.y,
+          cols, rows, fraction,
+        );
 
-      expect(result.length, w * h * 4);
-      final p = getPixelAt(result, w, 1, 1);
-      expect(p[0], closeTo(200, 5));
-      expect(p[1], closeTo(100, 5));
-      expect(p[2], closeTo(50, 5));
-    });
-
-    test('identity grids with fraction=1 returns pixels1', () {
-      const w = 4, h = 4, cols = 2, rows = 2;
-      final pixels0 = makeBuffer(w, h, 0, 0, 0, 255);
-      final pixels1 = makeBuffer(w, h, 50, 150, 250, 255);
-      final grid = _identityGrid(w, h, cols, rows);
-
-      final result = morphImages(
-        pixels0, pixels1, w, h,
-        grid.x, grid.y, grid.x, grid.y,
-        cols, rows, 1.0,
-      );
-
-      expect(result.length, w * h * 4);
-      final p = getPixelAt(result, w, 1, 1);
-      expect(p[0], closeTo(50, 5));
-      expect(p[1], closeTo(150, 5));
-      expect(p[2], closeTo(250, 5));
-    });
+        expect(result.length, w * h * 4);
+        final p = getPixelAt(result, w, 1, 1);
+        expect(p[0], closeTo(expectedR, 5));
+        expect(p[1], closeTo(expectedG, 5));
+        expect(p[2], closeTo(expectedB, 5));
+      });
+    }
 
     test('identity grids with fraction=0.5 blends the two images', () {
       const w = 4, h = 4, cols = 2, rows = 2;
@@ -185,7 +178,7 @@ void main() {
       expect(p[2], closeTo(120, 5));
     });
 
-    test('uniform color images produce expected blend', () {
+    test('uniform color images produce expected blend at multiple fractions', () {
       const w = 6, h = 6, cols = 2, rows = 2;
       final pixels0 = makeBuffer(w, h, 0, 0, 0, 255);
       final pixels1 = makeBuffer(w, h, 255, 255, 255, 255);

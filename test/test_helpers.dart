@@ -48,6 +48,22 @@ void drawVLine(
   }
 }
 
+/// Sets a single pixel at (x, y) in a buffer of the given [width].
+void setPixelAt(
+  Uint8List pixels, int width, int x, int y,
+  int r, int g, int b, int a,
+) {
+  final offset = (y * width + x) * 4;
+  pixels[offset] = r;
+  pixels[offset + 1] = g;
+  pixels[offset + 2] = b;
+  pixels[offset + 3] = a;
+}
+
+/// Creates a 3×3 erosion/dilation kernel filled with the given [threshold].
+List<List<double>> makeKernel3x3(double threshold) =>
+    List.generate(3, (_) => List.filled(3, threshold));
+
 /// Creates a [ui.Image] from raw RGBA8888 pixel data.
 Future<ui.Image> createImage(int width, int height, Uint8List pixels) {
   final completer = Completer<ui.Image>();

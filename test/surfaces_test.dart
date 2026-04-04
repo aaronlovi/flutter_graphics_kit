@@ -246,53 +246,18 @@ void main() {
   // ---------------------------------------------------------------------------
 
   group('throws ArgumentError for non-finite inputs', () {
-    test('x is NaN', () {
-      expect(
-        () => evaluateSurface(SurfaceType.splash, double.nan, 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('z is NaN', () {
-      expect(
-        () => evaluateSurface(SurfaceType.splash, 0, double.nan),
-        throwsArgumentError,
-      );
-    });
-
-    test('x is infinity', () {
-      expect(
-        () => evaluateSurface(SurfaceType.splash, double.infinity, 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('z is negative infinity', () {
-      expect(
-        () => evaluateSurface(SurfaceType.splash, 0, double.negativeInfinity),
-        throwsArgumentError,
-      );
-    });
-
-    test('sphereRadiusSquared is NaN', () {
-      expect(
-        () => evaluateSurface(
-          SurfaceType.hemisphere, 0, 0,
-          sphereRadiusSquared: double.nan,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('holeOffset is infinity', () {
-      expect(
-        () => evaluateSurface(
-          SurfaceType.holes, 0, 0,
-          holeOffset: double.infinity,
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, call) in [
+      ('x is NaN', () => evaluateSurface(SurfaceType.splash, double.nan, 0)),
+      ('z is NaN', () => evaluateSurface(SurfaceType.splash, 0, double.nan)),
+      ('x is infinity', () => evaluateSurface(SurfaceType.splash, double.infinity, 0)),
+      ('z is -infinity', () => evaluateSurface(SurfaceType.splash, 0, double.negativeInfinity)),
+      ('sphereRadiusSquared is NaN', () => evaluateSurface(SurfaceType.hemisphere, 0, 0, sphereRadiusSquared: double.nan)),
+      ('holeOffset is infinity', () => evaluateSurface(SurfaceType.holes, 0, 0, holeOffset: double.infinity)),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(call, throwsArgumentError);
+      });
+    }
   });
 
   // ---------------------------------------------------------------------------
@@ -509,57 +474,18 @@ void main() {
 
     // --- Input validation ---
 
-    test('throws for NaN x', () {
-      expect(
-        () => evaluateSurfaceNormal(SurfaceType.splash, double.nan, 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws for infinite z', () {
-      expect(
-        () => evaluateSurfaceNormal(SurfaceType.splash, 0, double.infinity),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws for non-positive epsilon', () {
-      expect(
-        () => evaluateSurfaceNormal(SurfaceType.splash, 0, 0, epsilon: 0),
-        throwsArgumentError,
-      );
-      expect(
-        () => evaluateSurfaceNormal(SurfaceType.splash, 0, 0, epsilon: -0.1),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws for NaN epsilon', () {
-      expect(
-        () =>
-            evaluateSurfaceNormal(SurfaceType.splash, 0, 0, epsilon: double.nan),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws for NaN sphereRadiusSquared', () {
-      expect(
-        () => evaluateSurfaceNormal(
-          SurfaceType.hemisphere, 0, 0,
-          sphereRadiusSquared: double.nan,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws for infinite holeOffset', () {
-      expect(
-        () => evaluateSurfaceNormal(
-          SurfaceType.holes, 0, 0,
-          holeOffset: double.infinity,
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, call) in [
+      ('NaN x', () => evaluateSurfaceNormal(SurfaceType.splash, double.nan, 0)),
+      ('infinite z', () => evaluateSurfaceNormal(SurfaceType.splash, 0, double.infinity)),
+      ('zero epsilon', () => evaluateSurfaceNormal(SurfaceType.splash, 0, 0, epsilon: 0)),
+      ('negative epsilon', () => evaluateSurfaceNormal(SurfaceType.splash, 0, 0, epsilon: -0.1)),
+      ('NaN epsilon', () => evaluateSurfaceNormal(SurfaceType.splash, 0, 0, epsilon: double.nan)),
+      ('NaN sphereRadiusSquared', () => evaluateSurfaceNormal(SurfaceType.hemisphere, 0, 0, sphereRadiusSquared: double.nan)),
+      ('infinite holeOffset', () => evaluateSurfaceNormal(SurfaceType.holes, 0, 0, holeOffset: double.infinity)),
+    ]) {
+      test('throws for $desc', () {
+        expect(call, throwsArgumentError);
+      });
+    }
   });
 }

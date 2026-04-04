@@ -308,65 +308,25 @@ void main() {
 
     // --- Validation ---
 
-    test('throws on non-finite n1', () {
-      expect(
-        () => computeRefraction(
-          incident: const Vec3(0, -1, 0),
-          normal: const Vec3(0, 1, 0),
-          n1: double.nan,
-          n2: 1.5,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws on non-positive n2', () {
-      expect(
-        () => computeRefraction(
-          incident: const Vec3(0, -1, 0),
-          normal: const Vec3(0, 1, 0),
-          n1: 1.0,
-          n2: 0,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws on non-finite incident vector', () {
-      expect(
-        () => computeRefraction(
-          incident: const Vec3(double.infinity, 0, 0),
-          normal: const Vec3(0, 1, 0),
-          n1: 1.0,
-          n2: 1.5,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws on non-finite normal vector', () {
-      expect(
-        () => computeRefraction(
-          incident: const Vec3(0, -1, 0),
-          normal: const Vec3(0, double.nan, 0),
-          n1: 1.0,
-          n2: 1.5,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('throws on negative n1', () {
-      expect(
-        () => computeRefraction(
-          incident: const Vec3(0, -1, 0),
-          normal: const Vec3(0, 1, 0),
-          n1: -1.0,
-          n2: 1.5,
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, incident, normal, n1, n2) in [
+      ('non-finite n1', const Vec3(0, -1, 0), const Vec3(0, 1, 0), double.nan, 1.5),
+      ('non-positive n2', const Vec3(0, -1, 0), const Vec3(0, 1, 0), 1.0, 0.0),
+      ('non-finite incident', const Vec3(double.infinity, 0, 0), const Vec3(0, 1, 0), 1.0, 1.5),
+      ('non-finite normal', const Vec3(0, -1, 0), const Vec3(0, double.nan, 0), 1.0, 1.5),
+      ('negative n1', const Vec3(0, -1, 0), const Vec3(0, 1, 0), -1.0, 1.5),
+    ]) {
+      test('throws on $desc', () {
+        expect(
+          () => computeRefraction(
+            incident: incident,
+            normal: normal,
+            n1: n1,
+            n2: n2,
+          ),
+          throwsArgumentError,
+        );
+      });
+    }
   });
 
   // ── reflectVector (re-exported from lighting.dart) ────────────────────────

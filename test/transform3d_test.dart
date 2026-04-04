@@ -414,101 +414,42 @@ void main() {
   });
 
   group('Matrix4x4 — reflect edge cases', () {
-    test('zero-length normal throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.reflectAcrossPlane(0, 0, 0, 0, 0, 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN in normal throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.reflectAcrossPlane(0, 0, 0, double.nan, 1, 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN in point throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.reflectAcrossPlane(double.nan, 0, 0, 0, 1, 0),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, call) in [
+      ('zero-length normal', () => Matrix4x4.reflectAcrossPlane(0, 0, 0, 0, 0, 0)),
+      ('NaN in normal', () => Matrix4x4.reflectAcrossPlane(0, 0, 0, double.nan, 1, 0)),
+      ('NaN in point', () => Matrix4x4.reflectAcrossPlane(double.nan, 0, 0, 0, 1, 0)),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(call, throwsArgumentError);
+      });
+    }
   });
 
   group('Matrix4x4 — rotateAroundLine edge cases', () {
-    test('zero-length direction throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.rotateAroundLine(0, 0, 0, 0, 0, 0, pi / 4),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN in direction throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.rotateAroundLine(0, 0, 0, double.nan, 1, 0, pi / 4),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN theta throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.rotateAroundLine(0, 0, 0, 0, 1, 0, double.nan),
-        throwsArgumentError,
-      );
-    });
-
-    test('infinity in point throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.rotateAroundLine(
-          double.infinity, 0, 0, 0, 1, 0, pi / 4,
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, call) in [
+      ('zero-length direction', () => Matrix4x4.rotateAroundLine(0, 0, 0, 0, 0, 0, pi / 4)),
+      ('NaN in direction', () => Matrix4x4.rotateAroundLine(0, 0, 0, double.nan, 1, 0, pi / 4)),
+      ('NaN theta', () => Matrix4x4.rotateAroundLine(0, 0, 0, 0, 1, 0, double.nan)),
+      ('infinity in point', () => Matrix4x4.rotateAroundLine(double.infinity, 0, 0, 0, 1, 0, pi / 4)),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(call, throwsArgumentError);
+      });
+    }
   });
 
   group('Matrix4x4 — project validation', () {
-    test('NaN r throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.project(r: double.nan, phi: 0, theta: 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('infinity phi throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.project(r: 5, phi: double.infinity, theta: 0),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN focusX throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.project(
-          r: 5, phi: 0, theta: 0, focusX: double.nan,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('NaN cx in projectCartesian throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.projectCartesian(
-          cx: double.nan, cy: 0, cz: 5,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('infinity uy in projectCartesian throws ArgumentError', () {
-      expect(
-        () => Matrix4x4.projectCartesian(
-          cx: 0, cy: 0, cz: 5, uy: double.infinity,
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, call) in [
+      ('NaN r', () => Matrix4x4.project(r: double.nan, phi: 0, theta: 0)),
+      ('infinity phi', () => Matrix4x4.project(r: 5, phi: double.infinity, theta: 0)),
+      ('NaN focusX', () => Matrix4x4.project(r: 5, phi: 0, theta: 0, focusX: double.nan)),
+      ('NaN cx in projectCartesian', () => Matrix4x4.projectCartesian(cx: double.nan, cy: 0, cz: 5)),
+      ('infinity uy in projectCartesian', () => Matrix4x4.projectCartesian(cx: 0, cy: 0, cz: 5, uy: double.infinity)),
+    ]) {
+      test('$desc throws ArgumentError', () {
+        expect(call, throwsArgumentError);
+      });
+    }
   });
 
   // -------------------------------------------------------------------------

@@ -67,10 +67,7 @@ void main() {
 
     test('fills with tolerance', () {
       final pixels = makeBuffer(5, 5, 200, 200, 200, 255);
-      final offset = (2 * 5 + 2) * 4;
-      pixels[offset] = 210;
-      pixels[offset + 1] = 195;
-      pixels[offset + 2] = 205;
+      setPixelAt(pixels, 5, 2, 2, 210, 195, 205, 255);
 
       floodFill(pixels,
           width: 5, height: 5, startX: 0, startY: 0,
@@ -82,10 +79,7 @@ void main() {
 
     test('tolerance stops at sufficiently different pixels', () {
       final pixels = makeBuffer(5, 5, 200, 200, 200, 255);
-      final offset = (2 * 5 + 2) * 4;
-      pixels[offset] = 50;
-      pixels[offset + 1] = 50;
-      pixels[offset + 2] = 50;
+      setPixelAt(pixels, 5, 2, 2, 50, 50, 50, 255);
 
       floodFill(pixels,
           width: 5, height: 5, startX: 0, startY: 0,
@@ -99,10 +93,7 @@ void main() {
       final pixels = makeBuffer(5, 5, 0, 0, 0, 255);
       // Two white pixels connected only diagonally
       for (final (x, y) in [(1, 1), (2, 2)]) {
-        final i = (y * 5 + x) * 4;
-        pixels[i] = 255;
-        pixels[i + 1] = 255;
-        pixels[i + 2] = 255;
+        setPixelAt(pixels, 5, x, y, 255, 255, 255, 255);
       }
 
       floodFill(pixels,

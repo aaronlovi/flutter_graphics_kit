@@ -48,38 +48,18 @@ void main() {
       expect(r.dy, closeTo(0, 1e-10));
     });
 
-    test('rejects non-finite point', () {
-      expect(
-        () => waveDistort(
-          const Offset(double.nan, 0),
-          amplitude: 1,
-          frequency: 1,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('rejects non-finite amplitude', () {
-      expect(
-        () => waveDistort(
-          Offset.zero,
-          amplitude: double.infinity,
-          frequency: 1,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('rejects non-finite frequency', () {
-      expect(
-        () => waveDistort(
-          Offset.zero,
-          amplitude: 1,
-          frequency: double.nan,
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, point, amplitude, frequency) in [
+      ('non-finite point', const Offset(double.nan, 0), 1.0, 1.0),
+      ('non-finite amplitude', Offset.zero, double.infinity, 1.0),
+      ('non-finite frequency', Offset.zero, 1.0, double.nan),
+    ]) {
+      test('rejects $desc', () {
+        expect(
+          () => waveDistort(point, amplitude: amplitude, frequency: frequency),
+          throwsArgumentError,
+        );
+      });
+    }
   });
 
   // ── twistDistort ─────────────────────────────────────────────────────────
@@ -127,33 +107,18 @@ void main() {
       expect(r.dy, closeTo(0, 1e-10));
     });
 
-    test('rejects non-finite point', () {
-      expect(
-        () => twistDistort(
-          const Offset(double.infinity, 0),
-          strength: 1,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('rejects non-finite strength', () {
-      expect(
-        () => twistDistort(Offset.zero, strength: double.nan),
-        throwsArgumentError,
-      );
-    });
-
-    test('rejects non-finite centre', () {
-      expect(
-        () => twistDistort(
-          Offset.zero,
-          strength: 1,
-          center: const Offset(0, double.infinity),
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, point, strength, center) in [
+      ('non-finite point', const Offset(double.infinity, 0), 1.0, Offset.zero),
+      ('non-finite strength', Offset.zero, double.nan, Offset.zero),
+      ('non-finite centre', Offset.zero, 1.0, const Offset(0, double.infinity)),
+    ]) {
+      test('rejects $desc', () {
+        expect(
+          () => twistDistort(point, strength: strength, center: center),
+          throwsArgumentError,
+        );
+      });
+    }
   });
 
   // ── fishEyeDistort ───────────────────────────────────────────────────────
@@ -219,60 +184,17 @@ void main() {
       expect(r.dy, closeTo(0, 1e-10));
     });
 
-    test('rejects non-positive strength', () {
-      expect(
-        () => fishEyeDistort(Offset.zero, radius: 100, strength: 0),
-        throwsArgumentError,
-      );
-      expect(
-        () => fishEyeDistort(Offset.zero, radius: 100, strength: -1),
-        throwsArgumentError,
-      );
-    });
-
-    test('rejects non-finite point', () {
-      expect(
-        () => fishEyeDistort(
-          const Offset(double.nan, 0),
-          radius: 100,
-          strength: 2,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('rejects non-finite radius', () {
-      expect(
-        () => fishEyeDistort(
-          Offset.zero,
-          radius: double.infinity,
-          strength: 2,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('rejects non-finite strength', () {
-      expect(
-        () => fishEyeDistort(
-          Offset.zero,
-          radius: 100,
-          strength: double.nan,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('rejects non-finite centre', () {
-      expect(
-        () => fishEyeDistort(
-          Offset.zero,
-          radius: 100,
-          strength: 2,
-          center: const Offset(double.infinity, 0),
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, call) in [
+      ('zero strength', () => fishEyeDistort(Offset.zero, radius: 100, strength: 0)),
+      ('negative strength', () => fishEyeDistort(Offset.zero, radius: 100, strength: -1)),
+      ('non-finite point', () => fishEyeDistort(const Offset(double.nan, 0), radius: 100, strength: 2)),
+      ('non-finite radius', () => fishEyeDistort(Offset.zero, radius: double.infinity, strength: 2)),
+      ('non-finite strength', () => fishEyeDistort(Offset.zero, radius: 100, strength: double.nan)),
+      ('non-finite centre', () => fishEyeDistort(Offset.zero, radius: 100, strength: 2, center: const Offset(double.infinity, 0))),
+    ]) {
+      test('rejects $desc', () {
+        expect(call, throwsArgumentError);
+      });
+    }
   });
 }

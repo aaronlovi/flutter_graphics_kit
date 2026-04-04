@@ -113,55 +113,31 @@ void main() {
   });
 
   group('midpointDisplacement — validation', () {
-    test('throws on gridSize=0', () {
-      expect(
-        () => midpointDisplacement(gridSize: 0, dy: 0.1, rng: Random(0)),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
+    for (final (desc, gridSize, dy) in [
+      ('gridSize=0', 0, 0.1),
+      ('gridSize=3 (not a power of 2)', 3, 0.1),
+      ('negative gridSize', -4, 0.1),
+      ('negative dy', 4, -0.1),
+    ]) {
+      test('throws on $desc', () {
+        expect(
+          () => midpointDisplacement(gridSize: gridSize, dy: dy, rng: Random(0)),
+          throwsA(isA<ArgumentError>()),
+        );
+      });
+    }
 
-    test('throws on gridSize=3 (not a power of 2)', () {
-      expect(
-        () => midpointDisplacement(gridSize: 3, dy: 0.1, rng: Random(0)),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('throws on negative gridSize', () {
-      expect(
-        () => midpointDisplacement(gridSize: -4, dy: 0.1, rng: Random(0)),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('throws on negative dy', () {
-      expect(
-        () => midpointDisplacement(gridSize: 4, dy: -0.1, rng: Random(0)),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('throws on NaN dy', () {
-      expect(
-        () => midpointDisplacement(
-          gridSize: 4,
-          dy: double.nan,
-          rng: Random(0),
-        ),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('throws on infinite dy', () {
-      expect(
-        () => midpointDisplacement(
-          gridSize: 4,
-          dy: double.infinity,
-          rng: Random(0),
-        ),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
+    for (final (desc, dy) in [
+      ('NaN dy', double.nan),
+      ('infinite dy', double.infinity),
+    ]) {
+      test('throws on $desc', () {
+        expect(
+          () => midpointDisplacement(gridSize: 4, dy: dy, rng: Random(0)),
+          throwsA(isA<ArgumentError>()),
+        );
+      });
+    }
   });
 
   group('midpointDisplacement — deterministic with same seed', () {

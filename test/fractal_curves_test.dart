@@ -7,27 +7,18 @@ void main() {
   // ── Koch Snowflake ──────────────────────────────────────────────────────
 
   group('kochScaleFactor', () {
-    test('60 degrees gives 1/3', () {
-      final result = kochScaleFactor(pi / 3);
-      expect(result, closeTo(1.0 / 3.0, 1e-10));
-    });
-
-    test('0 degrees gives 1/4', () {
-      final result = kochScaleFactor(0);
-      expect(result, closeTo(0.25, 1e-10));
-    });
-
-    test('90 degrees gives 1/2', () {
-      final result = kochScaleFactor(pi / 2);
-      expect(result, closeTo(0.5, 1e-10));
-    });
+    for (final (desc, angle, expected) in [
+      ('60 degrees gives 1/3', pi / 3, 1.0 / 3.0),
+      ('0 degrees gives 1/4', 0.0, 0.25),
+      ('90 degrees gives 1/2', pi / 2, 0.5),
+    ]) {
+      test(desc, () {
+        expect(kochScaleFactor(angle), closeTo(expected, 1e-10));
+      });
+    }
   });
 
   group('kochSnowflake', () {
-    // With an equilateral triangle initiator (3 edges), each edge at depth 0
-    // produces 1 segment endpoint. At depth d, each edge produces 4^d points.
-    // Total points = 1 (start) + 3 * 4^depth.
-
     final triangle = [
       const Offset(0, 100),
       const Offset(100, 100),
@@ -56,10 +47,8 @@ void main() {
         theta: pi / 3,
         initiator: triangle,
       );
-      // First point == first initiator vertex.
       expect(points.first.dx, closeTo(triangle.first.dx, 1e-6));
       expect(points.first.dy, closeTo(triangle.first.dy, 1e-6));
-      // Last point should be close to first (closed polygon).
       expect(points.last.dx, closeTo(points.first.dx, 1e-6));
       expect(points.last.dy, closeTo(points.first.dy, 1e-6));
     });
@@ -87,8 +76,7 @@ void main() {
       ('depth 4 produces 256 points', 4, 256),
     ]) {
       test(desc, () {
-        final points = hilbertCurve(depth, 100);
-        expect(points.length, expectedPoints);
+        expect(hilbertCurve(depth, 100).length, expectedPoints);
       });
     }
 
@@ -104,21 +92,18 @@ void main() {
     });
 
     test('first point is at origin', () {
-      final points = hilbertCurve(3, 100);
-      expect(points.first, const Offset(0, 0));
+      expect(hilbertCurve(3, 100).first, const Offset(0, 0));
     });
 
     test('all points are finite', () {
-      final points = hilbertCurve(4, 100);
-      for (final p in points) {
+      for (final p in hilbertCurve(4, 100)) {
         expect(p.dx.isFinite, isTrue);
         expect(p.dy.isFinite, isTrue);
       }
     });
 
     test('size 0 produces points all at origin', () {
-      final points = hilbertCurve(2, 0);
-      for (final p in points) {
+      for (final p in hilbertCurve(2, 0)) {
         expect(p.dx, closeTo(0, 1e-10));
         expect(p.dy, closeTo(0, 1e-10));
       }
@@ -128,50 +113,32 @@ void main() {
   // ── Peano Curve ───────────────────────────────────────────────────────────
 
   group('peanoCurve', () {
-    // Point count: 9^depth + 1 (including the starting point).
     for (final (desc, depth, expectedPoints) in [
       ('depth 1 produces 10 points', 1, 10),
       ('depth 2 produces 82 points', 2, 82),
       ('depth 3 produces 730 points', 3, 730),
     ]) {
       test(desc, () {
-        final points = peanoCurve(depth, 100);
-        expect(points.length, expectedPoints);
+        expect(peanoCurve(depth, 100).length, expectedPoints);
       });
     }
 
-    test('all points are within expected bounding box', () {
-      const size = 100.0;
-      final points = peanoCurve(3, size);
-      // The Peano curve maps [0, size] but intermediate sub-curves may
-      // reverse direction, so coordinates can span [-size, +2*size].
-      for (final p in points) {
+    test('all points are finite', () {
+      for (final p in peanoCurve(3, 100)) {
         expect(p.dx.isFinite, isTrue);
         expect(p.dy.isFinite, isTrue);
       }
     });
 
     test('first point is at origin', () {
-      final points = peanoCurve(2, 100);
-      expect(points.first, const Offset(0, 0));
+      expect(peanoCurve(2, 100).first, const Offset(0, 0));
     });
 
     test('last point displacement matches generator (dx=0, dy=size)', () {
       const size = 100.0;
-      final points = peanoCurve(1, size);
-      // peanoCurve calls _peano with initial dx=0, dy=size. The net
-      // displacement of the 9 sub-segments sums to (0, size).
-      final last = points.last;
+      final last = peanoCurve(1, size).last;
       expect(last.dx, closeTo(0, 1e-6));
       expect(last.dy, closeTo(size, 1e-6));
-    });
-
-    test('all points are finite', () {
-      final points = peanoCurve(3, 100);
-      for (final p in points) {
-        expect(p.dx.isFinite, isTrue);
-        expect(p.dy.isFinite, isTrue);
-      }
     });
   });
 
@@ -185,21 +152,17 @@ void main() {
     ];
 
     test('returns correct number of points', () {
-      final points = chaosGame(
-        anchors: triangle,
-        iterations: 1000,
-        rng: Random(42),
+      expect(
+        chaosGame(anchors: triangle, iterations: 1000, rng: Random(42)).length,
+        1000,
       );
-      expect(points.length, 1000);
     });
 
     test('zero iterations returns empty list', () {
-      final points = chaosGame(
-        anchors: triangle,
-        iterations: 0,
-        rng: Random(42),
+      expect(
+        chaosGame(anchors: triangle, iterations: 0, rng: Random(42)),
+        isEmpty,
       );
-      expect(points, isEmpty);
     });
 
     test('Sierpinski triangle points converge within anchor bounds', () {
@@ -208,8 +171,6 @@ void main() {
         iterations: 10000,
         rng: Random(42),
       );
-      // After many iterations, all points should be within the convex hull
-      // of the anchors (with some tolerance for the initial transient).
       for (final p in points.skip(10)) {
         expect(p.dx, greaterThanOrEqualTo(-0.01));
         expect(p.dx, lessThanOrEqualTo(1.01));
@@ -219,12 +180,8 @@ void main() {
     });
 
     test('all points are finite', () {
-      final points = chaosGame(
-        anchors: triangle,
-        iterations: 1000,
-        rng: Random(42),
-      );
-      for (final p in points) {
+      for (final p
+          in chaosGame(anchors: triangle, iterations: 1000, rng: Random(42))) {
         expect(p.dx.isFinite, isTrue);
         expect(p.dy.isFinite, isTrue);
       }
@@ -243,7 +200,6 @@ void main() {
         ratio: 1.0 / 3.0,
         rng: Random(42),
       );
-      // Same seed but different ratio should produce different trajectories.
       expect(pointsHalf.last.dx != pointsThird.last.dx, isTrue);
     });
   });
@@ -252,27 +208,31 @@ void main() {
 
   group('pickoverAttractor', () {
     test('returns correct iteration count', () {
-      final points = pickoverAttractor(
-        a: 2.0, b: 0.5, c: -0.6, d: -2.5, e: 1.0,
-        iterations: 500,
+      expect(
+        pickoverAttractor(
+                a: 2.0, b: 0.5, c: -0.6, d: -2.5, e: 1.0, iterations: 500)
+            .length,
+        500,
       );
-      expect(points.length, 500);
     });
 
     test('zero iterations returns empty list', () {
-      final points = pickoverAttractor(
-        a: 2.0, b: 0.5, c: -0.6, d: -2.5, e: 1.0,
-        iterations: 0,
+      expect(
+        pickoverAttractor(
+            a: 2.0, b: 0.5, c: -0.6, d: -2.5, e: 1.0, iterations: 0),
+        isEmpty,
       );
-      expect(points, isEmpty);
     });
 
     test('all values are finite for default parameters', () {
-      final points = pickoverAttractor(
-        a: 2.0, b: 0.5, c: -0.6, d: -2.5, e: 1.0,
+      for (final (x, y, z) in pickoverAttractor(
+        a: 2.0,
+        b: 0.5,
+        c: -0.6,
+        d: -2.5,
+        e: 1.0,
         iterations: 10000,
-      );
-      for (final (x, y, z) in points) {
+      )) {
         expect(x.isFinite, isTrue, reason: 'x should be finite');
         expect(y.isFinite, isTrue, reason: 'y should be finite');
         expect(z.isFinite, isTrue, reason: 'z should be finite');
@@ -290,23 +250,15 @@ void main() {
         x0: 0.0, y0: 0.0, z0: 0.0,
         iterations: 1,
       );
-      // Different initial conditions should produce different first points.
       expect(pointsA.first != pointsB.first, isTrue);
     });
 
     test('first iteration matches manual calculation', () {
-      const a = 2.0, b = 0.5, c = -0.6, d = -2.5, e = 1.0;
-      const x0 = 0.0, y0 = 0.0, z0 = 0.0;
-
       final points = pickoverAttractor(
-        a: a, b: b, c: c, d: d, e: e,
-        x0: x0, y0: y0, z0: z0,
+        a: 2.0, b: 0.5, c: -0.6, d: -2.5, e: 1.0,
+        x0: 0.0, y0: 0.0, z0: 0.0,
         iterations: 1,
       );
-
-      // Manual: x' = sin(2*0) - 0*cos(0.5*0) = 0 - 0 = 0
-      //         y' = 0*sin(-0.6*0) - cos(-2.5*0) = 0 - 1 = -1
-      //         z' = 1*sin(0) = 0
       final (x, y, z) = points.first;
       expect(x, closeTo(0, 1e-10));
       expect(y, closeTo(-1, 1e-10));
@@ -318,163 +270,112 @@ void main() {
 
   group('fractal curves — robustness', () {
     // Koch
-    test('kochScaleFactor throws on NaN', () {
-      expect(() => kochScaleFactor(double.nan), throwsArgumentError);
-    });
+    for (final (desc, value) in [
+      ('NaN', double.nan),
+      ('infinity', double.infinity),
+    ]) {
+      test('kochScaleFactor throws on $desc', () {
+        expect(() => kochScaleFactor(value), throwsArgumentError);
+      });
+    }
 
-    test('kochScaleFactor throws on infinity', () {
-      expect(() => kochScaleFactor(double.infinity), throwsArgumentError);
-    });
-
-    test('kochSnowflake throws on negative depth', () {
-      expect(
-        () => kochSnowflake(
-          depth: -1,
-          theta: pi / 3,
-          initiator: [const Offset(0, 0), const Offset(1, 0)],
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('kochSnowflake throws on NaN theta', () {
-      expect(
-        () => kochSnowflake(
-          depth: 1,
-          theta: double.nan,
-          initiator: [const Offset(0, 0), const Offset(1, 0)],
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('kochSnowflake throws on fewer than 2 initiator points', () {
-      expect(
-        () => kochSnowflake(
-          depth: 1,
-          theta: pi / 3,
-          initiator: [const Offset(0, 0)],
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('kochSnowflake throws on empty initiator', () {
-      expect(
-        () => kochSnowflake(
-          depth: 1,
-          theta: pi / 3,
-          initiator: [],
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, depth, theta, initiator) in [
+      (
+        'negative depth',
+        -1,
+        pi / 3,
+        [const Offset(0, 0), const Offset(1, 0)],
+      ),
+      (
+        'NaN theta',
+        1,
+        double.nan,
+        [const Offset(0, 0), const Offset(1, 0)],
+      ),
+      ('fewer than 2 initiator points', 1, pi / 3, [const Offset(0, 0)]),
+      ('empty initiator', 1, pi / 3, <Offset>[]),
+    ]) {
+      test('kochSnowflake throws on $desc', () {
+        expect(
+          () => kochSnowflake(
+              depth: depth, theta: theta, initiator: initiator),
+          throwsArgumentError,
+        );
+      });
+    }
 
     // Hilbert
-    test('hilbertCurve throws on depth < 1', () {
-      expect(() => hilbertCurve(0, 100), throwsArgumentError);
-    });
-
-    test('hilbertCurve throws on negative depth', () {
-      expect(() => hilbertCurve(-1, 100), throwsArgumentError);
-    });
-
-    test('hilbertCurve throws on NaN size', () {
-      expect(() => hilbertCurve(2, double.nan), throwsArgumentError);
-    });
-
-    test('hilbertCurve throws on infinity size', () {
-      expect(
-        () => hilbertCurve(2, double.infinity),
-        throwsArgumentError,
-      );
-    });
-
-    test('hilbertCurve throws on negative size', () {
-      expect(() => hilbertCurve(2, -10), throwsArgumentError);
-    });
+    for (final (desc, depth, size) in [
+      ('depth < 1', 0, 100.0),
+      ('negative depth', -1, 100.0),
+      ('NaN size', 2, double.nan),
+      ('infinity size', 2, double.infinity),
+      ('negative size', 2, -10.0),
+    ]) {
+      test('hilbertCurve throws on $desc', () {
+        expect(() => hilbertCurve(depth, size), throwsArgumentError);
+      });
+    }
 
     // Peano
-    test('peanoCurve throws on depth < 1', () {
-      expect(() => peanoCurve(0, 100), throwsArgumentError);
-    });
-
-    test('peanoCurve throws on NaN size', () {
-      expect(() => peanoCurve(2, double.nan), throwsArgumentError);
-    });
-
-    test('peanoCurve throws on infinity size', () {
-      expect(
-        () => peanoCurve(2, double.infinity),
-        throwsArgumentError,
-      );
-    });
-
-    test('peanoCurve throws on negative size', () {
-      expect(() => peanoCurve(2, -5), throwsArgumentError);
-    });
+    for (final (desc, depth, size) in [
+      ('depth < 1', 0, 100.0),
+      ('NaN size', 2, double.nan),
+      ('infinity size', 2, double.infinity),
+      ('negative size', 2, -5.0),
+    ]) {
+      test('peanoCurve throws on $desc', () {
+        expect(() => peanoCurve(depth, size), throwsArgumentError);
+      });
+    }
 
     // Chaos game
-    test('chaosGame throws on fewer than 2 anchors', () {
-      expect(
-        () => chaosGame(
-          anchors: [const Offset(0, 0)],
-          iterations: 100,
-        ),
-        throwsArgumentError,
-      );
-    });
+    for (final (desc, anchors, iterations, ratio) in [
+      (
+        'fewer than 2 anchors',
+        [const Offset(0, 0)],
+        100,
+        0.5,
+      ),
+      ('empty anchors', <Offset>[], 100, 0.5),
+      (
+        'negative iterations',
+        [const Offset(0, 0), const Offset(1, 0)],
+        -1,
+        0.5,
+      ),
+      (
+        'NaN ratio',
+        [const Offset(0, 0), const Offset(1, 0)],
+        100,
+        double.nan,
+      ),
+      (
+        'infinity ratio',
+        [const Offset(0, 0), const Offset(1, 0)],
+        100,
+        double.infinity,
+      ),
+    ]) {
+      test('chaosGame throws on $desc', () {
+        expect(
+          () => chaosGame(
+              anchors: anchors, iterations: iterations, ratio: ratio),
+          throwsArgumentError,
+        );
+      });
+    }
 
-    test('chaosGame throws on empty anchors', () {
-      expect(
-        () => chaosGame(anchors: [], iterations: 100),
-        throwsArgumentError,
-      );
-    });
-
-    test('chaosGame throws on negative iterations', () {
-      expect(
-        () => chaosGame(
-          anchors: [const Offset(0, 0), const Offset(1, 0)],
-          iterations: -1,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('chaosGame throws on NaN ratio', () {
-      expect(
-        () => chaosGame(
-          anchors: [const Offset(0, 0), const Offset(1, 0)],
-          iterations: 100,
-          ratio: double.nan,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('chaosGame throws on infinity ratio', () {
-      expect(
-        () => chaosGame(
-          anchors: [const Offset(0, 0), const Offset(1, 0)],
-          iterations: 100,
-          ratio: double.infinity,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    // Pickover
+    // Pickover — negative iterations
     test('pickoverAttractor throws on negative iterations', () {
       expect(
         () => pickoverAttractor(
-          a: 1, b: 1, c: 1, d: 1, e: 1,
-          iterations: -1,
-        ),
+            a: 1, b: 1, c: 1, d: 1, e: 1, iterations: -1),
         throwsArgumentError,
       );
     });
 
+    // Pickover — non-finite coefficients
     for (final (name, params) in [
       ('NaN a', (a: double.nan, b: 1.0, c: 1.0, d: 1.0, e: 1.0)),
       ('NaN b', (a: 1.0, b: double.nan, c: 1.0, d: 1.0, e: 1.0)),
@@ -497,37 +398,22 @@ void main() {
       });
     }
 
-    test('pickoverAttractor throws on NaN x0', () {
-      expect(
-        () => pickoverAttractor(
-          a: 1, b: 1, c: 1, d: 1, e: 1,
-          x0: double.nan,
-          iterations: 10,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('pickoverAttractor throws on infinity y0', () {
-      expect(
-        () => pickoverAttractor(
-          a: 1, b: 1, c: 1, d: 1, e: 1,
-          y0: double.infinity,
-          iterations: 10,
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('pickoverAttractor throws on NaN z0', () {
-      expect(
-        () => pickoverAttractor(
-          a: 1, b: 1, c: 1, d: 1, e: 1,
-          z0: double.nan,
-          iterations: 10,
-        ),
-        throwsArgumentError,
-      );
-    });
+    // Pickover — non-finite initial conditions
+    for (final (desc, x0, y0, z0) in [
+      ('NaN x0', double.nan, 0.0, 0.0),
+      ('infinity y0', 0.0, double.infinity, 0.0),
+      ('NaN z0', 0.0, 0.0, double.nan),
+    ]) {
+      test('pickoverAttractor throws on $desc', () {
+        expect(
+          () => pickoverAttractor(
+            a: 1, b: 1, c: 1, d: 1, e: 1,
+            x0: x0, y0: y0, z0: z0,
+            iterations: 10,
+          ),
+          throwsArgumentError,
+        );
+      });
+    }
   });
 }
