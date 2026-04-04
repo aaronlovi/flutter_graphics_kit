@@ -147,6 +147,30 @@ import 'ch14/surface4_demo.dart';
 import 'ch14/trans_demo.dart' as ch14_trans;
 import 'ch14/valley_demo.dart';
 import 'ch14/z_order_demo.dart';
+import 'ch15/backface_demo.dart';
+import 'ch15/depth1_demo.dart';
+import 'ch15/depth2_demo.dart';
+import 'ch15/rotate_demo.dart' as ch15_rotate;
+import 'ch15/trans_demo.dart' as ch15_trans;
+import 'ch15/trans2_demo.dart';
+import 'ch16/gouraud_demo.dart';
+import 'ch16/gz_order_demo.dart';
+import 'ch16/light1_demo.dart';
+import 'ch16/light2_demo.dart';
+import 'ch16/light3_demo.dart';
+import 'ch16/light4_demo.dart';
+import 'ch16/phong_demo.dart';
+import 'ch16/pz_order_demo.dart';
+import 'ch17/show_frames_demo.dart';
+import 'ch17/transmit_demo.dart';
+import 'ch17/vb_ray_demo.dart';
+import 'ch18/animated_demo.dart';
+import 'ch18/fold_demo.dart';
+import 'ch18/parallel_demo.dart';
+import 'ch18/persp_demo.dart';
+import 'ch18/temporal_demo.dart';
+import 'ch19/distance_demo.dart';
+import 'ch19/solids_demo.dart';
 
 class Demo {
   final String title;
@@ -969,6 +993,151 @@ final List<DemoChapter> chapters = [
         title: 'Z-Order Removal',
         subtitle: 'Surfaces with back-to-front z-order hidden surface removal',
         builder: (_) => const ZOrderDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 15: Hidden Surface Removal',
+    demos: [
+      Demo(
+        title: 'Backface Culling',
+        subtitle: 'Toggle backface removal on 3D solids with drag rotation',
+        builder: (_) => const BackfaceDemo(),
+      ),
+      Demo(
+        title: 'Depth Sort',
+        subtitle: 'Painter\'s algorithm depth sorting for Platonic solids',
+        builder: (_) => const Depth1Demo(),
+      ),
+      Demo(
+        title: 'Depth Sort (Stellate)',
+        subtitle: 'Stellate polyhedra with depth-sorted filled faces',
+        builder: (_) => const Depth2Demo(),
+      ),
+      Demo(
+        title: 'Surface of Revolution',
+        subtitle: 'Solid surfaces of revolution with backface culling and depth sorting',
+        builder: (_) => const ch15_rotate.Ch15RotateDemo(),
+      ),
+      Demo(
+        title: 'Sweep (Triangles)',
+        subtitle: 'Swept surfaces with triangulated faces and hidden surface removal',
+        builder: (_) => const ch15_trans.Ch15TransDemo(),
+      ),
+      Demo(
+        title: 'Sweep (Quads)',
+        subtitle: 'Swept surfaces with quad faces, backface culling, and depth sorting',
+        builder: (_) => const Trans2Demo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 16: Lighting & Shading',
+    demos: [
+      Demo(
+        title: 'Gouraud Shading',
+        subtitle: 'Smooth Gouraud-shaded sphere with multiple colored lights',
+        builder: (_) => const GouraudDemo(),
+      ),
+      Demo(
+        title: 'Gouraud Z-Order',
+        subtitle: 'Gouraud-shaded mathematical surfaces with colored lights',
+        builder: (_) => const GzOrderDemo(),
+      ),
+      Demo(
+        title: 'Diffuse Lighting',
+        subtitle: 'Platonic solids with Lambert diffuse shading and colored lights',
+        builder: (_) => const Light1Demo(),
+      ),
+      Demo(
+        title: 'Diffuse + Ambient',
+        subtitle: 'Solids with diffuse and ambient lighting from colored sources',
+        builder: (_) => const Light2Demo(),
+      ),
+      Demo(
+        title: 'Diffuse + Ambient (Extended)',
+        subtitle: 'Extended diffuse/ambient lighting with more solid presets',
+        builder: (_) => const Light3Demo(),
+      ),
+      Demo(
+        title: 'Phong Lighting',
+        subtitle: 'Full Phong model with diffuse, specular, and ambient on solids',
+        builder: (_) => const Light4Demo(),
+      ),
+      Demo(
+        title: 'Phong Shading',
+        subtitle: 'Per-pixel Phong shading on a tessellated sphere',
+        builder: (_) => const PhongDemo(),
+      ),
+      Demo(
+        title: 'Phong Z-Order',
+        subtitle: 'Phong-lit mathematical surfaces with z-order hidden surface removal',
+        builder: (_) => const PzOrderDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 17: Ray Tracing',
+    demos: [
+      Demo(
+        title: 'Frame Player',
+        subtitle: 'Timer-driven animation of procedurally generated 3D scene frames',
+        builder: (_) => const ShowFramesDemo(),
+      ),
+      Demo(
+        title: 'Snell\'s Law',
+        subtitle: 'Interactive refraction visualization with adjustable refractive indices',
+        builder: (_) => const TransmitDemo(),
+      ),
+      Demo(
+        title: 'Ray Tracer',
+        subtitle: 'Phong-lit ray tracer with reflections, shadows, and multiple scenes',
+        builder: (_) => const VbRayDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 18: 4D Graphics',
+    demos: [
+      Demo(
+        title: 'Animated Hypercube',
+        subtitle: 'Animated 4D tesseract with rotating pre/post transformations',
+        builder: (_) => const AnimatedDemo(),
+      ),
+      Demo(
+        title: 'Hypercube Fold',
+        subtitle: 'Animated folding of 8 cubes into a 4D tesseract',
+        builder: (_) => const FoldDemo(),
+      ),
+      Demo(
+        title: 'Parallel Projection',
+        subtitle: '4D hypercube with parallel (orthographic) projection and 6 rotation planes',
+        builder: (_) => const ParallelDemo(),
+      ),
+      Demo(
+        title: 'Perspective Projection',
+        subtitle: '4D hypercube with perspective projection along W axis',
+        builder: (_) => const PerspDemo(),
+      ),
+      Demo(
+        title: 'Temporal Surface',
+        subtitle: 'Animated 3D surface with time-varying height function',
+        builder: (_) => const TemporalDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 19: CSG & Distance',
+    demos: [
+      Demo(
+        title: '3D Distance Calculator',
+        subtitle: 'Point-to-point, point-to-line, point-to-plane, and line-to-line distances',
+        builder: (_) => const DistanceDemo(),
+      ),
+      Demo(
+        title: 'Platonic Solids',
+        subtitle: 'Five Platonic solids with edge-length and vertex-distance verification',
+        builder: (_) => const SolidsDemo(),
       ),
     ],
   ),
