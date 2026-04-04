@@ -98,13 +98,6 @@ class _HiLoDemoState extends State<HiLoDemo> {
   _SurfaceType _surface = _SurfaceType.splash;
   bool _removeHidden = false;
 
-  final _focusNode = FocusNode();
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -162,10 +155,16 @@ class _HiLoDemoState extends State<HiLoDemo> {
     ),
   );
 
-  Widget _buildCanvas() => KeyboardListener(
-    focusNode: _focusNode,
-    autofocus: true,
-    onKeyEvent: _onKeyEvent,
+  Widget _buildCanvas() => KeyInterceptor(
+    keys: {
+      ...KeyInterceptor.arrowKeys,
+      LogicalKeyboardKey.equal,
+      LogicalKeyboardKey.add,
+      LogicalKeyboardKey.minus,
+      LogicalKeyboardKey.numpadAdd,
+      LogicalKeyboardKey.numpadSubtract,
+    },
+    onKey: _onKey,
     child: GestureDetector(
       onPanUpdate: _onPanUpdate,
       child: ClipRect(
@@ -187,11 +186,9 @@ class _HiLoDemoState extends State<HiLoDemo> {
   // Input handlers
   // ---------------------------------------------------------------------------
 
-  void _onKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
-
+  void _onKey(LogicalKeyboardKey key) {
     setState(() {
-      switch (event.logicalKey) {
+      switch (key) {
         case LogicalKeyboardKey.arrowLeft:
           _eyeTheta -= HiLoDemo._keyRotateStep;
         case LogicalKeyboardKey.arrowRight:
@@ -205,8 +202,6 @@ class _HiLoDemoState extends State<HiLoDemo> {
           _eyeR += HiLoDemo._zoomStep;
         case LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract:
           _eyeR -= HiLoDemo._zoomStep;
-        default:
-          return;
       }
     });
   }

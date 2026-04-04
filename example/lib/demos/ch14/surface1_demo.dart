@@ -103,13 +103,6 @@ class _Surface1DemoState extends State<Surface1Demo> {
   double _eyeTheta = Surface1Demo._defaultEyeTheta;
   double _eyePhi = Surface1Demo._defaultEyePhi;
 
-  final _focusNode = FocusNode();
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -147,12 +140,17 @@ class _Surface1DemoState extends State<Surface1Demo> {
     ),
   );
 
-  Widget _buildCanvas() => GestureDetector(
-    onPanUpdate: _onPanUpdate,
-    child: KeyboardListener(
-      focusNode: _focusNode,
-      autofocus: true,
-      onKeyEvent: _onKeyEvent,
+  Widget _buildCanvas() => KeyInterceptor(
+    keys: {
+      ...KeyInterceptor.arrowKeys,
+      LogicalKeyboardKey.equal,
+      LogicalKeyboardKey.add,
+      LogicalKeyboardKey.minus,
+      LogicalKeyboardKey.numpadSubtract,
+    },
+    onKey: _onKey,
+    child: GestureDetector(
+      onPanUpdate: _onPanUpdate,
       child: CustomPaint(
         painter: WireframePainter(
           projected: _buildProjectedSegments(),
@@ -187,11 +185,9 @@ class _Surface1DemoState extends State<Surface1Demo> {
     });
   }
 
-  void _onKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
-
+  void _onKey(LogicalKeyboardKey key) {
     setState(() {
-      switch (event.logicalKey) {
+      switch (key) {
         case LogicalKeyboardKey.arrowLeft:
           _eyeTheta -= Surface1Demo._dTheta;
         case LogicalKeyboardKey.arrowRight:
@@ -204,8 +200,6 @@ class _Surface1DemoState extends State<Surface1Demo> {
           _eyeR += Surface1Demo._dR;
         case LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract:
           _eyeR -= Surface1Demo._dR;
-        default:
-          return;
       }
     });
   }

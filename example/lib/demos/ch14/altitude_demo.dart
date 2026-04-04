@@ -121,18 +121,10 @@ class _AltitudeDemoState extends State<AltitudeDemo> {
   double _yMin = 0;
   double _yMax = 1;
 
-  final _focusNode = FocusNode();
-
   @override
   void initState() {
     super.initState();
     _generateAndProject();
-  }
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
   }
 
   @override
@@ -215,10 +207,15 @@ class _AltitudeDemoState extends State<AltitudeDemo> {
     ),
   );
 
-  Widget _buildCanvas() => Focus(
-    focusNode: _focusNode,
-    autofocus: true,
-    onKeyEvent: _handleKeyEvent,
+  Widget _buildCanvas() => KeyInterceptor(
+    keys: {
+      ...KeyInterceptor.arrowKeys,
+      LogicalKeyboardKey.equal,
+      LogicalKeyboardKey.minus,
+      LogicalKeyboardKey.numpadAdd,
+      LogicalKeyboardKey.numpadSubtract,
+    },
+    onKey: _handleKey,
     child: GestureDetector(
       onPanUpdate: _handleDrag,
       child: CustomPaint(
@@ -241,13 +238,8 @@ class _AltitudeDemoState extends State<AltitudeDemo> {
   // Event handlers
   // ---------------------------------------------------------------------------
 
-  KeyEventResult _handleKeyEvent(FocusNode _, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-
-    var handled = true;
-    switch (event.logicalKey) {
+  void _handleKey(LogicalKeyboardKey key) {
+    switch (key) {
       case LogicalKeyboardKey.arrowLeft:
         _eyeTheta -= AltitudeDemo._keyRotateStep;
       case LogicalKeyboardKey.arrowRight:
@@ -260,16 +252,9 @@ class _AltitudeDemoState extends State<AltitudeDemo> {
         _eyeR += AltitudeDemo._keyZoomStep;
       case LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract:
         _eyeR -= AltitudeDemo._keyZoomStep;
-      default:
-        handled = false;
     }
-
-    if (handled) {
-      _projectGrid();
-      setState(() {});
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
+    _projectGrid();
+    setState(() {});
   }
 
   void _handleDrag(DragUpdateDetails details) {

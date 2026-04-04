@@ -1238,4 +1238,174 @@ void main() {
       );
     });
   });
+
+  // ── bsplineSurfaceSegments — invalid inputs ───────────────────────────────
+
+  group('bsplineSurfaceSegments — invalid inputs', () {
+    final validPts = <(double, double, double)>[
+      (0, 0, 0), (1, 0, 0),
+      (0, 0, 1), (1, 0, 1),
+    ];
+
+    test('rowsU < 2 throws ArgumentError', () {
+      expect(
+        () => bsplineSurfaceSegments(
+          controlPoints: [(0, 0, 0), (1, 0, 0)],
+          rowsU: 1, colsV: 2, orderU: 2, orderV: 2,
+          gapU: 1, gapV: 1, du: 0.5, dv: 0.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('colsV < 2 throws ArgumentError', () {
+      expect(
+        () => bsplineSurfaceSegments(
+          controlPoints: [(0, 0, 0), (1, 0, 0)],
+          rowsU: 2, colsV: 1, orderU: 2, orderV: 2,
+          gapU: 1, gapV: 1, du: 0.5, dv: 0.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('orderU < 2 throws ArgumentError', () {
+      expect(
+        () => bsplineSurfaceSegments(
+          controlPoints: validPts,
+          rowsU: 2, colsV: 2, orderU: 1, orderV: 2,
+          gapU: 1, gapV: 1, du: 0.5, dv: 0.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('orderV < 2 throws ArgumentError', () {
+      expect(
+        () => bsplineSurfaceSegments(
+          controlPoints: validPts,
+          rowsU: 2, colsV: 2, orderU: 2, orderV: 1,
+          gapU: 1, gapV: 1, du: 0.5, dv: 0.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('orderU > rowsU throws ArgumentError', () {
+      expect(
+        () => bsplineSurfaceSegments(
+          controlPoints: validPts,
+          rowsU: 2, colsV: 2, orderU: 3, orderV: 2,
+          gapU: 1, gapV: 1, du: 0.5, dv: 0.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('orderV > colsV throws ArgumentError', () {
+      expect(
+        () => bsplineSurfaceSegments(
+          controlPoints: validPts,
+          rowsU: 2, colsV: 2, orderU: 2, orderV: 3,
+          gapU: 1, gapV: 1, du: 0.5, dv: 0.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('controlPoints wrong length throws ArgumentError', () {
+      expect(
+        () => bsplineSurfaceSegments(
+          controlPoints: [(0, 0, 0), (1, 0, 0), (2, 0, 0)],
+          rowsU: 2, colsV: 2, orderU: 2, orderV: 2,
+          gapU: 1, gapV: 1, du: 0.5, dv: 0.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    for (final (name, gapU, gapV, du, dv) in [
+      ('gapU <= 0', 0.0, 1.0, 0.5, 0.5),
+      ('gapV <= 0', 1.0, 0.0, 0.5, 0.5),
+      ('du <= 0', 1.0, 1.0, 0.0, 0.5),
+      ('dv <= 0', 1.0, 1.0, 0.5, 0.0),
+      ('gapU negative', -1.0, 1.0, 0.5, 0.5),
+      ('gapV negative', 1.0, -1.0, 0.5, 0.5),
+      ('du negative', 1.0, 1.0, -0.5, 0.5),
+      ('dv negative', 1.0, 1.0, 0.5, -0.5),
+    ]) {
+      test('$name throws ArgumentError', () {
+        expect(
+          () => bsplineSurfaceSegments(
+            controlPoints: validPts,
+            rowsU: 2, colsV: 2, orderU: 2, orderV: 2,
+            gapU: gapU, gapV: gapV, du: du, dv: dv,
+          ),
+          throwsArgumentError,
+        );
+      });
+    }
+
+    for (final (name, gapU, gapV, du, dv) in [
+      ('gapU NaN', double.nan, 1.0, 0.5, 0.5),
+      ('gapV NaN', 1.0, double.nan, 0.5, 0.5),
+      ('du NaN', 1.0, 1.0, double.nan, 0.5),
+      ('dv NaN', 1.0, 1.0, 0.5, double.nan),
+      ('gapU infinity', double.infinity, 1.0, 0.5, 0.5),
+      ('gapV infinity', 1.0, double.infinity, 0.5, 0.5),
+      ('du infinity', 1.0, 1.0, double.infinity, 0.5),
+      ('dv infinity', 1.0, 1.0, 0.5, double.infinity),
+    ]) {
+      test('$name throws ArgumentError', () {
+        expect(
+          () => bsplineSurfaceSegments(
+            controlPoints: validPts,
+            rowsU: 2, colsV: 2, orderU: 2, orderV: 2,
+            gapU: gapU, gapV: gapV, du: du, dv: dv,
+          ),
+          throwsArgumentError,
+        );
+      });
+    }
+
+    test('non-finite control point throws ArgumentError', () {
+      expect(
+        () => bsplineSurfaceSegments(
+          controlPoints: [
+            (0, 0, 0), (double.nan, 0, 0),
+            (0, 0, 1), (1, 0, 1),
+          ],
+          rowsU: 2, colsV: 2, orderU: 2, orderV: 2,
+          gapU: 1, gapV: 1, du: 0.5, dv: 0.5,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => bsplineSurfaceSegments(
+          controlPoints: [
+            (0, 0, 0), (1, double.infinity, 0),
+            (0, 0, 1), (1, 0, 1),
+          ],
+          rowsU: 2, colsV: 2, orderU: 2, orderV: 2,
+          gapU: 1, gapV: 1, du: 0.5, dv: 0.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  // ── bsplineSurfaceControlGrid — invalid inputs ────────────────────────────
+
+  group('bsplineSurfaceControlGrid — invalid inputs', () {
+    test('controlPoints wrong length throws ArgumentError', () {
+      expect(
+        () => bsplineSurfaceControlGrid(
+          controlPoints: [(0, 0, 0), (1, 0, 0), (2, 0, 0)],
+          rowsU: 2,
+          colsV: 2,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
 }

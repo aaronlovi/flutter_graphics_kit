@@ -104,18 +104,10 @@ class _FractalDemoState extends State<FractalDemo> {
   // Projected quads for painting (back-to-front order).
   List<List<Offset>> _projectedQuads = [];
 
-  final _focusNode = FocusNode();
-
   @override
   void initState() {
     super.initState();
     _generateAndProject();
-  }
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
   }
 
   @override
@@ -198,10 +190,15 @@ class _FractalDemoState extends State<FractalDemo> {
     ),
   );
 
-  Widget _buildCanvas() => Focus(
-    focusNode: _focusNode,
-    autofocus: true,
-    onKeyEvent: _handleKeyEvent,
+  Widget _buildCanvas() => KeyInterceptor(
+    keys: {
+      ...KeyInterceptor.arrowKeys,
+      LogicalKeyboardKey.equal,
+      LogicalKeyboardKey.minus,
+      LogicalKeyboardKey.numpadAdd,
+      LogicalKeyboardKey.numpadSubtract,
+    },
+    onKey: _handleKey,
     child: GestureDetector(
       onPanUpdate: _handleDrag,
       child: CustomPaint(
@@ -221,13 +218,8 @@ class _FractalDemoState extends State<FractalDemo> {
   // Event handlers
   // ---------------------------------------------------------------------------
 
-  KeyEventResult _handleKeyEvent(FocusNode _, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-
-    var handled = true;
-    switch (event.logicalKey) {
+  void _handleKey(LogicalKeyboardKey key) {
+    switch (key) {
       case LogicalKeyboardKey.arrowLeft:
         _eyeTheta -= FractalDemo._keyRotateStep;
       case LogicalKeyboardKey.arrowRight:
@@ -240,16 +232,9 @@ class _FractalDemoState extends State<FractalDemo> {
         _eyeR += FractalDemo._keyZoomStep;
       case LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract:
         _eyeR -= FractalDemo._keyZoomStep;
-      default:
-        handled = false;
     }
-
-    if (handled) {
-      _projectGrid();
-      setState(() {});
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
+    _projectGrid();
+    setState(() {});
   }
 
   void _handleDrag(DragUpdateDetails details) {

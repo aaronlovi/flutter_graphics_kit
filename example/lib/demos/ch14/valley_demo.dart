@@ -108,18 +108,10 @@ class _ValleyDemoState extends State<ValleyDemo> {
   // Stored as a 2D array [numX][numZ].
   List<List<(double, double, double)>>? _grid;
 
-  final _focusNode = FocusNode();
-
   @override
   void initState() {
     super.initState();
     _generateTerrain();
-  }
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
   }
 
   @override
@@ -190,10 +182,15 @@ class _ValleyDemoState extends State<ValleyDemo> {
   // Canvas
   // ---------------------------------------------------------------------------
 
-  Widget _buildCanvas() => KeyboardListener(
-    focusNode: _focusNode,
-    autofocus: true,
-    onKeyEvent: _handleKeyEvent,
+  Widget _buildCanvas() => KeyInterceptor(
+    keys: {
+      ...KeyInterceptor.arrowKeys,
+      LogicalKeyboardKey.equal,
+      LogicalKeyboardKey.add,
+      LogicalKeyboardKey.minus,
+      LogicalKeyboardKey.numpadSubtract,
+    },
+    onKey: _handleKey,
     child: GestureDetector(
       onPanUpdate: _handleDrag,
       child: ClipRect(
@@ -475,25 +472,23 @@ class _ValleyDemoState extends State<ValleyDemo> {
   // Input handling
   // ---------------------------------------------------------------------------
 
-  void _handleKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
-
-    switch (event.logicalKey) {
-      case LogicalKeyboardKey.arrowLeft:
-        setState(() => _eyeTheta -= ValleyDemo._keyRotateStep);
-      case LogicalKeyboardKey.arrowRight:
-        setState(() => _eyeTheta += ValleyDemo._keyRotateStep);
-      case LogicalKeyboardKey.arrowUp:
-        setState(() => _eyePhi -= ValleyDemo._keyRotateStep);
-      case LogicalKeyboardKey.arrowDown:
-        setState(() => _eyePhi += ValleyDemo._keyRotateStep);
-      case LogicalKeyboardKey.equal || LogicalKeyboardKey.add:
-        setState(() => _eyeR += ValleyDemo._zoomStep);
-      case LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract:
-        setState(() => _eyeR -= ValleyDemo._zoomStep);
-      default:
-        return;
-    }
+  void _handleKey(LogicalKeyboardKey key) {
+    setState(() {
+      switch (key) {
+        case LogicalKeyboardKey.arrowLeft:
+          _eyeTheta -= ValleyDemo._keyRotateStep;
+        case LogicalKeyboardKey.arrowRight:
+          _eyeTheta += ValleyDemo._keyRotateStep;
+        case LogicalKeyboardKey.arrowUp:
+          _eyePhi -= ValleyDemo._keyRotateStep;
+        case LogicalKeyboardKey.arrowDown:
+          _eyePhi += ValleyDemo._keyRotateStep;
+        case LogicalKeyboardKey.equal || LogicalKeyboardKey.add:
+          _eyeR += ValleyDemo._zoomStep;
+        case LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract:
+          _eyeR -= ValleyDemo._zoomStep;
+      }
+    });
   }
 
   void _handleDrag(DragUpdateDetails details) {
