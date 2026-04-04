@@ -107,6 +107,20 @@ import 'ch11/least_sq2_demo.dart';
 import 'ch11/least_sq3_demo.dart';
 import 'ch11/spiral_demo.dart';
 import 'ch11/spiral2_demo.dart';
+import 'ch12/aspect_demo.dart';
+import 'ch12/distort_demo.dart';
+import 'ch12/hexes1_demo.dart';
+import 'ch12/hexes2_demo.dart';
+import 'ch12/panview1_demo.dart';
+import 'ch12/panview2_demo.dart';
+import 'ch12/refl_at_demo.dart';
+import 'ch12/rot_at_demo.dart';
+import 'ch12/rot_rect_demo.dart';
+import 'ch12/scale_at_demo.dart';
+import 'ch12/show_2d_demo.dart';
+import 'ch12/styles_2d_demo.dart';
+import 'ch12/vb_draw_demo.dart';
+import 'ch12/viewport_demo.dart';
 
 class Demo {
   final String title;
@@ -714,6 +728,81 @@ final List<DemoChapter> chapters = [
         title: 'Spiral (Scaled)',
         subtitle: 'Scaled and rotated parametric spiral with auto-fit',
         builder: (_) => const Spiral2Demo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Chapter 12: 2D Transformations',
+    demos: [
+      Demo(
+        title: 'Aspect Ratio',
+        subtitle: 'Rubber-band rectangles constrained to a configurable aspect ratio',
+        builder: (_) => const AspectDemo(),
+      ),
+      Demo(
+        title: 'Distort',
+        subtitle: 'Grid distortion with wave, twist, and fish-eye transforms',
+        builder: (_) => const DistortDemo(),
+      ),
+      Demo(
+        title: 'Hexagonal Grid',
+        subtitle: 'Pan and zoom over 2500 hexagons with tap-to-highlight',
+        builder: (_) => const Hexes1Demo(),
+      ),
+      Demo(
+        title: 'Hexagonal Grid (Quadtree)',
+        subtitle: 'Quadtree-accelerated hexagon rendering with spatial culling',
+        builder: (_) => const Hexes2Demo(),
+      ),
+      Demo(
+        title: 'Pan & View',
+        subtitle: 'Pannable zoomable viewport with smiley face and grid overlay',
+        builder: (_) => const Panview1Demo(),
+      ),
+      Demo(
+        title: 'Pan & View (Rubber Band)',
+        subtitle: 'Pan/zoom with rubber-band selection and scroll bars',
+        builder: (_) => const Panview2Demo(),
+      ),
+      Demo(
+        title: 'Reflect At',
+        subtitle: 'Reflect a shape across an arbitrary line',
+        builder: (_) => const ReflAtDemo(),
+      ),
+      Demo(
+        title: 'Rotate At',
+        subtitle: 'Rotate a shape around an arbitrary point with angle slider',
+        builder: (_) => const RotAtDemo(),
+      ),
+      Demo(
+        title: 'Rotated Rectangles',
+        subtitle: 'Rubber-band rectangles drawn at a configurable rotation angle',
+        builder: (_) => const RotRectDemo(),
+      ),
+      Demo(
+        title: 'Scale At',
+        subtitle: 'Scale a shape around its centre point with preset magnifications',
+        builder: (_) => const ScaleAtDemo(),
+      ),
+      Demo(
+        title: 'Show 2D',
+        subtitle: 'Scene graph viewer parsing VB6 2D object format with fill patterns',
+        builder: (_) => const Show2dDemo(),
+      ),
+      Demo(
+        title: 'Styles 2D',
+        subtitle: 'Interactive drawing with stroke, fill, undo/redo, and shape tools',
+        builder: (_) => const Styles2dDemo(),
+      ),
+      Demo(
+        title: 'VB Draw',
+        subtitle: 'Full vector drawing app with selection, z-ordering, and undo/redo',
+        builder: (_) => const VbDrawDemo(),
+      ),
+      Demo(
+        title: 'Viewport',
+        subtitle: 'World-to-viewport coordinate mapping with adjustable scale',
+        builder: (_) => const ViewportDemo(),
       ),
     ],
   ),
