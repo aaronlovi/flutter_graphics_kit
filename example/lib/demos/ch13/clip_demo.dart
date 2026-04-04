@@ -62,7 +62,7 @@ class _ClipDemoState extends State<ClipDemo> {
 
   final FocusNode _focusNode = FocusNode();
 
-  late final List<_Segment3D> _segments;
+  late final List<Segment3D> _segments;
 
   @override
   void initState() {
@@ -163,8 +163,8 @@ class _ClipDemoState extends State<ClipDemo> {
   // --------------- 3D data ---------------
 
   /// Creates the eight cubes' edge segments in world coordinates.
-  List<_Segment3D> _createSegments() {
-    final segs = <_Segment3D>[];
+  List<Segment3D> _createSegments() {
+    final segs = <Segment3D>[];
     const w = ClipDemo._cubeHalfWidth;
     for (var x = -ClipDemo._cubeOffset;
         x <= ClipDemo._cubeOffset;
@@ -183,7 +183,7 @@ class _ClipDemoState extends State<ClipDemo> {
   }
 
   void _addCubeEdges(
-    List<_Segment3D> segs,
+    List<Segment3D> segs,
     double cx,
     double cy,
     double cz,
@@ -193,7 +193,7 @@ class _ClipDemoState extends State<ClipDemo> {
       double x1, double y1, double z1,
       double x2, double y2, double z2,
     ) {
-      segs.add(_Segment3D(x1, y1, z1, x2, y2, z2));
+      segs.add(Segment3D(x1, y1, z1, x2, y2, z2));
     }
 
     // Four edges on the -X face
@@ -233,7 +233,7 @@ class _ClipDemoState extends State<ClipDemo> {
     ];
   }
 
-  _ProjectedSegment _projectOne(_Segment3D s, Matrix4x4 mat) {
+  _ProjectedSegment _projectOne(Segment3D s, Matrix4x4 mat) {
     final (x1, y1, z1) = _applyWithRawZ(s.x1, s.y1, s.z1, mat);
     final (x2, y2, z2) = _applyWithRawZ(s.x2, s.y2, s.z2, mat);
     return _ProjectedSegment(x1, y1, z1, x2, y2, z2);
@@ -257,11 +257,6 @@ class _ClipDemoState extends State<ClipDemo> {
 }
 
 // --------------- data classes ---------------
-
-class _Segment3D {
-  final double x1, y1, z1, x2, y2, z2;
-  const _Segment3D(this.x1, this.y1, this.z1, this.x2, this.y2, this.z2);
-}
 
 class _ProjectedSegment {
   final double x1, y1, z1, x2, y2, z2;

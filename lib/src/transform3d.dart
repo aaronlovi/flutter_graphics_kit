@@ -552,3 +552,72 @@ class Matrix4x4 {
     return buf.toString();
   }
 }
+
+// ---------------------------------------------------------------------------
+// 3D / 2D line-segment data classes
+// ---------------------------------------------------------------------------
+
+/// An immutable 3D line segment defined by two endpoints.
+///
+/// Used to represent wireframe edges before projection. The six fields
+/// [x1], [y1], [z1], [x2], [y2], [z2] define the start and end points.
+class Segment3D {
+  /// X coordinate of the start point.
+  final double x1;
+
+  /// Y coordinate of the start point.
+  final double y1;
+
+  /// Z coordinate of the start point.
+  final double z1;
+
+  /// X coordinate of the end point.
+  final double x2;
+
+  /// Y coordinate of the end point.
+  final double y2;
+
+  /// Z coordinate of the end point.
+  final double z2;
+
+  /// Creates a 3D line segment from ([x1], [y1], [z1]) to ([x2], [y2], [z2]).
+  const Segment3D(this.x1, this.y1, this.z1, this.x2, this.y2, this.z2);
+}
+
+/// An immutable 2D line segment defined by two endpoints.
+///
+/// Typically produced by projecting a [Segment3D] through a [Matrix4x4].
+class Segment2D {
+  /// X coordinate of the start point.
+  final double x1;
+
+  /// Y coordinate of the start point.
+  final double y1;
+
+  /// X coordinate of the end point.
+  final double x2;
+
+  /// Y coordinate of the end point.
+  final double y2;
+
+  /// Creates a 2D line segment from ([x1], [y1]) to ([x2], [y2]).
+  const Segment2D(this.x1, this.y1, this.x2, this.y2);
+}
+
+// ---------------------------------------------------------------------------
+// Projection helper
+// ---------------------------------------------------------------------------
+
+/// Projects a list of 3D segments to 2D using [matrix].
+///
+/// Each endpoint is transformed via [Matrix4x4.apply], which performs the
+/// perspective divide and returns the projected (x, y) coordinates.
+List<Segment2D> projectSegments(
+  List<Segment3D> segments,
+  Matrix4x4 matrix,
+) =>
+    segments.map((s) {
+      final (x1, y1) = matrix.apply(s.x1, s.y1, s.z1);
+      final (x2, y2) = matrix.apply(s.x2, s.y2, s.z2);
+      return Segment2D(x1, y1, x2, y2);
+    }).toList();
