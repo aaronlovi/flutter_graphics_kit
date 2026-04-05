@@ -530,7 +530,11 @@ class _PhongDemoState extends State<PhongDemo> {
       material: _material,
       ambientIntensity: PhongDemo._ambientLight,
     );
-    return (color.r.toInt(), color.g.toInt(), color.b.toInt());
+    return (
+      (color.r * 255).round().clamp(0, 255),
+      (color.g * 255).round().clamp(0, 255),
+      (color.b * 255).round().clamp(0, 255),
+    );
   }
 
   Material get _material => Material(
