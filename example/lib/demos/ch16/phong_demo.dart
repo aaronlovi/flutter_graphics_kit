@@ -502,10 +502,11 @@ class _PhongDemoState extends State<PhongDemo> {
     final c = dx * cy - dy * cx;
 
     final det = b * b - 4 * a * c;
-    if (det < 0 || b.abs() <= PhongDemo._stEpsilon) return null;
+    if (det < 0) return null;
 
     double t;
     if (a.abs() < PhongDemo._stEpsilon) {
+      if (b.abs() < PhongDemo._stEpsilon) return null;
       t = -c / b;
     } else {
       t = (-b - sqrt(det)) / (2 * a);

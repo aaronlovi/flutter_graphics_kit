@@ -354,6 +354,7 @@ class _ShowFramesDemoState extends State<ShowFramesDemo> {
         highlightOffset,
         radius * ShowFramesDemo._gradientRadiusFactor,
         [ShowFramesDemo._highlightColor, baseColor, baseColor.withAlpha(ShowFramesDemo._sphereEdgeAlpha)],
+        [0.0, 0.5, 1.0],
       );
     canvas.drawCircle(Offset(x, y), radius, spherePaint);
   }
