@@ -66,10 +66,6 @@ class PhongDemo extends StatefulWidget {
   static const _specKDivisions = 40;
   static const _specNDivisions = 199;
 
-  // --- PointsToST thresholds ---
-  static const _stEpsilon = 0.001;
-  static const _stTolerance = 0.00001;
-
   @override
   State<PhongDemo> createState() => _PhongDemoState();
 }
@@ -265,6 +261,14 @@ class _PhongDemoState extends State<PhongDemo> {
     final size = PhongDemo._renderSize;
     final pixels = Uint8List(size * size * 4);
 
+    // Fill with dark background so we can see what's rendered.
+    for (var i = 0; i < pixels.length; i += 4) {
+      pixels[i] = 20;
+      pixels[i + 1] = 20;
+      pixels[i + 2] = 30;
+      pixels[i + 3] = 255;
+    }
+
     // Camera in Cartesian coordinates.
     const eyeR = PhongDemo._defaultEyeR;
     const eyeTheta = PhongDemo._defaultEyeTheta;
@@ -424,115 +428,85 @@ class _PhongDemoState extends State<PhongDemo> {
 
     for (var py = minY; py <= maxY; py++) {
       for (var px = minX; px <= maxX; px++) {
-        // Find (s, t) parameters for this pixel in the quad.
-        // The VB6 code maps: pt3->pt2 along s=0..1, pt4->pt1 along s=0..1
-        // with t interpolating between those edges.
-        final st = _pointToST(
-          px.toDouble(), py.toDouble(),
-          tx3, ty3, tx2, ty2, tx4, ty4, tx1, ty1,
-        );
-        if (st == null) continue;
-        final (s, t) = st;
+        final pxD = px.toDouble();
+        final pyD = py.toDouble();
 
-        // Interpolate normal.
-        var nx = _bilinear(s, t, face.nx3, face.nx2, face.nx4, face.nx1);
-        var ny = _bilinear(s, t, face.ny3, face.ny2, face.ny4, face.ny1);
-        var nz = _bilinear(s, t, face.nz3, face.nz2, face.nz4, face.nz1);
-        final nLen = sqrt(nx * nx + ny * ny + nz * nz);
-        if (nLen == 0) continue;
-        nx /= nLen;
-        ny /= nLen;
-        nz /= nLen;
+        // Try triangle 1: vertices 1-2-3
+        var bary = _barycentric(pxD, pyD, tx1, ty1, tx2, ty2, tx3, ty3);
+        if (bary != null) {
+          final (u, v, w) = bary;
+          final nx = face.nx1 * u + face.nx2 * v + face.nx3 * w;
+          final ny = face.ny1 * u + face.ny2 * v + face.ny3 * w;
+          final nz = face.nz1 * u + face.nz2 * v + face.nz3 * w;
+          final nLen = sqrt(nx * nx + ny * ny + nz * nz);
+          if (nLen == 0) continue;
+          final ptx = face.x1 * u + face.x2 * v + face.x3 * w;
+          final pty = face.y1 * u + face.y2 * v + face.y3 * w;
+          final ptz = face.z1 * u + face.z2 * v + face.z3 * w;
+          final (r, g, b) = _phongColor(
+            ptx, pty, ptz, nx / nLen, ny / nLen, nz / nLen,
+            lights, eyeX, eyeY, eyeZ,
+          );
+          final idx = (py * size + px) * 4;
+          pixels[idx] = r;
+          pixels[idx + 1] = g;
+          pixels[idx + 2] = b;
+          pixels[idx + 3] = 255;
+          continue;
+        }
 
-        // Interpolate world position.
-        final ptx = _bilinear(s, t, face.x3, face.x2, face.x4, face.x1);
-        final pty = _bilinear(s, t, face.y3, face.y2, face.y4, face.y1);
-        final ptz = _bilinear(s, t, face.z3, face.z2, face.z4, face.z1);
-
-        // Phong lighting.
-        final (r, g, b) =
-            _phongColor(ptx, pty, ptz, nx, ny, nz, lights, eyeX, eyeY, eyeZ);
-
-        final idx = (py * size + px) * 4;
-        pixels[idx] = r;
-        pixels[idx + 1] = g;
-        pixels[idx + 2] = b;
-        pixels[idx + 3] = 255;
+        // Try triangle 2: vertices 1-3-4
+        bary = _barycentric(pxD, pyD, tx1, ty1, tx3, ty3, tx4, ty4);
+        if (bary != null) {
+          final (u, v, w) = bary;
+          final nx = face.nx1 * u + face.nx3 * v + face.nx4 * w;
+          final ny = face.ny1 * u + face.ny3 * v + face.ny4 * w;
+          final nz = face.nz1 * u + face.nz3 * v + face.nz4 * w;
+          final nLen = sqrt(nx * nx + ny * ny + nz * nz);
+          if (nLen == 0) continue;
+          final ptx = face.x1 * u + face.x3 * v + face.x4 * w;
+          final pty = face.y1 * u + face.y3 * v + face.y4 * w;
+          final ptz = face.z1 * u + face.z3 * v + face.z4 * w;
+          final (r, g, b) = _phongColor(
+            ptx, pty, ptz, nx / nLen, ny / nLen, nz / nLen,
+            lights, eyeX, eyeY, eyeZ,
+          );
+          final idx = (py * size + px) * 4;
+          pixels[idx] = r;
+          pixels[idx + 1] = g;
+          pixels[idx + 2] = b;
+          pixels[idx + 3] = 255;
+        }
       }
     }
   }
 
-  /// Bilinear interpolation: s goes from v1->v3, t goes from v1->v2.
-  static double _bilinear(
-          double s, double t, double v1, double v2, double v3, double v4) {
-    final va = v1 + t * (v2 - v1);
-    final vb = v3 + t * (v4 - v3);
-    return va + s * (vb - va);
-  }
-
-  /// Finds bilinear (s, t) coordinates for point (px, py) inside the quad
-  /// defined by (x1,y1)..(x4,y4). Returns null if outside.
-  ///
-  /// Port of VB6 PointsToST.
-  static (double, double)? _pointToST(
-    double px,
-    double py,
-    double x1,
-    double y1,
-    double x2,
-    double y2,
-    double x3,
-    double y3,
-    double x4,
-    double y4,
+  /// Returns barycentric coordinates (u, v, w) if point (px, py) is inside
+  /// triangle (ax,ay)-(bx,by)-(cx,cy), or null if outside.
+  static (double, double, double)? _barycentric(
+    double px, double py,
+    double ax, double ay, double bx, double by, double cx, double cy,
   ) {
-    final ax = x2 - x1;
-    final ay = y2 - y1;
-    final bx = x4 - x3;
-    final by = y4 - y3;
-    final cx = x3 - x1;
-    final cy = y3 - y1;
-    final dx = px - x1;
-    final dy = py - y1;
-    final ex = bx - ax;
-    final ey = by - ay;
+    final v0x = cx - ax, v0y = cy - ay;
+    final v1x = bx - ax, v1y = by - ay;
+    final v2x = px - ax, v2y = py - ay;
 
-    final a = -ax * ey + ay * ex;
-    final b = ey * dx - dy * ex + ay * cx - ax * cy;
-    final c = dx * cy - dy * cx;
+    final dot00 = v0x * v0x + v0y * v0y;
+    final dot01 = v0x * v1x + v0y * v1y;
+    final dot02 = v0x * v2x + v0y * v2y;
+    final dot11 = v1x * v1x + v1y * v1y;
+    final dot12 = v1x * v2x + v1y * v2y;
 
-    final det = b * b - 4 * a * c;
-    if (det < 0) return null;
+    final inv = dot00 * dot11 - dot01 * dot01;
+    if (inv.abs() < 1e-10) return null;
+    final invDenom = 1.0 / inv;
 
-    double t;
-    if (a.abs() < PhongDemo._stEpsilon) {
-      if (b.abs() < PhongDemo._stEpsilon) return null;
-      t = -c / b;
-    } else {
-      t = (-b - sqrt(det)) / (2 * a);
-    }
+    final w = (dot11 * dot02 - dot01 * dot12) * invDenom;
+    final v = (dot00 * dot12 - dot01 * dot02) * invDenom;
+    final u = 1.0 - v - w;
 
-    double s;
-    var denom = cx + ex * t;
-    if (denom.abs() > PhongDemo._stEpsilon) {
-      s = (dx - ax * t) / denom;
-    } else {
-      denom = cy + ey * t;
-      if (denom.abs() > PhongDemo._stEpsilon) {
-        s = (dy - ay * t) / denom;
-      } else {
-        return null;
-      }
-    }
-
-    if (t < -PhongDemo._stTolerance ||
-        t > 1 + PhongDemo._stTolerance ||
-        s < -PhongDemo._stTolerance ||
-        s > 1 + PhongDemo._stTolerance) {
-      return null;
-    }
-
-    return (s, t);
+    if (u < -0.001 || v < -0.001 || w < -0.001) return null;
+    return (u, v, w);
   }
 
   /// Computes Phong illumination colour at a surface point.
