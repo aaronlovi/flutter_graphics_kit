@@ -5,15 +5,52 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 /// Extracts the integer red channel [0, 255] from a [Color].
-int _red(Color c) => (c.r * 255.0).round().clamp(0, 255);
+int _red(Color c) => colorToRgb(c).$1;
 
 /// Extracts the integer green channel [0, 255] from a [Color].
-int _green(Color c) => (c.g * 255.0).round().clamp(0, 255);
+int _green(Color c) => colorToRgb(c).$2;
 
 /// Extracts the integer blue channel [0, 255] from a [Color].
-int _blue(Color c) => (c.b * 255.0).round().clamp(0, 255);
+int _blue(Color c) => colorToRgb(c).$3;
 
 void main() {
+  group('colorToRgb', () {
+    test('extracts opaque white', () {
+      final (r, g, b) = colorToRgb(const Color(0xFFFFFFFF));
+      expect(r, 255);
+      expect(g, 255);
+      expect(b, 255);
+    });
+
+    test('extracts opaque black', () {
+      final (r, g, b) = colorToRgb(const Color(0xFF000000));
+      expect(r, 0);
+      expect(g, 0);
+      expect(b, 0);
+    });
+
+    test('extracts specific channels', () {
+      final (r, g, b) = colorToRgb(const Color(0xFFFF8040));
+      expect(r, 255);
+      expect(g, 128);
+      expect(b, 64);
+    });
+
+    test('handles mid-grey', () {
+      final (r, g, b) = colorToRgb(const Color(0xFF808080));
+      expect(r, 128);
+      expect(g, 128);
+      expect(b, 128);
+    });
+
+    test('ignores alpha channel', () {
+      final (r1, g1, b1) = colorToRgb(const Color(0x00FF0000));
+      final (r2, g2, b2) = colorToRgb(const Color(0xFFFF0000));
+      expect(r1, r2);
+      expect(g1, g2);
+      expect(b1, b2);
+    });
+  });
   // ── computeDiffuseLighting ────────────────────────────────────────────────
 
   group('computeDiffuseLighting', () {

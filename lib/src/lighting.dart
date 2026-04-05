@@ -265,6 +265,24 @@ Color computeDiffuseLighting({
   );
 }
 
+/// Extracts 0–255 integer RGB components from a [Color].
+///
+/// This avoids the common pitfall of using [Color.r] / [Color.g] / [Color.b]
+/// which return `double` values in [0.0, 1.0] in modern Flutter, not 0–255
+/// integers. Using `.toInt()` on those doubles silently truncates to 0.
+///
+/// ```dart
+/// final (r, g, b) = colorToRgb(myColor);
+/// pixels[i] = r;
+/// pixels[i + 1] = g;
+/// pixels[i + 2] = b;
+/// ```
+(int, int, int) colorToRgb(Color color) => (
+      (color.r * 255).round().clamp(0, 255),
+      (color.g * 255).round().clamp(0, 255),
+      (color.b * 255).round().clamp(0, 255),
+    );
+
 /// Computes the reflection of an incident vector about a surface normal.
 ///
 ///   R = 2(N . I)N - I

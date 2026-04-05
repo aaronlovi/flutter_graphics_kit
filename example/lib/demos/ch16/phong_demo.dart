@@ -522,19 +522,14 @@ class _PhongDemoState extends State<PhongDemo> {
     double eyeY,
     double eyeZ,
   ) {
-    final color = computePhongLighting(
+    return colorToRgb(computePhongLighting(
       point: Vec3(hitX, hitY, hitZ),
       normal: Vec3(nx, ny, nz),
       eye: Vec3(eyeX, eyeY, eyeZ),
       lights: lights,
       material: _material,
       ambientIntensity: PhongDemo._ambientLight,
-    );
-    return (
-      (color.r * 255).round().clamp(0, 255),
-      (color.g * 255).round().clamp(0, 255),
-      (color.b * 255).round().clamp(0, 255),
-    );
+    ));
   }
 
   Material get _material => Material(
