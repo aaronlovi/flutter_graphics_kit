@@ -36,6 +36,7 @@ flutter run -d chrome              # Run on web
 - **3D rendering**: `lighting.dart` (Phong illumination — LightSource, Material, diffuse + specular + ambient), `ray_tracing.dart` (Ray, sphere/plane intersection, Snell's law refraction)
 - **4D transforms**: `transform4d.dart` (Matrix5x5 — 4D rotations, perspective, Segment4D, projectSegments4D), `hypercube.dart` (tesseract vertices/edges)
 - **Spatial**: `quadtree.dart` (generic QuadTree with SpatialObject interface), `world_viewport.dart` (WorldViewport, clampWorldRect, fitWorldRectToAspect)
+- **Animation**: `animation_scheduler.dart` (AnimationSegment, AnimationScheduler — sequential animation orchestration with lag compensation, flush/dispose lifecycle, injectable Clock for testability)
 - **Utilities**: `range_mapper.dart` (linear range mapping with invert), `key_interceptor.dart` (keyboard event interception widget), `primitives.dart` also includes distancePointToSegment2D, isInsidePolygon, lerpAngle, starPolygonPath
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
