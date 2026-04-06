@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'toolkit/animation_scheduler_demo.dart';
+import 'toolkit/animation_widgets_demo.dart';
+import 'toolkit/widget_utils_demo.dart';
 import 'ch1/bar_chart_demo.dart';
 import 'ch1/color_scheme_demo.dart';
 import 'ch1/ellipses_demo.dart';
@@ -1138,6 +1141,26 @@ final List<DemoChapter> chapters = [
         title: 'Platonic Solids',
         subtitle: 'Five Platonic solids with edge-length and vertex-distance verification',
         builder: (_) => const SolidsDemo(),
+      ),
+    ],
+  ),
+  DemoChapter(
+    title: 'Toolkit',
+    demos: [
+      Demo(
+        title: 'Animation Widgets',
+        subtitle: 'FadingSwitcher, SlidingUnveiler, IlluminatingUnveiler, Blender',
+        builder: (_) => const AnimationWidgetsDemo(),
+      ),
+      Demo(
+        title: 'Animation Scheduler',
+        subtitle: 'Sequential segments with run, flush, and dispose control',
+        builder: (_) => const AnimationSchedulerDemo(),
+      ),
+      Demo(
+        title: 'Widget Utils',
+        subtitle: 'zeroWidget, maybeWrapInInkWell, maybeColorFilter',
+        builder: (_) => const WidgetUtilsDemo(),
       ),
     ],
   ),
