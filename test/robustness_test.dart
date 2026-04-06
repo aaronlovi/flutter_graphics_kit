@@ -1394,4 +1394,37 @@ void main() {
       });
     }
   });
+
+  // ── AnimationSegment / AnimationScheduler ───────────────────────────────
+
+  group('AnimationSegment — invalid inputs', () {
+    for (final (desc, name, duration) in [
+      ('empty name', '', const Duration(milliseconds: 100)),
+      ('negative duration', 'test', const Duration(milliseconds: -1)),
+    ]) {
+      testWidgets('$desc throws ArgumentError', (tester) async {
+        expect(
+          () => AnimationSegment(name, duration, tester),
+          throwsArgumentError,
+        );
+      });
+    }
+  });
+
+  group('AnimationScheduler — invalid inputs', () {
+    for (final (desc, name, duration) in [
+      ('empty name', '', const Duration(milliseconds: 100)),
+      ('negative duration', 'test', const Duration(milliseconds: -1)),
+    ]) {
+      testWidgets('addSegment with $desc throws ArgumentError',
+          (tester) async {
+        final scheduler = AnimationScheduler(tester);
+        expect(
+          () => scheduler.addSegment(duration, name),
+          throwsArgumentError,
+        );
+        scheduler.dispose();
+      });
+    }
+  });
 }

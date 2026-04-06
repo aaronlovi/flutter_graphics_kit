@@ -1,5 +1,6 @@
 library;
 
+export 'src/animation_scheduler.dart';
 export 'src/bezier.dart';
 export 'src/bezier_surface.dart';
 export 'src/bspline.dart';
