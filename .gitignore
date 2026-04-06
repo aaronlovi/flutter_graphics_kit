@@ -39,3 +39,6 @@ test/golden/curve_text_output.png
 
 # VB6 reference code (not part of the package)
 /vb_reference/
+
+# Flutter reference code (not part of the package)
+/flutter_reference/
