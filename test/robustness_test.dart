@@ -1427,4 +1427,37 @@ void main() {
       });
     }
   });
+
+  // ── equalsWithinTolerance / bankersRound — invalid tolerance ──────────────
+
+  group('equalsWithinTolerance — invalid tolerance', () {
+    for (final (desc, tolerance) in [
+      ('negative', -0.1),
+      ('NaN', double.nan),
+      ('infinity', double.infinity),
+      ('negative infinity', double.negativeInfinity),
+    ]) {
+      test('$desc tolerance throws ArgumentError', () {
+        expect(
+          () => 1.0.equalsWithinTolerance(1.0, tolerance: tolerance),
+          throwsArgumentError,
+        );
+      });
+    }
+  });
+
+  group('bankersRound — invalid tolerance', () {
+    for (final (desc, tolerance) in [
+      ('negative', -0.1),
+      ('NaN', double.nan),
+      ('infinity', double.infinity),
+    ]) {
+      test('$desc tolerance throws ArgumentError', () {
+        expect(
+          () => 1.5.bankersRound(tolerance: tolerance),
+          throwsArgumentError,
+        );
+      });
+    }
+  });
 }

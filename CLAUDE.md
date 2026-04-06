@@ -36,8 +36,9 @@ flutter run -d chrome              # Run on web
 - **3D rendering**: `lighting.dart` (Phong illumination — LightSource, Material, diffuse + specular + ambient), `ray_tracing.dart` (Ray, sphere/plane intersection, Snell's law refraction)
 - **4D transforms**: `transform4d.dart` (Matrix5x5 — 4D rotations, perspective, Segment4D, projectSegments4D), `hypercube.dart` (tesseract vertices/edges)
 - **Spatial**: `quadtree.dart` (generic QuadTree with SpatialObject interface), `world_viewport.dart` (WorldViewport, clampWorldRect, fitWorldRectToAspect)
-- **Animation**: `animation_scheduler.dart` (AnimationSegment, AnimationScheduler — sequential animation orchestration with lag compensation, flush/dispose lifecycle, injectable Clock for testability)
-- **Utilities**: `range_mapper.dart` (linear range mapping with invert), `key_interceptor.dart` (keyboard event interception widget), `primitives.dart` also includes distancePointToSegment2D, isInsidePolygon, lerpAngle, starPolygonPath
+- **Animation**: `animation_scheduler.dart` (AnimationSegment, AnimationScheduler — sequential animation orchestration with lag compensation, flush/dispose lifecycle, injectable Clock for testability), `animation_widgets.dart` (FadingSwitcher, SlidingUnveiler, IlluminatingUnveiler, OffsetTween, Blender/BlendingRender)
+- **Widgets**: `widget_utils.dart` (zeroWidget sentinel, maybeWrapInInkWell, maybeColorFilter, Color.toColorFilter, WidgetStateMixin)
+- **Utilities**: `range_mapper.dart` (linear range mapping with invert), `key_interceptor.dart` (keyboard event interception widget), `numeric_utils.dart` (equalsWithinTolerance, bankersRound, roundToZero, hasBit/hasBits), `enum_utils.dart` (FlagEnum mixin, enum comparison operators, bitmask combination), `duration_utils.dart` (Duration division/humanize, Iterable min/max/sum/range, minDuration/maxDuration), `result.dart` (Result<T> success/failure type), `primitives.dart` also includes distancePointToSegment2D, isInsidePolygon, lerpAngle, starPolygonPath
 
 **Example app** (`example/`): Runnable Flutter app that depends on the library via `path: ../`. Uses a demo registry pattern for hierarchical navigation:
 

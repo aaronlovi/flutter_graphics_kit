@@ -27,6 +27,8 @@ ray tracing, and more.
   - [3D Rendering](#3d-rendering)
   - [4D Transforms](#4d-transforms)
   - [Spatial Indexing](#spatial-indexing)
+  - [Animation](#animation)
+  - [Widgets](#widgets)
   - [Utilities](#utilities)
 - [Usage Examples](#usage-examples)
 - [Demo App](#demo-app)
@@ -233,9 +235,37 @@ Efficient spatial queries for 2D scenes.
 | `QuadTree` | Region quadtree with point queries, region queries, and boundary visualization |
 | `SpatialObject` | Interface for objects stored in a `QuadTree` |
 
+### Animation
+
+Sequential animation orchestration and reusable transition widgets.
+
+| API | Description |
+|-----|-------------|
+| `AnimationScheduler` | Sequential segment orchestrator with lag compensation, flush, and dispose |
+| `AnimationSegment` | Single animation unit with start/finish lifecycle callbacks |
+| `Clock` | Injectable `DateTime Function()` typedef for testable timing |
+| `FadingSwitcher` | `AnimatedSwitcher` with fade transition |
+| `SlidingUnveiler` | `AnimatedSwitcher` with slide + fade and pre-defined trajectories |
+| `IlluminatingUnveiler` | `AnimatedSwitcher` with three-stage opacity sequence |
+| `OffsetTween` | `Tween<Offset>` with independent dx/dy begin/end control |
+| `Blender` / `BlendingRender` | Widget that composites its child with a `BlendMode` via `saveLayer` |
+
+### Widgets
+
+General-purpose widget helpers and conditional wrappers.
+
+| API | Description |
+|-----|-------------|
+| `zeroWidget` | Constant zero-size sentinel widget (`SizedBox.shrink`) |
+| `Widget.isZero` / `isNotZero` | Test whether a widget is the `zeroWidget` sentinel |
+| `Widget.maybeWrapInInkWell` | Conditionally wrap in `InkWell` only if gesture callbacks are provided |
+| `Widget.maybeColorFilter` | Conditionally wrap in `ColorFiltered` only if colour has opacity |
+| `Color.toColorFilter` | Create a `ColorFilter` from a colour with a given `BlendMode` |
+| `WidgetStateMixin` | Mixin providing `stateChanged()` that only calls `setState` when mounted |
+
 ### Utilities
 
-Coordinate mapping, input handling, and 2D primitives.
+Coordinate mapping, input handling, numeric helpers, and 2D primitives.
 
 | API | Description |
 |-----|-------------|
@@ -244,6 +274,17 @@ Coordinate mapping, input handling, and 2D primitives.
 | `fitWorldRectToAspect` | Adjust world rect to match screen aspect ratio |
 | `RangeMapper` | Linear interpolation between arbitrary numeric ranges |
 | `KeyInterceptor` | Widget that intercepts keyboard events to prevent focus traversal |
+| `double.equalsWithinTolerance` | Fuzzy floating-point comparison within a configurable tolerance |
+| `double.bankersRound` | Banker's rounding (round half to even) |
+| `double.roundToZero` | Round towards zero (truncate) |
+| `int.hasBit` / `hasBits` | Bitwise flag testing on individual bits or masks |
+| `FlagEnum` | Mixin that assigns each enum value a unique power-of-two bitmask |
+| `EnumComparisonExtensions` | `<`, `>`, `<=`, `>=` operators based on enum declaration order |
+| `int.hasFlag` / `hasFlags` | Test and filter `FlagEnum` flags on an int bitmask |
+| `Duration / Duration` | Duration ratio as a double |
+| `Duration.humanize` | Format a duration as human-readable text (e.g. `"5 min 30 sec"`) |
+| `DurationIterableExtensions` | `min`, `max`, `range`, `sum` on `Iterable<Duration>` |
+| `Result<T>` | Generic success/failure result type with `isSuccess`, `value`, `error` |
 | `regularPolygonPath` | Regular polygon `Path` (triangle, hexagon, etc.) |
 | `reflectPointAcrossLine` | Reflect a 2D point across a line |
 | `rotatePointAround` | Rotate a 2D point around a pivot |
@@ -320,7 +361,7 @@ processed = applyKernel(
 The `example/` directory contains a Flutter application with **171 interactive
 demos** across 17 chapters (of 19 -- Ch3 and Ch5 are Windows-specific/printing),
 covering topics from basic drawing through ray tracing and 4D hypercube
-visualization. The library contains **40 modules** with **1,447 unit tests**.
+visualization. The library contains **46 modules** with **1,588 unit tests**.
 
 To run the demo app:
 
