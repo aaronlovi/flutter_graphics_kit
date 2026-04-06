@@ -45,7 +45,8 @@ extension DurationExtensions on Duration {
     if (minutes > 0) result += ' $minutes min';
     if (seconds > 0) result += ' $seconds sec';
 
-    return result.trim();
+    final trimmed = result.trim();
+    return trimmed.isEmpty ? '0 sec' : trimmed;
   }
 }
 

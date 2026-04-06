@@ -1446,7 +1446,7 @@ void main() {
     }
   });
 
-  group('bankersRound — invalid tolerance', () {
+  group('bankersRound — invalid inputs', () {
     for (final (desc, tolerance) in [
       ('negative', -0.1),
       ('NaN', double.nan),
@@ -1457,6 +1457,15 @@ void main() {
           () => 1.5.bankersRound(tolerance: tolerance),
           throwsArgumentError,
         );
+      });
+    }
+
+    for (final (desc, value) in [
+      ('positive infinity', double.infinity),
+      ('negative infinity', double.negativeInfinity),
+    ]) {
+      test('$desc value throws ArgumentError', () {
+        expect(() => value.bankersRound(), throwsArgumentError);
       });
     }
   });

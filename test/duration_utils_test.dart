@@ -21,6 +21,13 @@ void main() {
       const long = Duration(seconds: 2);
       expect(short / long, 0.5);
     });
+
+    test('division by zero produces infinity', () {
+      expect(
+        const Duration(seconds: 1) / Duration.zero,
+        double.infinity,
+      );
+    });
   });
 
   group('inDoubleSeconds', () {
@@ -40,6 +47,7 @@ void main() {
       ('1 hour', const Duration(hours: 1), '1 hour'),
       ('days', const Duration(days: 3), '3 days'),
       ('1 day', const Duration(days: 1), '1 day'),
+      ('zero duration', Duration.zero, '0 sec'),
       (
         'complex',
         const Duration(days: 2, hours: 3, minutes: 15, seconds: 30),

@@ -211,18 +211,35 @@ class Blender extends SingleChildRenderObjectWidget {
 
 /// The [RenderProxyBox] used by [Blender] to apply blend mode compositing.
 class BlendingRender extends RenderProxyBox {
-  BlendMode blendMode;
-  double opacity;
+  BlendMode _blendMode;
+  double _opacity;
 
-  BlendingRender(this.blendMode, this.opacity);
+  /// Creates a [BlendingRender].
+  BlendingRender(this._blendMode, this._opacity);
+
+  /// The blend mode to apply when compositing.
+  BlendMode get blendMode => _blendMode;
+  set blendMode(BlendMode value) {
+    if (_blendMode == value) return;
+    _blendMode = value;
+    markNeedsPaint();
+  }
+
+  /// The opacity of the compositing layer.
+  double get opacity => _opacity;
+  set opacity(double value) {
+    if (_opacity == value) return;
+    _opacity = value;
+    markNeedsPaint();
+  }
 
   @override
   void paint(PaintingContext context, Offset offset) {
     context.canvas.saveLayer(
       offset & size,
       Paint()
-        ..blendMode = blendMode
-        ..color = Colors.white.withValues(alpha: opacity),
+        ..blendMode = _blendMode
+        ..color = Colors.white.withValues(alpha: _opacity),
     );
     super.paint(context, offset);
     context.canvas.restore();

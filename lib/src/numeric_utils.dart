@@ -47,6 +47,9 @@ extension DoubleNumericExtensions on double {
   int bankersRound({double tolerance = 0.000001}) {
     _validateTolerance(tolerance);
     if (isNaN) return 0;
+    if (isInfinite) {
+      throw ArgumentError.value(this, 'value', 'must be finite');
+    }
     if (isNegative) return -(-this).bankersRound(tolerance: tolerance);
 
     final ipart = toInt();

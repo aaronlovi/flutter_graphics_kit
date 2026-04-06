@@ -30,10 +30,21 @@ void main() {
       expect(tween.end, const Offset(0, 3));
     });
 
-    test('evaluates correctly at midpoint', () {
-      final tween = OffsetTween(dxBegin: 0, dxEnd: 10, dyBegin: 0, dyEnd: 20);
-      expect(tween.transform(0.5), const Offset(5, 10));
-    });
+    for (final (desc, t, expected) in [
+      ('t=0 returns begin', 0.0, const Offset(0, 0)),
+      ('t=0.5 returns midpoint', 0.5, const Offset(5, 10)),
+      ('t=1 returns end', 1.0, const Offset(10, 20)),
+    ]) {
+      test(desc, () {
+        final tween = OffsetTween(
+          dxBegin: 0,
+          dxEnd: 10,
+          dyBegin: 0,
+          dyEnd: 20,
+        );
+        expect(tween.transform(t), expected);
+      });
+    }
   });
 
   // ── FadingSwitcher ────────────────────────────────────────────────────────

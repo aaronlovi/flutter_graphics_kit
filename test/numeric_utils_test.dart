@@ -77,6 +77,14 @@ void main() {
     test('NaN returns 0', () {
       expect(double.nan.bankersRound(), 0);
     });
+
+    test('infinity throws ArgumentError', () {
+      expect(() => double.infinity.bankersRound(), throwsArgumentError);
+      expect(
+        () => double.negativeInfinity.bankersRound(),
+        throwsArgumentError,
+      );
+    });
   });
 
   // ── hasBit / hasBits ──────────────────────────────────────────────────────
