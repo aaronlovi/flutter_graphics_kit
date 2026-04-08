@@ -474,6 +474,198 @@ void main() {
       });
     }
 
+    // ── pause / resume ─────────────────────────────────────────────────────────
+
+    group('pause / resume', () {
+      testWidgets('pause stops the current segment', (tester) async {
+        final events = <String>[];
+        final scheduler = buildTrackedScheduler(
+          tester,
+          names: ['a', 'b'],
+          events: events,
+          duration: const Duration(milliseconds: 500),
+        );
+
+        unawaited(scheduler.run());
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(events, ['a-start']);
+
+        scheduler.pause();
+        expect(scheduler.isPaused, isTrue);
+
+        final valueAtPause = scheduler.currentSegment!.value;
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // Value should not have changed while paused
+        expect(scheduler.currentSegment!.value, valueAtPause);
+
+        scheduler.dispose();
+        await tester.pump();
+      });
+
+      testWidgets('resume continues from paused position', (tester) async {
+        final events = <String>[];
+        final scheduler = buildTrackedScheduler(
+          tester,
+          names: ['a', 'b'],
+          events: events,
+          duration: const Duration(milliseconds: 500),
+        );
+
+        unawaited(scheduler.run());
+        // Pump several frames to advance the animation partway
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        scheduler.pause();
+        // Pump to let TickerCanceled be caught and completer be created
+        await tester.pump();
+
+        final valueAtPause = scheduler.currentSegment!.value;
+        expect(valueAtPause, greaterThan(0));
+        expect(valueAtPause, lessThan(1));
+
+        scheduler.resume();
+        expect(scheduler.isPaused, isFalse);
+
+        // Pump to let the completer resolve, then settle both segments
+        await pumpUntilSettled(tester, steps: 30);
+
+        expect(events, expectedEvents(['a', 'b']));
+      });
+
+      testWidgets('scrub while paused updates animation value',
+          (tester) async {
+        final scheduler = AnimationScheduler(tester);
+        final values = <double>[];
+
+        final s = scheduler.addSegment(
+          const Duration(milliseconds: 500),
+          'scrub',
+        );
+        s.animation.addListener(() => values.add(s.animation.value));
+
+        unawaited(scheduler.run());
+        await tester.pump(const Duration(milliseconds: 100));
+        scheduler.pause();
+
+        values.clear();
+        scheduler.currentSegment!.value = 0.75;
+
+        expect(values, contains(0.75));
+
+        scheduler.dispose();
+        await tester.pump();
+      });
+
+      testWidgets('pause then flush completes all segments', (tester) async {
+        final events = <String>[];
+        final scheduler = buildTrackedScheduler(
+          tester,
+          names: ['a', 'b'],
+          events: events,
+          duration: const Duration(milliseconds: 500),
+        );
+
+        unawaited(scheduler.run());
+        await tester.pump(const Duration(milliseconds: 100));
+        scheduler.pause();
+        scheduler.flush();
+        await tester.pump();
+
+        expect(events, expectedEvents(['a', 'b']));
+      });
+
+      testWidgets('pause then dispose cancels without callbacks',
+          (tester) async {
+        final events = <String>[];
+        final scheduler = buildTrackedScheduler(
+          tester,
+          names: ['a', 'b'],
+          events: events,
+          duration: const Duration(milliseconds: 500),
+        );
+
+        unawaited(scheduler.run());
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(events, ['a-start']);
+
+        scheduler.pause();
+        scheduler.dispose();
+        await tester.pump();
+
+        // Only a-start fired — no finish callbacks from dispose
+        expect(events, ['a-start']);
+      });
+
+      testWidgets('pause on non-running scheduler is a no-op',
+          (tester) async {
+        final scheduler = AnimationScheduler(tester);
+        scheduler.pause(); // should not throw
+        expect(scheduler.isPaused, isFalse);
+        scheduler.dispose();
+      });
+
+      testWidgets('resume on non-paused scheduler is a no-op',
+          (tester) async {
+        final scheduler = AnimationScheduler(tester);
+        scheduler.resume(); // should not throw
+        expect(scheduler.isPaused, isFalse);
+        scheduler.dispose();
+      });
+
+      testWidgets('currentSegment is null when not running', (tester) async {
+        final scheduler = AnimationScheduler(tester);
+        expect(scheduler.currentSegment, isNull);
+
+        scheduler.addSegment(Duration.zero, 'a');
+        await scheduler.run();
+
+        // After run completes, currentSegment is null
+        expect(scheduler.currentSegment, isNull);
+        scheduler.dispose();
+      });
+
+      testWidgets('currentSegment returns active segment during run',
+          (tester) async {
+        final scheduler = AnimationScheduler(tester);
+        scheduler.addSegment(
+          const Duration(milliseconds: 500),
+          'active',
+        );
+
+        unawaited(scheduler.run());
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(scheduler.currentSegment, isNotNull);
+        expect(scheduler.currentSegment!.name, 'active');
+
+        scheduler.dispose();
+        await tester.pump();
+      });
+
+      testWidgets('value setter clamps to 0-1 range', (tester) async {
+        final scheduler = AnimationScheduler(tester);
+        final s = scheduler.addSegment(
+          const Duration(milliseconds: 500),
+          'clamp',
+        );
+
+        unawaited(scheduler.run());
+        await tester.pump(const Duration(milliseconds: 50));
+        scheduler.pause();
+
+        scheduler.currentSegment!.value = -0.5;
+        expect(s.value, 0.0);
+
+        scheduler.currentSegment!.value = 1.5;
+        expect(s.value, 1.0);
+
+        scheduler.dispose();
+        await tester.pump();
+      });
+    });
+
     // ── lag compensation ──────────────────────────────────────────────────────
 
     group('lag compensation', () {

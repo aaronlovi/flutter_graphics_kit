@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:math' as math;
 
@@ -62,6 +63,14 @@ final class AnimationSegment {
   /// The animation value (0 to 1) for this segment.
   Animation<double> get animation => _controller.view;
 
+  /// The current animation value (0.0 to 1.0).
+  ///
+  /// Read this at any time to get the segment's progress. Set it while the
+  /// scheduler is [AnimationScheduler.isPaused] to scrub the animation
+  /// to an arbitrary position.
+  double get value => _controller.value;
+  set value(double v) => _controller.value = v.clamp(0.0, 1.0);
+
   /// The duration of this segment.
   Duration get duration => _controller.duration ?? Duration.zero;
 
@@ -124,9 +133,13 @@ final class AnimationSegment {
 /// another with lag compensation.
 ///
 /// Use [addSegment] to build up a sequence of named animation segments,
-/// then call [run] to play them sequentially. At any point, call [flush]
-/// to fast-forward all remaining segments to completion (firing their
-/// callbacks instantly), or [dispose] to cancel and clean up.
+/// then call [run] to play them sequentially. At any point:
+/// - [pause] / [resume] to stop and restart the current segment
+/// - [flush] to fast-forward all remaining segments to completion
+/// - [dispose] to cancel and clean up
+///
+/// While paused, set [currentSegment]`.value` to scrub the animation
+/// to an arbitrary position.
 ///
 /// ## Lag compensation
 ///
@@ -181,6 +194,9 @@ class AnimationScheduler {
   final Clock _clock;
   final Queue<AnimationSegment> _segments = Queue<AnimationSegment>();
   bool _isDisposed = false;
+  bool _isPaused = false;
+  Completer<void>? _resumeCompleter;
+  AnimationSegment? _currentSegment;
 
   /// Lag compensation: the wall-clock time until which lag is being
   /// compensated. While `_clock()` is before this time, [isSilent] is true.
@@ -188,6 +204,16 @@ class AnimationScheduler {
 
   /// Whether this scheduler has been disposed.
   bool get isDisposed => _isDisposed;
+
+  /// Whether the scheduler is currently paused.
+  bool get isPaused => _isPaused;
+
+  /// The segment currently being animated by [run], or null if the
+  /// scheduler is not running or is between segments.
+  ///
+  /// While [isPaused], you can scrub the animation by setting
+  /// `currentSegment!.value`.
+  AnimationSegment? get currentSegment => _currentSegment;
 
   /// Whether the scheduler is currently compensating for lag.
   ///
@@ -237,14 +263,37 @@ class AnimationScheduler {
   /// Shortcut for `lastSegment.addOnFinish(callback)`.
   void schedule(VoidCallback callback) => lastSegment.addOnFinish(callback);
 
+  /// Pauses the currently running segment.
+  ///
+  /// While paused, the animation value stays frozen. You can scrub it
+  /// by setting [currentSegment]`.value`. Call [resume] to continue.
+  ///
+  /// Has no effect if not running, already paused, or disposed.
+  void pause() {
+    if (_isPaused || _currentSegment == null || _isDisposed) return;
+    _isPaused = true;
+    _currentSegment!._controller.stop();
+  }
+
+  /// Resumes playback after a [pause].
+  ///
+  /// The current segment continues forward from its current value.
+  ///
+  /// Has no effect if not paused or disposed.
+  void resume() {
+    if (!_isPaused || _isDisposed) return;
+    _isPaused = false;
+    _resumeCompleter?.complete();
+  }
+
   /// Plays all segments sequentially from the start.
   ///
   /// Each segment animates from 0 to 1 over its duration. Lag
   /// compensation adjusts start positions to keep the overall sequence
   /// on time despite frame drops.
   ///
-  /// Returns when all segments have completed, or when the scheduler is
-  /// [flush]ed or [dispose]d.
+  /// Supports [pause] / [resume] mid-segment. Returns when all segments
+  /// have completed, or when the scheduler is [flush]ed or [dispose]d.
   Future<void> run() async {
     final lagCompensationRemaining =
         _compensateForLagTill.difference(_clock());
@@ -255,18 +304,38 @@ class AnimationScheduler {
 
       try {
         segment._isRunning = true;
+        _currentSegment = segment;
         AnimationSegment._fireCallbacks(segment._startCallbacks);
 
         final duration = segment.duration;
         if (duration > Duration.zero) {
           final targetTime = _clock().add(duration);
-          final double from = math.max(
+          final double initialFrom = math.max(
             math.min(lagMs / duration.inMilliseconds.toDouble(), 1),
             segment._controller.value,
           );
           lagMs -= math.min(duration.inMilliseconds, lagMs);
 
-          await segment._controller.forward(from: from).orCancel;
+          // Forward with pause/resume support. When paused,
+          // controller.stop() throws TickerCanceled. We catch it,
+          // wait for resume, then re-enter forward().
+          var firstForward = true;
+          while (!_isDisposed && segment._controller.value < 1.0) {
+            try {
+              final from =
+                  firstForward ? initialFrom : segment._controller.value;
+              firstForward = false;
+              await segment._controller.forward(from: from).orCancel;
+            } on TickerCanceled {
+              if (_isPaused && _segments.contains(segment)) {
+                _resumeCompleter = Completer<void>();
+                await _resumeCompleter!.future;
+                _resumeCompleter = null;
+                continue;
+              }
+              rethrow;
+            }
+          }
 
           final now = _clock();
           if (targetTime.isBefore(now)) {
@@ -274,6 +343,10 @@ class AnimationScheduler {
           }
         }
 
+        // If disposed/flushed while paused, segments were already drained.
+        if (_isDisposed || !_segments.contains(segment)) break;
+
+        _currentSegment = null;
         AnimationSegment._fireCallbacks(segment._finishCallbacks);
         _segments.removeFirst();
         segment.dispose();
@@ -285,6 +358,9 @@ class AnimationScheduler {
       } finally {
         if (!segment.isDisposed) {
           segment._isRunning = false;
+        }
+        if (segment == _currentSegment) {
+          _currentSegment = null;
         }
       }
     }
@@ -299,7 +375,9 @@ class AnimationScheduler {
   /// Has no effect if the scheduler is already disposed or has no segments.
   void flush() {
     if (_isDisposed) return;
+    _unblockIfPaused();
     _compensateForLagTill = _clock();
+    _currentSegment = null;
     _drainSegments((segment) => segment.flush());
   }
 
@@ -311,6 +389,8 @@ class AnimationScheduler {
   void dispose() {
     if (!_isDisposed) {
       _isDisposed = true;
+      _unblockIfPaused();
+      _currentSegment = null;
       _drainSegments((segment) => segment.dispose());
     }
   }
@@ -328,6 +408,16 @@ class AnimationScheduler {
     _segments.clear();
     for (final segment in snapshot) {
       action(segment);
+    }
+  }
+
+  /// Completes the resume completer if we're paused, so the run loop
+  /// can unblock and detect flush/dispose.
+  void _unblockIfPaused() {
+    if (_isPaused) {
+      _isPaused = false;
+      _resumeCompleter?.complete();
+      _resumeCompleter = null;
     }
   }
 }

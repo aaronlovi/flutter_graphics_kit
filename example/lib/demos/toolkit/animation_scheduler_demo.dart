@@ -25,6 +25,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
   final _log = <String>[];
   final _scrollController = ScrollController();
   bool _isRunning = false;
+  bool _isPaused = false;
 
   // Animation values that drive the visible widget transforms.
   double _opacity = 0;
@@ -154,6 +155,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
     if (_scheduler == null) return;
     _addLog('⏩ flush()');
     _scheduler!.flush();
+    setState(() => _isPaused = false);
   }
 
   void _disposeScheduler() {
@@ -163,8 +165,27 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
     _scheduler = null;
     setState(() {
       _isRunning = false;
+      _isPaused = false;
       _activeSegment = '';
     });
+  }
+
+  void _togglePause() {
+    if (_scheduler == null) return;
+    if (_isPaused) {
+      _addLog('▶ resume()');
+      _scheduler!.resume();
+      setState(() => _isPaused = false);
+    } else {
+      _addLog('⏸ pause()');
+      _scheduler!.pause();
+      setState(() => _isPaused = true);
+    }
+  }
+
+  void _scrub(double value) {
+    if (_scheduler == null || !_isPaused) return;
+    _scheduler!.currentSegment?.value = value;
   }
 
   void _clearLog() {
@@ -279,6 +300,29 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
         ),
       );
 
+  Widget _buildScrubSlider() {
+    final segment = _scheduler?.currentSegment;
+    final enabled = _isPaused && segment != null;
+    final value = segment?.value ?? 0.0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          enabled ? 'Scrub: ${segment.name}' : 'Scrub (pause to enable)',
+          style: TextStyle(
+            fontSize: AnimationSchedulerDemo._logFontSize,
+            color: enabled ? null : Colors.grey,
+          ),
+        ),
+        Slider(
+          value: value,
+          onChanged: enabled ? _scrub : null,
+        ),
+      ],
+    );
+  }
+
   Widget _buildControlPanel() => Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -294,6 +338,12 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
             ),
             const SizedBox(height: 8),
             ElevatedButton.icon(
+              onPressed: _isRunning ? _togglePause : null,
+              icon: Icon(_isPaused ? Icons.play_arrow : Icons.pause),
+              label: Text(_isPaused ? 'Resume' : 'Pause'),
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
               onPressed: _isRunning ? _flush : null,
               icon: const Icon(Icons.fast_forward),
               label: const Text('Flush'),
@@ -305,6 +355,8 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
               label: const Text('Dispose'),
             ),
             const SizedBox(height: 16),
+            _buildScrubSlider(),
+            const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: _clearLog,
               icon: const Icon(Icons.delete_outline),
@@ -312,12 +364,11 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
             ),
             const Spacer(),
             Text(
-              'A purple box animates through\n'
-              '4 sequential stages:\n\n'
               '1. Fade In — 2s\n'
               '2. Slide Up — 1.5s\n'
               '3. Bounce — 2s\n'
               '4. Glow — 1.5s\n\n'
+              'Pause to freeze & scrub.\n'
               'Flush jumps to final state.\n'
               'Dispose cancels mid-animation.',
               style: TextStyle(
