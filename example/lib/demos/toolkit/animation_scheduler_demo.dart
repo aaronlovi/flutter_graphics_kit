@@ -29,7 +29,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
   // Animation values that drive the visible widget transforms.
   double _opacity = 0;
   double _slideY = 50; // starts 50px below final position
-  double _scale = 0;
+  double _scale = 1;
   double _glowRadius = 0;
   String _activeSegment = '';
 
@@ -57,7 +57,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
   void _resetVisuals() {
     _opacity = 0;
     _slideY = 50;
-    _scale = 0;
+    _scale = 1;
     _glowRadius = 0;
     _activeSegment = '';
   }
@@ -96,23 +96,23 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
       setState(() => _slideY = 50 * (1 - slideUp.animation.value));
     });
 
-    // Segment 3: Scale Up — scale 0 → 1.2 → 1.0 (overshoot)
-    final scaleUp = scheduler.addSegment(
+    // Segment 3: Bounce — scale 1.0 → 1.3 → 1.0
+    final bounce = scheduler.addSegment(
       const Duration(milliseconds: 2000),
-      'Scale Up',
+      'Bounce',
     );
-    scaleUp.addOnStart(() {
-      _addLog('▶ Scale Up started');
-      setState(() => _activeSegment = 'Scale Up');
+    bounce.addOnStart(() {
+      _addLog('▶ Bounce started');
+      setState(() => _activeSegment = 'Bounce');
     });
-    scaleUp.addOnFinish(() => _addLog('✓ Scale Up finished'));
-    scaleUp.animation.addListener(() {
-      final t = scaleUp.animation.value;
-      // Overshoot: ramp to 1.2 at t=0.6, then settle to 1.0
-      final overshoot = t < 0.6
-          ? (t / 0.6) * 1.2
-          : 1.2 - 0.2 * ((t - 0.6) / 0.4);
-      setState(() => _scale = overshoot);
+    bounce.addOnFinish(() => _addLog('✓ Bounce finished'));
+    bounce.animation.addListener(() {
+      final t = bounce.animation.value;
+      // Ramp up to 1.3 at midpoint, then back to 1.0
+      final scale = t < 0.5
+          ? 1.0 + 0.3 * (t / 0.5)
+          : 1.3 - 0.3 * ((t - 0.5) / 0.5);
+      setState(() => _scale = scale);
     });
 
     // Segment 4: Glow — shadow blur radius 0 → 20
@@ -316,7 +316,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
               '4 sequential stages:\n\n'
               '1. Fade In — 2s\n'
               '2. Slide Up — 1.5s\n'
-              '3. Scale Up — 2s\n'
+              '3. Bounce — 2s\n'
               '4. Glow — 1.5s\n\n'
               'Flush jumps to final state.\n'
               'Dispose cancels mid-animation.',
