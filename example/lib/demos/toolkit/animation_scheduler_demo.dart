@@ -76,7 +76,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
   }
 
   Future<void> _run() async {
-    if (_scheduler == null || _isRunning) return;
+    if (_isRunning) return;
     _buildScheduler();
     setState(() => _isRunning = true);
     _addLog('▶ run() called');
