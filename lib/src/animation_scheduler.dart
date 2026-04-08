@@ -320,6 +320,7 @@ class AnimationScheduler {
           // controller.stop() throws TickerCanceled. We catch it,
           // wait for resume, then re-enter forward().
           var firstForward = true;
+          var pausedMs = 0;
           while (!_isDisposed && segment._controller.value < 1.0) {
             try {
               final from =
@@ -328,18 +329,22 @@ class AnimationScheduler {
               await segment._controller.forward(from: from).orCancel;
             } on TickerCanceled {
               if (_isPaused && _segments.contains(segment)) {
+                final pauseStart = _clock();
                 _resumeCompleter = Completer<void>();
                 await _resumeCompleter!.future;
                 _resumeCompleter = null;
+                pausedMs += _clock().difference(pauseStart).inMilliseconds;
                 continue;
               }
               rethrow;
             }
           }
 
-          final now = _clock();
-          if (targetTime.isBefore(now)) {
-            lagMs += now.difference(targetTime).inMilliseconds;
+          // Exclude paused time from lag calculation
+          final elapsed = _clock().difference(targetTime).inMilliseconds;
+          final drift = elapsed - pausedMs;
+          if (drift > 0) {
+            lagMs += drift;
           }
         }
 
