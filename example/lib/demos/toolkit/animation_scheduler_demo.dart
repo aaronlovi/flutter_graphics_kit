@@ -3,13 +3,15 @@ import 'package:flutter_graphics_kit/flutter_graphics_kit.dart';
 
 /// Demonstrates AnimationScheduler: build a multi-segment animation sequence,
 /// play it with run(), fast-forward with flush(), or cancel with dispose().
-/// An event log shows callback activity in real time.
+/// Each segment drives a visible transformation on the target widget, and
+/// an event log shows callback activity in real time.
 class AnimationSchedulerDemo extends StatefulWidget {
   static const _maxLogEntries = 50;
   static const _logFontSize = 12.0;
-  static const _segmentBarHeight = 32.0;
-  static const _segmentBarRadius = 6.0;
   static const _controlPanelWidth = 260.0;
+  static const _stageSize = 200.0;
+  static const _boxSize = 80.0;
+  static const _boxRadius = 12.0;
 
   const AnimationSchedulerDemo({super.key});
 
@@ -22,17 +24,14 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
   AnimationScheduler? _scheduler;
   final _log = <String>[];
   final _scrollController = ScrollController();
-
-  // Segment animation values for the progress bars.
-  final _segmentValues = <String, double>{};
   bool _isRunning = false;
 
-  static const _segmentConfigs = [
-    ('fadeIn', Duration(milliseconds: 800), Colors.blue),
-    ('slideUp', Duration(milliseconds: 600), Colors.green),
-    ('scaleOut', Duration(milliseconds: 1000), Colors.orange),
-    ('glow', Duration(milliseconds: 500), Colors.purple),
-  ];
+  // Animation values that drive the visible widget transforms.
+  double _opacity = 0;
+  double _slideY = 50; // starts 50px below final position
+  double _scale = 0;
+  double _glowRadius = 0;
+  String _activeSegment = '';
 
   @override
   void dispose() {
@@ -55,54 +54,123 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
     });
   }
 
+  void _resetVisuals() {
+    _opacity = 0;
+    _slideY = 50;
+    _scale = 0;
+    _glowRadius = 0;
+    _activeSegment = '';
+  }
+
   void _buildScheduler() {
     _scheduler?.dispose();
-    _segmentValues.clear();
+    _resetVisuals();
 
     final scheduler = AnimationScheduler(this);
-    for (final (name, duration, _) in _segmentConfigs) {
-      final segment = scheduler.addSegment(duration, name);
-      _segmentValues[name] = 0;
 
-      segment.addOnStart(() => _addLog('▶ $name started'));
-      segment.addOnFinish(() => _addLog('✓ $name finished'));
-      segment.animation.addListener(() {
-        setState(() => _segmentValues[name] = segment.animation.value);
-      });
-    }
+    // Segment 1: Fade In — opacity 0 → 1
+    final fadeIn = scheduler.addSegment(
+      const Duration(milliseconds: 800),
+      'Fade In',
+    );
+    fadeIn.addOnStart(() {
+      _addLog('▶ Fade In started');
+      setState(() => _activeSegment = 'Fade In');
+    });
+    fadeIn.addOnFinish(() => _addLog('✓ Fade In finished'));
+    fadeIn.animation.addListener(() {
+      setState(() => _opacity = fadeIn.animation.value);
+    });
+
+    // Segment 2: Slide Up — translateY 50 → 0
+    final slideUp = scheduler.addSegment(
+      const Duration(milliseconds: 600),
+      'Slide Up',
+    );
+    slideUp.addOnStart(() {
+      _addLog('▶ Slide Up started');
+      setState(() => _activeSegment = 'Slide Up');
+    });
+    slideUp.addOnFinish(() => _addLog('✓ Slide Up finished'));
+    slideUp.animation.addListener(() {
+      setState(() => _slideY = 50 * (1 - slideUp.animation.value));
+    });
+
+    // Segment 3: Scale Up — scale 0 → 1.2 → 1.0 (overshoot)
+    final scaleUp = scheduler.addSegment(
+      const Duration(milliseconds: 800),
+      'Scale Up',
+    );
+    scaleUp.addOnStart(() {
+      _addLog('▶ Scale Up started');
+      setState(() => _activeSegment = 'Scale Up');
+    });
+    scaleUp.addOnFinish(() => _addLog('✓ Scale Up finished'));
+    scaleUp.animation.addListener(() {
+      final t = scaleUp.animation.value;
+      // Overshoot: ramp to 1.2 at t=0.6, then settle to 1.0
+      final overshoot = t < 0.6
+          ? (t / 0.6) * 1.2
+          : 1.2 - 0.2 * ((t - 0.6) / 0.4);
+      setState(() => _scale = overshoot);
+    });
+
+    // Segment 4: Glow — shadow blur radius 0 → 20
+    final glow = scheduler.addSegment(
+      const Duration(milliseconds: 500),
+      'Glow',
+    );
+    glow.addOnStart(() {
+      _addLog('▶ Glow started');
+      setState(() => _activeSegment = 'Glow');
+    });
+    glow.addOnFinish(() {
+      _addLog('✓ Glow finished');
+      setState(() => _activeSegment = '');
+    });
+    glow.animation.addListener(() {
+      setState(() => _glowRadius = 20 * glow.animation.value);
+    });
+
     _scheduler = scheduler;
-    _addLog('— Scheduler built with ${_segmentConfigs.length} segments '
-        '(${scheduler.totalDuration.inMilliseconds}ms total)');
+    _addLog('— Scheduler built: 4 segments, '
+        '${scheduler.totalDuration.inMilliseconds}ms total');
   }
 
   Future<void> _run() async {
     if (_isRunning) return;
     _buildScheduler();
     setState(() => _isRunning = true);
-    _addLog('▶ run() called');
+    _addLog('▶ run()');
     await _scheduler!.run();
     _addLog('— run() completed');
-    setState(() => _isRunning = false);
+    setState(() {
+      _isRunning = false;
+      _activeSegment = '';
+    });
   }
 
   void _flush() {
     if (_scheduler == null) return;
-    _addLog('⏩ flush() called');
+    _addLog('⏩ flush()');
     _scheduler!.flush();
   }
 
   void _disposeScheduler() {
     if (_scheduler == null) return;
-    _addLog('🗑 dispose() called');
+    _addLog('🗑 dispose()');
     _scheduler!.dispose();
     _scheduler = null;
-    setState(() => _isRunning = false);
+    setState(() {
+      _isRunning = false;
+      _activeSegment = '';
+    });
   }
 
   void _clearLog() {
     setState(() {
       _log.clear();
-      _segmentValues.clear();
+      _resetVisuals();
     });
   }
 
@@ -125,14 +193,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Segment Progress',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            ..._segmentConfigs.map((config) {
-              final (name, _, color) = config;
-              final value = _segmentValues[name] ?? 0;
-              return _buildSegmentBar(name, value, color);
-            }),
+            _buildStage(),
             const SizedBox(height: 16),
             const Text('Event Log',
                 style: TextStyle(fontWeight: FontWeight.bold)),
@@ -142,28 +203,56 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
         ),
       );
 
-  Widget _buildSegmentBar(String name, double value, Color color) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
+  Widget _buildStage() => Container(
+        width: double.infinity,
+        height: AnimationSchedulerDemo._stageSize,
+        decoration: BoxDecoration(
+          color: Colors.grey[50],
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey[300]!),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            SizedBox(width: 80, child: Text(name)),
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(
-                    AnimationSchedulerDemo._segmentBarRadius),
-                child: LinearProgressIndicator(
-                  value: value,
-                  minHeight: AnimationSchedulerDemo._segmentBarHeight,
-                  color: color,
-                  backgroundColor: color.withValues(alpha: 0.15),
+            // Active segment label
+            Positioned(
+              top: 8,
+              left: 12,
+              child: Text(
+                _activeSegment.isNotEmpty ? _activeSegment : 'Press Run',
+                style: TextStyle(
+                  color: Colors.grey[500],
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
-            SizedBox(
-              width: 50,
-              child: Text(
-                '${(value * 100).toInt()}%',
-                textAlign: TextAlign.right,
+            // Animated box
+            Transform.translate(
+              offset: Offset(0, _slideY),
+              child: Transform.scale(
+                scale: _scale.clamp(0.01, 2.0),
+                child: Opacity(
+                  opacity: _opacity.clamp(0.0, 1.0),
+                  child: Container(
+                    width: AnimationSchedulerDemo._boxSize,
+                    height: AnimationSchedulerDemo._boxSize,
+                    decoration: BoxDecoration(
+                      color: Colors.deepPurple,
+                      borderRadius: BorderRadius.circular(
+                          AnimationSchedulerDemo._boxRadius),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.deepPurple.withValues(alpha: 0.6),
+                          blurRadius: _glowRadius,
+                          spreadRadius: _glowRadius / 4,
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.star,
+                        color: Colors.white, size: 36),
+                  ),
+                ),
               ),
             ),
           ],
@@ -223,9 +312,14 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
             ),
             const Spacer(),
             Text(
-              'Run plays segments sequentially.\n'
-              'Flush fast-forwards all remaining.\n'
-              'Dispose cancels without callbacks.',
+              'A purple box animates through\n'
+              '4 sequential stages:\n\n'
+              '1. Fade In (opacity)\n'
+              '2. Slide Up (position)\n'
+              '3. Scale Up (with overshoot)\n'
+              '4. Glow (shadow pulse)\n\n'
+              'Flush jumps to final state.\n'
+              'Dispose cancels mid-animation.',
               style: TextStyle(
                 fontSize: AnimationSchedulerDemo._logFontSize,
                 color: Colors.grey[600],
