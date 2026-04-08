@@ -70,7 +70,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
 
     // Segment 1: Fade In — opacity 0 → 1
     final fadeIn = scheduler.addSegment(
-      const Duration(milliseconds: 800),
+      const Duration(milliseconds: 2000),
       'Fade In',
     );
     fadeIn.addOnStart(() {
@@ -84,7 +84,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
 
     // Segment 2: Slide Up — translateY 50 → 0
     final slideUp = scheduler.addSegment(
-      const Duration(milliseconds: 600),
+      const Duration(milliseconds: 1500),
       'Slide Up',
     );
     slideUp.addOnStart(() {
@@ -98,7 +98,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
 
     // Segment 3: Scale Up — scale 0 → 1.2 → 1.0 (overshoot)
     final scaleUp = scheduler.addSegment(
-      const Duration(milliseconds: 800),
+      const Duration(milliseconds: 2000),
       'Scale Up',
     );
     scaleUp.addOnStart(() {
@@ -117,7 +117,7 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
 
     // Segment 4: Glow — shadow blur radius 0 → 20
     final glow = scheduler.addSegment(
-      const Duration(milliseconds: 500),
+      const Duration(milliseconds: 1500),
       'Glow',
     );
     glow.addOnStart(() {
@@ -314,10 +314,10 @@ class _AnimationSchedulerDemoState extends State<AnimationSchedulerDemo>
             Text(
               'A purple box animates through\n'
               '4 sequential stages:\n\n'
-              '1. Fade In (opacity)\n'
-              '2. Slide Up (position)\n'
-              '3. Scale Up (with overshoot)\n'
-              '4. Glow (shadow pulse)\n\n'
+              '1. Fade In — 2s\n'
+              '2. Slide Up — 1.5s\n'
+              '3. Scale Up — 2s\n'
+              '4. Glow — 1.5s\n\n'
               'Flush jumps to final state.\n'
               'Dispose cancels mid-animation.',
               style: TextStyle(
